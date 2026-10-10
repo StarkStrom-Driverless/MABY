@@ -1,0 +1,24 @@
+function init_model(mdl)
+
+    here = fileparts(mfilename('fullpath'));
+
+    addpath(fullfile(fileparts(here), 'drivers', 'output'));
+
+    if exist(mdl, 'file') == 4
+        load_system(mdl);
+    else
+        new_system(mdl);
+        save_system(mdl, fullfile(here, [mdl '.slx']));
+        fprintf('Add new Model: %s\n', fullfile(here, [mdl '.slx']));
+    end
+
+    set_param(mdl, 'SolverType', 'Fixed-step');
+    set_param(mdl, 'Solver', 'FixedStepDiscrete');
+    set_param(mdl, 'FixedStep', '1');
+    set_param(mdl, 'SystemTargetFile', 'ert.tlc');
+    set_param(mdl, 'TargetLang', 'C');
+    set_param(mdl, 'GenCodeOnly', 'on');
+    set_param(mdl, 'GenerateSampleERTMain', 'off');
+    save_system(mdl);
+
+end
