@@ -1,0 +1,109 @@
+function build_maby_input_lib()
+
+    here   = fileparts(mfilename('fullpath'));
+    comDir = fullfile(fileparts(fileparts(fileparts(here))), 'driver');
+    drvDir = fullfile(comDir, 'input');
+
+    old   = pwd;
+    guard = onCleanup(@() cd(old));
+    cd(here);
+
+
+    p = strsplit(getenv('PATH'), ':');
+    p(contains(p, 'ccache')) = [];
+    setenv('PATH', strjoin(p, ':'));
+
+
+    def = legacy_code('initialize');
+    def.SFunctionName = 'maby_input_sfcn';
+    def.StartFcnSpec  = 'void sl_maby_input_init(uint8 p1, uint8 p2, uint8 work1[1])';
+    def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint8 p1, uint8 p2)';
+    def.HeaderFiles   = {'sl_maby_input.h'};
+    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c'};
+    def.IncPaths      = {here, drvDir, comDir};
+    def.SrcPaths      = {here, drvDir};
+    def.SampleTime    = 'inherited';
+    def.Options.language = 'C';
+
+
+    legacy_code('sfcn_cmex_generate', def);
+    legacy_code('compile',            def);
+    legacy_code('sfcn_tlc_generate',  def);
+    legacy_code('rtwmakecfg_generate', def);
+
+
+    lib = 'maby_input';
+    if bdIsLoaded(lib)
+        close_system(lib, 0);
+    end
+    new_system(lib, 'Library');
+    legacy_code('slblock_generate', def, lib);
+
+    blk = [lib '/' def.SFunctionName];
+    m = Simulink.Mask.get(blk);
+    if isempty(m)
+        m = Simulink.Mask.create(blk);
+    end
+    m.Display = ['disp(''maby_input'');' newline 'port_label(''output'', 1, ''state'');'];
+
+
+    names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
+
+    pt = find_param(m, names{1});
+    pt.Name     = 'bank';
+    pt.Prompt   = 'Bank (A, B, ...)';
+    pt.Type     = 'edit';
+    pt.Evaluate = 'off';
+    pt.Tunable  = 'off';
+    pt.Value    = 'A';
+
+    pt = find_param(m, names{2});
+    pt.Name     = 'id';
+    pt.Prompt   = 'ID (0..15)';
+    pt.Type     = 'edit';
+    pt.Evaluate = 'on';
+    pt.Tunable  = 'off';
+    pt.Value    = '0';
+
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, 'ShowSpec')
+            m.Parameters(k).Visible = 'off';
+            m.Parameters(k).Value   = 'off';
+        end
+    end
+
+
+    m.Initialization = strjoin({ ...
+        'bank = strtrim(bank);'
+        'if numel(bank) ~= 1 || ~isletter(bank)'
+        '    error(''bank must be a charachter (z. B. A).'');'
+        'end'
+        'if ~isscalar(id) || id < 0 || id > 15 || id ~= fix(id)'
+        '    error(''id must be a number between 0 and 15'');'
+        'end'
+        'bank_u8 = uint8(upper(bank));'
+        'id_u8   = uint8(id);'
+        }, newline);
+
+    set_param(blk, 'Parameters', 'bank_u8, id_u8');
+    set_param(blk, 'Name', 'maby_input');
+
+    set_param(lib, 'EnableLBRepository', 'on');
+    save_system(lib, fullfile(here, [lib '.slx']));
+    close_system(lib, 0);
+
+    addpath(here);
+    fprintf('maby_input build (%s).\n', here);
+
+    end
+
+    function pt = find_param(m, name)
+    pt = [];
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, name)
+            pt = m.Parameters(k);
+            return;
+        end
+    end
+    error('Parameter %s not found.', name);
+end

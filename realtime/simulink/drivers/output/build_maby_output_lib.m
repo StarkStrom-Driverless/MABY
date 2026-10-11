@@ -1,7 +1,8 @@
 function build_maby_output_lib()
 
     here   = fileparts(mfilename('fullpath'));
-    drvDir = fullfile(fileparts(fileparts(fileparts(here))), 'driver', 'output');
+    comDir = fullfile(fileparts(fileparts(fileparts(here))), 'driver');
+    drvDir = fullfile(comDir, 'output');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -19,7 +20,7 @@ function build_maby_output_lib()
     def.OutputFcnSpec = 'void sl_maby_output_write(uint8 p1, uint8 p2, boolean u1)';
     def.HeaderFiles   = {'sl_maby_output.h'};
     def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c'};
-    def.IncPaths      = {here, drvDir};
+    def.IncPaths      = {here, drvDir, comDir};
     def.SrcPaths      = {here, drvDir};
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';

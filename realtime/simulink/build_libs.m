@@ -4,6 +4,7 @@ function build_libs()
 
     libs = {
         fullfile(here, 'drivers', 'output'), 'build_maby_output_lib'
+        fullfile(here, 'drivers', 'input'),  'build_maby_input_lib'
     };
 
     for k = 1:size(libs, 1)

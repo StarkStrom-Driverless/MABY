@@ -13,6 +13,7 @@ function model_build(mdl)
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
     addpath(fullfile(fileparts(here), 'drivers', 'output'));
+    addpath(fullfile(fileparts(here), 'drivers', 'input'));
     load_system(mdl);
     slbuild(mdl);
 
