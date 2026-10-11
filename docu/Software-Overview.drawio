@@ -1,11 +1,17 @@
 <mxfile host="Electron">
   <diagram name="Seite-1" id="6Ls9kowTjW9Q9giusAnG">
-    <mxGraphModel dx="3841" dy="1596" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="4114" dy="1795" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
+        <mxCell id="mcw0WN-nifnHwEhZde-Y-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="840" width="1780" x="-760" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="mcw0WN-nifnHwEhZde-Y-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="220" width="840" x="-740" y="740" as="geometry" />
+        </mxCell>
         <mxCell id="EnjUJye9OAy_xy_VziRc-80" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
-          <mxGeometry height="940" width="840" x="-740" y="220" as="geometry" />
+          <mxGeometry height="460" width="840" x="-740" y="220" as="geometry" />
         </mxCell>
         <mxCell id="EnjUJye9OAy_xy_VziRc-58" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;fillColor=#FFFFFF;dashed=1;" value="" vertex="1">
           <mxGeometry height="200" width="600" x="-520" y="260" as="geometry" />
@@ -477,7 +483,10 @@
           <mxGeometry height="30" width="60" x="-720" y="480" as="geometry" />
         </mxCell>
         <mxCell id="EnjUJye9OAy_xy_VziRc-77" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" value="Ethernet + ROS !" vertex="1">
-          <mxGeometry height="120" width="290" x="-420" y="730" as="geometry" />
+          <mxGeometry height="120" width="290" x="-465" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="mcw0WN-nifnHwEhZde-Y-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Core 3" vertex="1">
+          <mxGeometry height="20" width="840" x="-740" y="720" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
