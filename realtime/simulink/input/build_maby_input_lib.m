@@ -1,8 +1,8 @@
-function build_maby_output_lib()
+function build_maby_input_lib()
 
     here   = fileparts(mfilename('fullpath'));
-    comDir = fullfile(fileparts(fileparts(fileparts(here))), 'driver');
-    drvDir = fullfile(comDir, 'output');
+    comDir = fullfile(fileparts(fileparts(here)), 'driver');
+    drvDir = fullfile(comDir, 'input');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -15,13 +15,13 @@ function build_maby_output_lib()
 
 
     def = legacy_code('initialize');
-    def.SFunctionName = 'maby_output_sfcn';
-    def.StartFcnSpec  = 'void sl_maby_output_init(uint8 p1, uint8 p2, uint8 work1[1])';
-    def.OutputFcnSpec = 'void sl_maby_output_write(uint8 p1, uint8 p2, boolean u1)';
-    def.HeaderFiles   = {'sl_maby_output.h'};
-    def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c'};
+    def.SFunctionName = 'maby_input_sfcn';
+    def.StartFcnSpec  = 'void sl_maby_input_create(uint8 p1, uint8 p2, uint8 work1[1])';
+    def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint8 p1, uint8 p2)';
+    def.HeaderFiles   = {'sl_maby_input.h'};
+    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c'};
     def.IncPaths      = {here, drvDir, comDir};
-    def.SrcPaths      = {here, drvDir};
+    def.SrcPaths      = {here, fullfile(drvDir, 'linux')}; % host simulation -> linux driver
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 
@@ -32,7 +32,7 @@ function build_maby_output_lib()
     legacy_code('rtwmakecfg_generate', def);
 
 
-    lib = 'maby_output';
+    lib = 'maby_input';
     if bdIsLoaded(lib)
         close_system(lib, 0);
     end
@@ -44,7 +44,7 @@ function build_maby_output_lib()
     if isempty(m)
         m = Simulink.Mask.create(blk);
     end
-    m.Display = ['disp(''maby_output'');' newline 'port_label(''input'', 1, ''state'');'];
+    m.Display = ['disp(''maby_input'');' newline 'port_label(''output'', 1, ''state'');'];
 
 
     names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
@@ -86,14 +86,14 @@ function build_maby_output_lib()
         }, newline);
 
     set_param(blk, 'Parameters', 'bank_u8, id_u8');
-    set_param(blk, 'Name', 'maby_output');
+    set_param(blk, 'Name', 'maby_input');
 
     set_param(lib, 'EnableLBRepository', 'on');
     save_system(lib, fullfile(here, [lib '.slx']));
     close_system(lib, 0);
 
     addpath(here);
-    fprintf('maby_output build (%s).\n', here);
+    fprintf('maby_input build (%s).\n', here);
 
     end
 

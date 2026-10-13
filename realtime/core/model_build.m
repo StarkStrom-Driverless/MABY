@@ -12,8 +12,9 @@ function model_build(mdl)
         'CodeGenFolder', altCode, 'CacheFolder', altCache));
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
-    addpath(fullfile(fileparts(here), 'drivers', 'output'));
-    addpath(fullfile(fileparts(here), 'drivers', 'input'));
+    % S-Function libs are (re)built in this session, MATLAB starts only once
+    addpath(fullfile(fileparts(here), 'simulink'));
+    build_libs();
     load_system(mdl);
     slbuild(mdl);
 

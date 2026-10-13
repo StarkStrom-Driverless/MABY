@@ -2,8 +2,8 @@ function init_model(mdl)
 
     here = fileparts(mfilename('fullpath'));
 
-    addpath(fullfile(fileparts(here), 'drivers', 'output'));
-    addpath(fullfile(fileparts(here), 'drivers', 'input'));
+    addpath(fullfile(fileparts(here), 'simulink', 'output'));
+    addpath(fullfile(fileparts(here), 'simulink', 'input'));
 
     if exist(mdl, 'file') == 4
         load_system(mdl);

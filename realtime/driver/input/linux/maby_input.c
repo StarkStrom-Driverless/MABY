@@ -2,13 +2,13 @@
 
 #include <stdio.h>
 
-int32_t maby_input_init(maby_pin_id_t pin_id) {
+int32_t maby_input_create(MABY_PIN pin_id) {
     printf("------------------- \n");
     printf("INIT INPUT %c%d \n", (char) BANK(pin_id), ID(pin_id));
     return 0;
 }
 
-void maby_input_read(maby_pin_id_t pin_id, bool* state) {
+void maby_input_read(MABY_PIN pin_id, bool* state) {
     static bool toggle = false;
 
     toggle = !toggle;

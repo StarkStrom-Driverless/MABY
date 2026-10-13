@@ -6,7 +6,7 @@
 
 #include "maby_output.h"
 
-void sl_maby_output_init(char bank, uint8_t id, uint8_t* result);
+void sl_maby_output_create(char bank, uint8_t id, uint8_t* result);
 void sl_maby_output_write(char bank, uint8_t id, bool state);
 
 #endif

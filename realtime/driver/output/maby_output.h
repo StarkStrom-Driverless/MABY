@@ -1,11 +1,11 @@
 #ifndef _MABY_OUTPUT_H_
 #define _MABY_OUTPUT_H_
 
-#include "common.h"
+#include "maby_common.h"
 #include <stdbool.h>
 
 
-int32_t maby_output_init(maby_pin_id_t pin_id);
-void maby_output_write(maby_pin_id_t pin_id, bool state);
+int32_t maby_output_create(MABY_PIN pin_id);
+void maby_output_write(MABY_PIN pin_id, bool state);
 
 #endif
