@@ -26,7 +26,8 @@ typedef int32_t MABY_RET;
 typedef enum {
     maby_input_t,
     maby_output_t,
-    maby_adc_t
+    maby_adc_t,
+    maby_pwm_t
 }io_type;
 
 typedef struct {
@@ -46,6 +47,7 @@ typedef struct {
 extern IO_HDL* g_input_hdl;
 extern IO_HDL* g_output_hdl;
 extern IO_HDL* g_adc_hdl;
+extern IO_HDL* g_pwm_hdl;
 
 IO_HDL* maby_common_io_hdl_create(io_type type);
 MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id);

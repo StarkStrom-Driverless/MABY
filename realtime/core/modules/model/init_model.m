@@ -7,6 +7,7 @@ function init_model(mdl)
     addpath(fullfile(simulink, 'output'));
     addpath(fullfile(simulink, 'input'));
     addpath(fullfile(simulink, 'adc'));
+    addpath(fullfile(simulink, 'pwm'));
 
     if exist(mdl, 'file') == 4
         load_system(mdl);
@@ -17,12 +18,13 @@ function init_model(mdl)
     end
 
     set_param(mdl, 'SolverType', 'Fixed-step');
-    set_param(mdl, 'Solver', 'FixedStepDiscrete');
-    set_param(mdl, 'FixedStep', '1');
+    set_param(mdl, 'Solver', 'ode1');
+    set_param(mdl, 'FixedStep', '0.1');
     set_param(mdl, 'SystemTargetFile', 'ert.tlc');
     set_param(mdl, 'TargetLang', 'C');
     set_param(mdl, 'GenCodeOnly', 'on');
     set_param(mdl, 'GenerateSampleERTMain', 'off');
+    set_param(mdl, 'SupportContinuousTime', 'on');
     save_system(mdl);
 
 end

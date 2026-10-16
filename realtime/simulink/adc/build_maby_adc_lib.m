@@ -3,6 +3,7 @@ function build_maby_adc_lib()
     here   = fileparts(mfilename('fullpath'));
     comDir = fullfile(fileparts(fileparts(here)), 'driver');
     drvDir = fullfile(comDir, 'adc');
+    memDir = fullfile(comDir, 'mem');
     cmnDir = fullfile(comDir, '_build', 'common');
 
     old   = pwd;
@@ -21,9 +22,9 @@ function build_maby_adc_lib()
     core.TerminateFcnSpec = 'void sl_maby_adc_core_destroy(uint8 p1)';
     core.OutputFcnSpec = 'void sl_maby_adc_core_update(uint8 p1)';
     core.HeaderFiles   = {'sl_maby_adc_core.h'};
-    core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c'};
-    core.IncPaths      = {here, drvDir, cmnDir};
-    core.SrcPaths      = {here, fullfile(drvDir, 'linux')}; % host simulation -> linux driver
+    core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c'};
+    core.IncPaths      = {here, drvDir, memDir, cmnDir};
+    core.SrcPaths      = {here, fullfile(drvDir, 'linux'), fullfile(memDir, 'linux'), fullfile(cmnDir, 'io')}; % host simulation -> linux driver
     core.SampleTime    = 'inherited';
     core.Options.language = 'C';
 
@@ -33,9 +34,9 @@ function build_maby_adc_lib()
     chn.TerminateFcnSpec = 'void sl_maby_adc_channel_destroy(uint8 p1, uint8 p2)';
     chn.OutputFcnSpec = 'uint16 y1 = sl_maby_adc_channel_update(uint8 p1, uint8 p2)';
     chn.HeaderFiles   = {'sl_maby_adc_channel.h'};
-    chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c'};
-    chn.IncPaths      = {here, drvDir, cmnDir};
-    chn.SrcPaths      = {here, fullfile(drvDir, 'linux')};
+    chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c'};
+    chn.IncPaths      = {here, drvDir, memDir, cmnDir};
+    chn.SrcPaths      = {here, fullfile(drvDir, 'linux'), fullfile(memDir, 'linux'), fullfile(cmnDir, 'io')};
     chn.SampleTime    = 'inherited';
     chn.Options.language = 'C';
 

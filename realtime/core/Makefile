@@ -21,7 +21,10 @@ ifeq ($(SRC_RTW),)
 $(error No generated model code in $(RTW_DIR) -> run model_build('$(MDL)') in MATLAB first)
 endif
 
+MATLAB_ROOT ?= $(strip $(shell sed -n 's/^MATLAB_ROOT *= *//p' $(RTW_DIR)/$(MDL).mk))
+
 INCLUDES := $(INC_DRIVER)
+INCLUDES += -I$(MATLAB_ROOT)/simulink/include
 INCLUDES += $(addprefix -I,$(wildcard $(MABY_ROOT)/simulink/*/)) -I$(RTW_DIR) -I$(CORE_DIR)/modules/model
 
 SRC_ALL := $(SRC_TARGET) $(SRC_DRIVER) $(SRC_SIMULINK) $(SRC_RTW) $(CORE_DIR)/modules/model/maby_model.c

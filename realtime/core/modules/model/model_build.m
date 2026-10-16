@@ -18,6 +18,7 @@ function model_build(mdl)
     addpath(fullfile(simulink, 'output'));
     addpath(fullfile(simulink, 'input'));
     addpath(fullfile(simulink, 'adc'));
+    addpath(fullfile(simulink, 'pwm'));
     load_system(mdl);
     slbuild(mdl);
 
