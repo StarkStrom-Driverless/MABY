@@ -3,6 +3,7 @@ function build_maby_input_lib()
     here   = fileparts(mfilename('fullpath'));
     comDir = fullfile(fileparts(fileparts(here)), 'driver');
     drvDir = fullfile(comDir, 'input');
+    memDir = fullfile(comDir, 'mem');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -17,11 +18,12 @@ function build_maby_input_lib()
     def = legacy_code('initialize');
     def.SFunctionName = 'maby_input_sfcn';
     def.StartFcnSpec  = 'void sl_maby_input_create(uint8 p1, uint8 p2, uint8 work1[1])';
+    def.TerminateFcnSpec = 'void sl_maby_input_destroy(uint8 p1, uint8 p2)';
     def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint8 p1, uint8 p2)';
     def.HeaderFiles   = {'sl_maby_input.h'};
-    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c'};
-    def.IncPaths      = {here, drvDir, comDir};
-    def.SrcPaths      = {here, fullfile(drvDir, 'linux')}; % host simulation -> linux driver
+    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c', 'maby_mem.c'};
+    def.IncPaths      = {here, drvDir, memDir, comDir};
+    def.SrcPaths      = {here, fullfile(drvDir, 'linux'), fullfile(memDir, 'linux')}; % host simulation -> linux driver
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 

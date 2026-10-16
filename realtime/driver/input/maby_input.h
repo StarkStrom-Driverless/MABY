@@ -6,6 +6,7 @@
 
 
 MABY_RET maby_input_create(MABY_PIN pin_id);
+MABY_RET maby_input_destroy(MABY_PIN pin_id);
 void maby_input_read(MABY_PIN pin_id, bool* state);
 
 #endif

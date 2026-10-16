@@ -5,3 +5,6 @@ INC_DRIVER += -I$(MABY_ROOT)/driver/thread
 INC_DRIVER += -I$(MABY_ROOT)/driver
 INC_DRIVER += -I$(MABY_ROOT)/driver/input
 INC_DRIVER += -I$(MABY_ROOT)/driver/output
+
+INC_DRIVER += -I$(MABY_ROOT)/driver/_build/common
+SRC_DRIVER += $(MABY_ROOT)/driver/_build/common/io/maby_common_io.c
