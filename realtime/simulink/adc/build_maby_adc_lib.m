@@ -1,0 +1,133 @@
+function build_maby_adc_lib()
+
+    here   = fileparts(mfilename('fullpath'));
+    comDir = fullfile(fileparts(fileparts(here)), 'driver');
+    drvDir = fullfile(comDir, 'adc');
+    cmnDir = fullfile(comDir, '_build', 'common');
+
+    old   = pwd;
+    guard = onCleanup(@() cd(old));
+    cd(here);
+
+
+    p = strsplit(getenv('PATH'), ':');
+    p(contains(p, 'ccache')) = [];
+    setenv('PATH', strjoin(p, ':'));
+
+
+    core = legacy_code('initialize');
+    core.SFunctionName = 'maby_adc_core_sfcn';
+    core.StartFcnSpec  = 'void sl_maby_adc_core_init(uint8 p1, uint16 p2, uint8 work1[1])';
+    core.TerminateFcnSpec = 'void sl_maby_adc_core_destroy(uint8 p1)';
+    core.OutputFcnSpec = 'void sl_maby_adc_core_update(uint8 p1)';
+    core.HeaderFiles   = {'sl_maby_adc_core.h'};
+    core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c'};
+    core.IncPaths      = {here, drvDir, cmnDir};
+    core.SrcPaths      = {here, fullfile(drvDir, 'linux')}; % host simulation -> linux driver
+    core.SampleTime    = 'inherited';
+    core.Options.language = 'C';
+
+    chn = legacy_code('initialize');
+    chn.SFunctionName = 'maby_adc_channel_sfcn';
+    chn.StartFcnSpec  = 'void sl_maby_adc_channel_init(uint8 p1, uint8 p2, uint8 work1[1])';
+    chn.TerminateFcnSpec = 'void sl_maby_adc_channel_destroy(uint8 p1, uint8 p2)';
+    chn.OutputFcnSpec = 'uint16 y1 = sl_maby_adc_channel_update(uint8 p1, uint8 p2)';
+    chn.HeaderFiles   = {'sl_maby_adc_channel.h'};
+    chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c'};
+    chn.IncPaths      = {here, drvDir, cmnDir};
+    chn.SrcPaths      = {here, fullfile(drvDir, 'linux')};
+    chn.SampleTime    = 'inherited';
+    chn.Options.language = 'C';
+
+    defs = [core, chn];
+
+
+    legacy_code('sfcn_cmex_generate', defs);
+    legacy_code('compile',            defs);
+    legacy_code('sfcn_tlc_generate',  defs);
+    legacy_code('rtwmakecfg_generate', defs);
+
+
+    lib = 'maby_adc';
+    if bdIsLoaded(lib)
+        close_system(lib, 0);
+    end
+    new_system(lib, 'Library');
+    legacy_code('slblock_generate', core, lib);
+    legacy_code('slblock_generate', chn,  lib);
+
+    adcs     = {'ADC0', 'ADC1', 'ADC2', 'ADC3', 'ADC4', 'ADC5'};
+    channels = {'Channel0', 'Channel1', 'Channel2', 'Channel3', 'Channel4', 'Channel5'};
+    prescs   = {'1', '2', '4', '8', '16', '32', '64', '128', '256', '512'};
+
+
+    blk = [lib '/' core.SFunctionName];
+    m = new_mask(blk, ['disp(''MABY_ADC_CORE'');']);
+    names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
+    set_popup(m, names{1}, 'core',      'ADC Core',  adcs,   'off', 'ADC0');
+    set_popup(m, names{2}, 'prescaler', 'Prescaler', prescs, 'off', '1');
+    m.Initialization = strjoin({ ...
+        'core_u8      = uint8(find(strcmp(core, {''ADC0'',''ADC1'',''ADC2'',''ADC3'',''ADC4'',''ADC5''})) - 1);'
+        'prescaler_u16 = uint16(str2double(prescaler));'
+        }, newline);
+    set_param(blk, 'Parameters', 'core_u8, prescaler_u16');
+    set_param(blk, 'Name', 'MABY_ADC_CORE');
+
+
+    blk = [lib '/' chn.SFunctionName];
+    m = new_mask(blk, ['disp(''MABY_ADC_CHANNEL'');' newline 'port_label(''output'', 1, ''value'');']);
+    names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
+    set_popup(m, names{1}, 'core',    'ADC Core', adcs,     'off', 'ADC0');
+    set_popup(m, names{2}, 'channel', 'Channel',  channels, 'off', 'Channel0');
+    m.Initialization = strjoin({ ...
+        'core_u8    = uint8(find(strcmp(core, {''ADC0'',''ADC1'',''ADC2'',''ADC3'',''ADC4'',''ADC5''})) - 1);'
+        'channel_u8 = uint8(find(strcmp(channel, {''Channel0'',''Channel1'',''Channel2'',''Channel3'',''Channel4'',''Channel5''})) - 1);'
+        }, newline);
+    set_param(blk, 'Parameters', 'core_u8, channel_u8');
+    set_param(blk, 'Name', 'MABY_ADC_CHANNEL');
+
+
+    set_param(lib, 'EnableLBRepository', 'on');
+    save_system(lib, fullfile(here, [lib '.slx']));
+    close_system(lib, 0);
+
+    addpath(here);
+    fprintf('maby_adc build (%s).\n', here);
+
+end
+
+function m = new_mask(blk, display)
+    m = Simulink.Mask.get(blk);
+    if isempty(m)
+        m = Simulink.Mask.create(blk);
+    end
+    m.Display = display;
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, 'ShowSpec')
+            m.Parameters(k).Visible = 'off';
+            m.Parameters(k).Value   = 'off';
+        end
+    end
+end
+
+function set_popup(m, old, name, prompt, options, evaluate, value)
+    pt = find_param(m, old);
+    pt.Name     = name;
+    pt.Prompt   = prompt;
+    pt.Type     = 'popup';
+    pt.TypeOptions = options;
+    pt.Evaluate = evaluate;
+    pt.Tunable  = 'off';
+    pt.Value    = value;
+end
+
+function pt = find_param(m, name)
+    pt = [];
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, name)
+            pt = m.Parameters(k);
+            return;
+        end
+    end
+    error('Parameter %s not found.', name);
+end

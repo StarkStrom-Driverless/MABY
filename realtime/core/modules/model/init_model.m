@@ -6,6 +6,7 @@ function init_model(mdl)
     addpath(here);
     addpath(fullfile(simulink, 'output'));
     addpath(fullfile(simulink, 'input'));
+    addpath(fullfile(simulink, 'adc'));
 
     if exist(mdl, 'file') == 4
         load_system(mdl);

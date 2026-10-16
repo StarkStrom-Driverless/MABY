@@ -15,6 +15,7 @@
 
 IO_HDL* g_input_hdl = NULL;
 IO_HDL* g_output_hdl = NULL;
+IO_HDL* g_adc_hdl = NULL;
 
 /*---------------------------------------------------------------------------*/
 
@@ -47,9 +48,22 @@ MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id) {
         return MABY_ERR;
     }
 
+    const char* type = NULL;
+
+    switch(hdl->type) {
+        case maby_input_t: type = "input"; break;
+        case maby_output_t: type = "output"; break;
+        case maby_adc_t: type = "adc"; break;
+        default:
+            fprintf(stderr, "Unknown pin-type \n");
+            maby_mem_free(name);
+            maby_mem_free(input);
+            return MABY_ERR;
+    }
+
     snprintf(name, MAX_NAME_LEN, "dev/%s/%c%d",
-        (hdl->type == maby_input_t) ? "input" : "output",
-        (char) BANK(pin_id), 
+        type,
+        (char) BANK(pin_id),
         ID(pin_id)
     );
 

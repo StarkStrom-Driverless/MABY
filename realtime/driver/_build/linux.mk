@@ -6,3 +6,4 @@ SRC_DRIVER += $(MABY_ROOT)/driver/thread/linux/maby_thread.c
 
 SRC_DRIVER += $(MABY_ROOT)/driver/input/linux/maby_input.c
 SRC_DRIVER += $(MABY_ROOT)/driver/output/linux/maby_output.c
+SRC_DRIVER += $(MABY_ROOT)/driver/adc/linux/maby_adc.c
