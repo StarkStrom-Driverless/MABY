@@ -4,6 +4,7 @@ function build_maby_output_lib()
     comDir = fullfile(fileparts(fileparts(here)), 'driver');
     drvDir = fullfile(comDir, 'output');
     memDir = fullfile(comDir, 'mem');
+    cmnDir = fullfile(comDir, '_build', 'common');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -21,9 +22,9 @@ function build_maby_output_lib()
     def.TerminateFcnSpec = 'void sl_maby_output_destroy(uint8 p1, uint8 p2)';
     def.OutputFcnSpec = 'void sl_maby_output_write(uint8 p1, uint8 p2, boolean u1)';
     def.HeaderFiles   = {'sl_maby_output.h'};
-    def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c', 'maby_mem.c'};
-    def.IncPaths      = {here, drvDir, memDir, comDir};
-    def.SrcPaths      = {here, fullfile(drvDir, 'linux'), fullfile(memDir, 'linux')}; % host simulation -> linux driver
+    def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c', 'maby_mem.c', 'maby_common_io.c'};
+    def.IncPaths      = {here, drvDir, memDir, comDir, cmnDir};
+    def.SrcPaths      = {here, fullfile(drvDir, 'linux'), fullfile(memDir, 'linux'), fullfile(cmnDir, 'io')}; % host simulation -> linux driver
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 

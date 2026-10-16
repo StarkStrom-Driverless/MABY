@@ -5,4 +5,4 @@ LDFLAGS    :=
 LDLIBS     :=
 TARGET_BIN := $(MDL).out
 
-SRC_TARGET += $(CORE_DIR)/am263p4/main.c
+SRC_TARGET += $(CORE_DIR)/platforms/am263p4/main.c

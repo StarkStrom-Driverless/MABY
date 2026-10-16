@@ -14,3 +14,5 @@ slprj/
 *.o
 *.obj
 realtime/core/build/
+
+changelog/

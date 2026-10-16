@@ -1,10 +1,10 @@
-#include "maby.h"
+#include "maby_model.h"
 #include "maby_mem.h"
 #include "maby_thread.h"
 
 #include "model.h"
 
-MABY* maby_create_hdl(void) {
+MABY* maby_model_create_hdl(void) {
     MABY* hdl = maby_mem_calloc(sizeof(MABY));
     if (hdl == NULL) {
         return NULL;
@@ -27,7 +27,7 @@ static void* maby_model_task(void* args) {
     return NULL;
 }
 
-MABY_RET maby_start(MABY* hdl) {
+MABY_RET maby_model_start(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl != NULL) {
         return MABY_ERR;
     }
@@ -60,7 +60,7 @@ err:
     return MABY_ERR;
 }
 
-MABY_RET maby_stop(MABY* hdl) {
+MABY_RET maby_model_stop(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl == NULL) {
         return MABY_ERR;
     }
@@ -76,13 +76,13 @@ MABY_RET maby_stop(MABY* hdl) {
     return ret;
 }
 
-void maby_destroy_hdl(MABY* hdl) {
+void maby_model_destroy_hdl(MABY* hdl) {
     if (hdl == NULL) {
         return;
     }
 
     if (hdl->thread_hdl != NULL) {
-        maby_stop(hdl);
+        maby_model_stop(hdl);
     }
 
     maby_mem_free(hdl);

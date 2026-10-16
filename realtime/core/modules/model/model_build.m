@@ -1,7 +1,8 @@
 function model_build(mdl)
 
     here   = fileparts(mfilename('fullpath'));
-    outDir = fullfile(here, 'build');
+    core   = fileparts(fileparts(here));
+    outDir = fullfile(core, 'build');
     if ~exist(outDir, 'dir')
         mkdir(outDir);
     end
@@ -13,7 +14,8 @@ function model_build(mdl)
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
     % S-Function libs are (re)built in this session, MATLAB starts only once
-    addpath(fullfile(fileparts(here), 'simulink'));
+    addpath(here);
+    addpath(fullfile(fileparts(core), 'simulink'));
     build_libs();
     load_system(mdl);
     slbuild(mdl);

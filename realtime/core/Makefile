@@ -12,7 +12,7 @@ $(error Unknown TGTSYS '$(TGTSYS)' (linux, am263p4))
 endif
 
 include $(MABY_ROOT)/driver/_build/$(TGTSYS).mk
-include $(CORE_DIR)/$(TGTSYS)/$(TGTSYS).mk
+include $(CORE_DIR)/platforms/$(TGTSYS)/$(TGTSYS).mk
 
 SRC_SIMULINK := $(wildcard $(MABY_ROOT)/simulink/*/sl_*.c)
 SRC_RTW      := $(filter-out %/ert_main.c,$(wildcard $(RTW_DIR)/*.c))
@@ -22,9 +22,9 @@ $(error No generated model code in $(RTW_DIR) -> run model_build('$(MDL)') in MA
 endif
 
 INCLUDES := $(INC_DRIVER)
-INCLUDES += $(addprefix -I,$(wildcard $(MABY_ROOT)/simulink/*/)) -I$(RTW_DIR) -I.
+INCLUDES += $(addprefix -I,$(wildcard $(MABY_ROOT)/simulink/*/)) -I$(RTW_DIR) -I$(CORE_DIR)/modules/model
 
-SRC_ALL := $(SRC_TARGET) $(SRC_DRIVER) $(SRC_SIMULINK) $(SRC_RTW) maby.c
+SRC_ALL := $(SRC_TARGET) $(SRC_DRIVER) $(SRC_SIMULINK) $(SRC_RTW) $(CORE_DIR)/modules/model/maby_model.c
 OBJ_ALL := $(patsubst %.c,$(OBJ_DIR)%.o,$(abspath $(SRC_ALL)))
 BIN     := $(BUILD_DIR)/$(TGTSYS)/$(TARGET_BIN)
 

@@ -3,7 +3,7 @@
 #include <signal.h>
 #include <stdio.h>
 
-#include "maby.h"
+#include "maby_model.h"
 
 int main(void) {
     sigset_t set;
@@ -14,21 +14,21 @@ int main(void) {
     sigaddset(&set, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &set, NULL);
 
-    MABY* maby = maby_create_hdl();
+    MABY* maby = maby_model_create_hdl();
     if (maby == NULL) {
         return 1;
     }
 
-    if (maby_start(maby) != MABY_OK) {
-        fprintf(stderr, "maby_start failed\n");
-        maby_destroy_hdl(maby);
+    if (maby_model_start(maby) != MABY_OK) {
+        fprintf(stderr, "maby_model_start failed\n");
+        maby_model_destroy_hdl(maby);
         return 1;
     }
 
     sigwait(&set, &sig);
 
-    maby_stop(maby);
-    maby_destroy_hdl(maby);
+    maby_model_stop(maby);
+    maby_model_destroy_hdl(maby);
 
     return 0;
 }
