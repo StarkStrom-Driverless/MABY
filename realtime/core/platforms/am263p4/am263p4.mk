@@ -3,6 +3,7 @@ CC         := tiarmclang
 CFLAGS     := -O2 -Wall -mcpu=cortex-r5 -DMODEL=$(MDL)
 LDFLAGS    :=
 LDLIBS     :=
-TARGET_BIN := $(MDL).out
+TARGET_EXT := .out
 
-SRC_TARGET += $(CORE_DIR)/platforms/am263p4/main.c
+SRC_MODEL      += $(CORE_DIR)/platforms/am263p4/model.c
+SRC_CAN_DECODE += $(CORE_DIR)/platforms/am263p4/can_decode.c
