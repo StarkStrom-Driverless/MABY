@@ -4,6 +4,9 @@
 
 #include "model.h"
 
+#include <errno.h>
+#include <time.h>
+
 MABY* maby_model_create_hdl(void) {
     MABY* hdl = maby_mem_calloc(sizeof(MABY));
     if (hdl == NULL) {
@@ -91,14 +94,25 @@ MABY_RET maby_model_stop(MABY* hdl) {
 
 void* maby_model_task(void* args) {
     MABY* hdl = args;
+    struct timespec next;
+
+    if (clock_gettime(CLOCK_MONOTONIC, &next) != 0) {
+        return NULL;
+    }
 
     while (maby_thread_alive(hdl->thread_hdl)) {
         model_step();
 
         maby_ipc_notify(hdl->can_ipc_hdl);
 
-        if (maby_thread_wait_period(hdl->thread_hdl, MABY_STEP_NS) != MABY_OK) {
-            break;
+        next.tv_sec  += (time_t) (MABY_STEP_NS / 1000000000ull);
+        next.tv_nsec += (long) (MABY_STEP_NS % 1000000000ull);
+        if (next.tv_nsec >= 1000000000L) {
+            next.tv_nsec -= 1000000000L;
+            next.tv_sec++;
+        }
+
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {
         }
     }
 

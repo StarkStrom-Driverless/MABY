@@ -16,14 +16,11 @@
 typedef struct {
     pthread_t thread;
     bool created;
-    struct timespec next;
-    bool period_started;
     MABY_SEM_HDL* stop_sem;
 }MABY_THREAD_HDL;
 
 MABY_THREAD_HDL* maby_thread_hdl_create(void);
 MABY_RET maby_thread_create(MABY_THREAD_HDL* hdl, int stack_size, int prio, void *(*func)(void *), void* arg);
-MABY_RET maby_thread_wait_period(MABY_THREAD_HDL* hdl, uint64_t period_ns);
 bool maby_thread_alive(MABY_THREAD_HDL* hdl);
 #define MABY_THREAD_STOP_TIMEOUT_MS 1000u
 MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl);

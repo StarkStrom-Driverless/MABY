@@ -78,31 +78,6 @@ out:
     return ret;
 }
 
-MABY_RET maby_thread_wait_period(MABY_THREAD_HDL* hdl, uint64_t period_ns) {
-    if (hdl == NULL) {
-        return MABY_ERR;
-    }
-
-    if (!hdl->period_started) {
-        if (clock_gettime(CLOCK_MONOTONIC, &hdl->next) != 0) {
-            return MABY_ERR;
-        }
-        hdl->period_started = true;
-    }
-
-    hdl->next.tv_sec  += (time_t) (period_ns / 1000000000ull);
-    hdl->next.tv_nsec += (long) (period_ns % 1000000000ull);
-    if (hdl->next.tv_nsec >= 1000000000L) {
-        hdl->next.tv_nsec -= 1000000000L;
-        hdl->next.tv_sec++;
-    }
-
-    while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &hdl->next, NULL) == EINTR) {
-    }
-
-    return MABY_OK;
-}
-
 bool maby_thread_alive(MABY_THREAD_HDL* hdl) {
     if (hdl == NULL) {
         return false;
