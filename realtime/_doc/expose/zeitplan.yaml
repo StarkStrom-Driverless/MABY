@@ -1,0 +1,23 @@
+# Zeitplan der Arbeitspakete (Platzhalterwerte - bitte anpassen!)
+# start: -1 = direkt nach Ende des vorherigen AP (-2 = nach dem AP davor, -3 = ...)
+#        positive Zahl = feste Kalenderwoche, z.B. 50 = KW50
+#        (erstes AP mit negativem Wert beginnt in Projektwoche 1)
+# dauer: Dauer in Wochen
+# id:    muss mit dem Label der Beschreibung in expose.typ uebereinstimmen (ap-<id>)
+projektstart: 2026-10-01   # Startdatum; Woche 1 beginnt an diesem Tag (KW wird daraus berechnet)
+gruppen:
+  - Grundlagen
+  - Linux
+  - AM263P4
+  - Querschnitt
+arbeitspakete:
+  - { id: target, nr: AP1, titel: Targetsystem-Auswahl, gruppe: Grundlagen, start: -1, dauer: 1 }
+  - { id: simabs, nr: AP2, titel: Simulink Hardware-Abstraktion, gruppe: Grundlagen, start: -1, dauer: 2 }
+  - { id: simlinux, nr: AP3, titel: Simulink Linux Platform, gruppe: Linux, start: 42, dauer: 2 }
+  - { id: board, nr: AP4, titel: LP-AM263P4 Inbetriebnahme, gruppe: AM263P4, start: 44, dauer: 1 }
+  - { id: simtgt, nr: AP5, titel: Simulink AM263P4 Platform, gruppe: AM263P4, start: -1, dauer: 4 }
+  - { id: libLinux, nr: AP6, titel: Platform-Lib Linux, gruppe: Linux, start: 42, dauer: 2 }
+  - { id: libtgt, nr: AP7, titel: Platform-Lib AM263P4, gruppe: AM263P4, start: -3, dauer: 4 }
+  - { id: som, nr: AP8, titel: SOM-Inbetriebnahme, gruppe: AM263P4, start: 50, dauer: 3 }
+  - { id: boot, nr: AP9, titel: Bootloader, gruppe: AM263P4, start: -1, dauer: 3 }
+  - { id: tools, nr: AP10, titel: Tools, gruppe: Querschnitt, start: 40, dauer: 16 }
