@@ -6,6 +6,7 @@
 
 #include <errno.h>
 #include <time.h>
+#include <stdio.h>
 
 MABY* maby_model_create_hdl(void) {
     MABY* hdl = maby_mem_calloc(sizeof(MABY));
@@ -36,37 +37,28 @@ MABY_RET maby_model_start(MABY* hdl) {
         return MABY_ERR;
     }
 
-    hdl->thread_hdl = maby_thread_hdl_create();
-    if (hdl->thread_hdl == NULL) {
+    hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_ID_CAN);
+    if (hdl->can_ipc_hdl == NULL) {
         return MABY_ERR;
     }
 
-    hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_ID_CAN);
-    if (hdl->can_ipc_hdl == NULL) {
-        goto err;
+    hdl->can_shm_hdl = maby_shm_create(1, 1024);
+    if (hdl->can_shm_hdl == NULL) {
+        maby_ipc_free(hdl->can_ipc_hdl);
+        return MABY_ERR;
     }
 
     model_initialize();
-    hdl->model_init = true;
 
-    if (maby_thread_create(hdl->thread_hdl, 4096, 10, maby_model_task, hdl) != MABY_OK) {
-        goto err;
+    hdl->thread_hdl = maby_thread_create(4096, 10, maby_model_task, hdl);
+    if (hdl->thread_hdl == NULL) {
+        model_terminate();
+        maby_ipc_free(hdl->can_ipc_hdl);
+        maby_shm_destroy(hdl->can_shm_hdl);
+        return MABY_ERR;
     }
 
     return MABY_OK;
-
-err:
-    maby_thread_destroy(hdl->thread_hdl);
-    hdl->thread_hdl = NULL;
-    if (hdl->can_ipc_hdl != NULL) {
-        maby_ipc_free(hdl->can_ipc_hdl);
-        hdl->can_ipc_hdl = NULL;
-    }
-    if (hdl->model_init) {
-        model_terminate();
-        hdl->model_init = false;
-    }
-    return MABY_ERR;
 }
 
 MABY_RET maby_model_stop(MABY* hdl) {
@@ -82,17 +74,19 @@ MABY_RET maby_model_stop(MABY* hdl) {
         hdl->can_ipc_hdl = NULL;
     }
 
-    if (hdl->model_init) {
-        model_terminate();
-        hdl->model_init = false;
+    if (hdl->can_shm_hdl != NULL) {
+        maby_shm_destroy(hdl->can_shm_hdl);
+        hdl->can_shm_hdl = NULL;
     }
+
+    model_terminate();
 
     return ret;
 }
 
 /*---------------------------------------------------------------------------*/
 
-void* maby_model_task(void* args) {
+void* maby_model_task(MABY_THREAD_HDL* self, void* args) {
     MABY* hdl = args;
     struct timespec next;
 
@@ -100,8 +94,17 @@ void* maby_model_task(void* args) {
         return NULL;
     }
 
-    while (maby_thread_alive(hdl->thread_hdl)) {
+    int cnt = 0;
+
+    while (maby_thread_alive(self)) {
         model_step();
+
+
+
+        
+
+        char* data = (char*) maby_shm_get(hdl->can_shm_hdl);
+        snprintf(data, 1024, "Hallo FROM MODEL %d\n\r", cnt++);
 
         maby_ipc_notify(hdl->can_ipc_hdl);
 

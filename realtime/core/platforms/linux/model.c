@@ -14,6 +14,8 @@ int main(void) {
     sigaddset(&set, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &set, NULL);
 
+    printf("STARTING MODEL \n\r");
+
     MABY* maby = maby_model_create_hdl();
     if (maby == NULL) {
         return 1;
@@ -29,6 +31,8 @@ int main(void) {
 
     maby_model_stop(maby);
     maby_model_destroy_hdl(maby);
+
+    printf("STOPED MODEL \n\r");
 
     return 0;
 }

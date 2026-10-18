@@ -13,14 +13,17 @@
 
 
 
-typedef struct {
+struct MABY_THREAD_HDL;
+typedef void* (*MABY_THREAD_FUNC)(struct MABY_THREAD_HDL* self, void* arg);
+
+typedef struct MABY_THREAD_HDL {
     pthread_t thread;
-    bool created;
+    MABY_THREAD_FUNC func;
+    void* arg;
     MABY_SEM_HDL* stop_sem;
 }MABY_THREAD_HDL;
 
-MABY_THREAD_HDL* maby_thread_hdl_create(void);
-MABY_RET maby_thread_create(MABY_THREAD_HDL* hdl, int stack_size, int prio, void *(*func)(void *), void* arg);
+MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC func, void* arg);
 bool maby_thread_alive(MABY_THREAD_HDL* hdl);
 #define MABY_THREAD_STOP_TIMEOUT_MS 1000u
 MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl);

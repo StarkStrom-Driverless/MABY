@@ -7,7 +7,16 @@
 #include <limits.h>
 #include <sched.h>
 
-MABY_THREAD_HDL* maby_thread_hdl_create(void) {
+static void* thread_entry(void* p) {
+    MABY_THREAD_HDL* hdl = p;
+    return hdl->func(hdl, hdl->arg);
+}
+
+MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC func, void* arg) {
+    if (func == NULL) {
+        return NULL;
+    }
+
     MABY_THREAD_HDL* hdl = maby_mem_calloc(sizeof(MABY_THREAD_HDL));
     if (hdl == NULL) {
         return NULL;
@@ -19,20 +28,17 @@ MABY_THREAD_HDL* maby_thread_hdl_create(void) {
         return NULL;
     }
 
-    return hdl;
-}
-
-MABY_RET maby_thread_create(MABY_THREAD_HDL* hdl, int stack_size, int prio, void *(*func)(void *), void* arg) {
-    if (hdl == NULL || func == NULL || hdl->created) {
-        return MABY_ERR;
-    }
+    hdl->func = func;
+    hdl->arg  = arg;
 
     pthread_attr_t attr;
     if (pthread_attr_init(&attr) != 0) {
-        return MABY_ERR;
+        maby_sem_free(hdl->stop_sem);
+        maby_mem_free(hdl);
+        return NULL;
     }
 
-    MABY_RET ret = MABY_ERR;
+    bool ok = false;
     bool realtime = false;
 
     if (stack_size > 0) {
@@ -60,22 +66,26 @@ MABY_RET maby_thread_create(MABY_THREAD_HDL* hdl, int stack_size, int prio, void
     }
 
 
-    int err = pthread_create(&hdl->thread, &attr, func, arg);
+    int err = pthread_create(&hdl->thread, &attr, thread_entry, hdl);
     if (err == EPERM && realtime) {
 
         pthread_attr_setinheritsched(&attr, PTHREAD_INHERIT_SCHED);
-        err = pthread_create(&hdl->thread, &attr, func, arg);
+        err = pthread_create(&hdl->thread, &attr, thread_entry, hdl);
     }
     if (err != 0) {
         goto out;
     }
 
-    hdl->created = true;
-    ret = MABY_OK;
+    ok = true;
 
 out:
     pthread_attr_destroy(&attr);
-    return ret;
+    if (!ok) {
+        maby_sem_free(hdl->stop_sem);
+        maby_mem_free(hdl);
+        return NULL;
+    }
+    return hdl;
 }
 
 bool maby_thread_alive(MABY_THREAD_HDL* hdl) {
@@ -98,29 +108,27 @@ MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl) {
 
     MABY_RET ret = MABY_OK;
 
-    if (hdl->created) {
-        maby_sem_post(hdl->stop_sem);
+    maby_sem_post(hdl->stop_sem);
 
-        struct timespec abs;
-        if (clock_gettime(CLOCK_REALTIME, &abs) != 0) {
+    struct timespec abs;
+    if (clock_gettime(CLOCK_REALTIME, &abs) != 0) {
+        ret = MABY_ERR;
+    } else {
+        abs.tv_sec  += MABY_THREAD_STOP_TIMEOUT_MS / 1000u;
+        abs.tv_nsec += (long) (MABY_THREAD_STOP_TIMEOUT_MS % 1000u) * 1000000L;
+        if (abs.tv_nsec >= 1000000000L) {
+            abs.tv_nsec -= 1000000000L;
+            abs.tv_sec++;
+        }
+
+        int err = pthread_timedjoin_np(hdl->thread, NULL, &abs);
+        if (err == ETIMEDOUT) {
+            pthread_cancel(hdl->thread);
+            err = pthread_join(hdl->thread, NULL);
+            ret = MABY_TIMEOUT;
+        }
+        if (err != 0 && ret == MABY_OK) {
             ret = MABY_ERR;
-        } else {
-            abs.tv_sec  += MABY_THREAD_STOP_TIMEOUT_MS / 1000u;
-            abs.tv_nsec += (long) (MABY_THREAD_STOP_TIMEOUT_MS % 1000u) * 1000000L;
-            if (abs.tv_nsec >= 1000000000L) {
-                abs.tv_nsec -= 1000000000L;
-                abs.tv_sec++;
-            }
-
-            int err = pthread_timedjoin_np(hdl->thread, NULL, &abs);
-            if (err == ETIMEDOUT) {
-                pthread_cancel(hdl->thread);
-                err = pthread_join(hdl->thread, NULL);
-                ret = MABY_TIMEOUT;
-            }
-            if (err != 0 && ret == MABY_OK) {
-                ret = MABY_ERR;
-            }
         }
     }
 
