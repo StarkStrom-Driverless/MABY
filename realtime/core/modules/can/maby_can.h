@@ -7,7 +7,8 @@
 #include "maby_shm.h"
 
 typedef struct {
-    MABY_THREAD_HDL* thread_hdl;
+    MABY_THREAD_HDL* decode_thread;
+    MABY_THREAD_HDL* encode_thread;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
 }MABY_CAN;
@@ -18,7 +19,6 @@ void maby_can_destroy_hdl(MABY_CAN* hdl);
 MABY_RET maby_can_start(MABY_CAN* hdl);
 MABY_RET maby_can_stop(MABY_CAN* hdl);
 
-void* maby_can_ipc_isr(MABY_THREAD_HDL* self, void* args);
 
 
 #endif

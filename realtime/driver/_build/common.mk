@@ -11,4 +11,8 @@ INC_DRIVER += -I$(MABY_ROOT)/driver/adc
 INC_DRIVER += -I$(MABY_ROOT)/driver/pwm
 
 INC_DRIVER += -I$(MABY_ROOT)/driver/_build/common
+INC_DRIVER += -I$(MABY_ROOT)/driver/_build/common/io
+INC_DRIVER += -I$(MABY_ROOT)/driver/_build/common/makros
+INC_DRIVER += -I$(MABY_ROOT)/driver/_build/common/ipc
+
 SRC_DRIVER += $(MABY_ROOT)/driver/_build/common/io/maby_common_io.c

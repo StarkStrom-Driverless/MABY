@@ -33,32 +33,29 @@ void maby_model_destroy_hdl(MABY* hdl) {
 
 
 MABY_RET maby_model_start(MABY* hdl) {
-    if (hdl == NULL || hdl->thread_hdl != NULL) {
-        return MABY_ERR;
-    }
+    if (hdl == NULL || hdl->thread_hdl != NULL) goto err_1;
 
-    hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_ID_CAN);
-    if (hdl->can_ipc_hdl == NULL) {
-        return MABY_ERR;
-    }
 
     hdl->can_shm_hdl = maby_shm_create(1, 1024);
-    if (hdl->can_shm_hdl == NULL) {
-        maby_ipc_free(hdl->can_ipc_hdl);
-        return MABY_ERR;
-    }
+    if (hdl->can_shm_hdl == NULL) goto err_1;
+
+    hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_MASTER);
+    if (hdl->can_ipc_hdl == NULL) goto err_2;
 
     model_initialize();
 
     hdl->thread_hdl = maby_thread_create(4096, 10, maby_model_task, hdl);
-    if (hdl->thread_hdl == NULL) {
-        model_terminate();
-        maby_ipc_free(hdl->can_ipc_hdl);
-        maby_shm_destroy(hdl->can_shm_hdl);
-        return MABY_ERR;
-    }
+    if (hdl->thread_hdl == NULL) goto err_3;
 
     return MABY_OK;
+
+err_3:
+    model_terminate();
+    maby_ipc_free(hdl->can_ipc_hdl);
+err_2:
+    maby_shm_destroy(hdl->can_shm_hdl);
+err_1:
+    return MABY_ERR;
 }
 
 MABY_RET maby_model_stop(MABY* hdl) {
@@ -106,7 +103,7 @@ void* maby_model_task(MABY_THREAD_HDL* self, void* args) {
         char* data = (char*) maby_shm_get(hdl->can_shm_hdl);
         snprintf(data, 1024, "Hallo FROM MODEL %d\n\r", cnt++);
 
-        maby_ipc_notify(hdl->can_ipc_hdl);
+        maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_STEP);
 
         next.tv_sec  += (time_t) (MABY_STEP_NS / 1000000000ull);
         next.tv_nsec += (long) (MABY_STEP_NS % 1000000000ull);

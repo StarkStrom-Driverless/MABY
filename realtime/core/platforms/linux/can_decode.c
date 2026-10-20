@@ -14,21 +14,22 @@ int main(void) {
     sigaddset(&set, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &set, NULL);
 
+    printf("STARTING CAN_DECODE \n\r");
+
     MABY_CAN* maby = maby_can_create_hdl();
-    if (maby == NULL) {
-        return 1;
-    }
+    if (maby == NULL) goto err_1;
 
-    if (maby_can_start(maby) != MABY_OK) {
-        fprintf(stderr, "maby_can_start failed\n");
-        maby_can_destroy_hdl(maby);
-        return 1;
-    }
+    MABY_RET ret = maby_can_start(maby);
+    if (ret == MABY_ERR) goto err_2;
 
+    
     sigwait(&set, &sig);
 
+err_3:
     maby_can_stop(maby);
+err_2:
     maby_can_destroy_hdl(maby);
-
+err_1:
+    printf("STOPED CAN_DECODE\n\r");
     return 0;
 }
