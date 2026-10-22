@@ -35,7 +35,7 @@ MABY_RET maby_pwm_core_destroy(uint8_t core) {
 MABY_RET maby_pwm_channel_init(uint8_t core, uint8_t channel) {
 
     if (mkdir("dev/pwm/", 0755) == -1 && errno != EEXIST) {
-        printf("Folder already exists \n\r");
+        MABY_PRINT(MABY_LOG_INFO, "Folder already exists");
         return MABY_ERR;
     }
 
@@ -72,8 +72,11 @@ MABY_RET maby_pwm_channel_update(uint8_t core, uint8_t channel, double value) {
 
     ssize_t len = write(output->fd, tmp, (size_t) size);
 
-    if (len != size) {
-        fprintf(stderr, "Error in setting output \n");
+    if (len == size) {
+        output->full = false;
+    } else if (!output->full) {
+        output->full = true;
+        MABY_PRINT(MABY_LOG_ERROR, "Error in setting output %s, dropping data until read", output->name);
     }
     return MABY_OK;
 }

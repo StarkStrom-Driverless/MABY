@@ -15,7 +15,7 @@
 int32_t maby_output_create(MABY_PIN pin_id) {
 
     if (mkdir("dev/output/", 0755) == -1 && errno != EEXIST) {
-        printf("Folder already exists \n\r");
+        MABY_PRINT(MABY_LOG_INFO, "Folder already exists");
         return 1;
     }
 
@@ -43,8 +43,11 @@ void maby_output_write(MABY_PIN pin_id, bool state) {
     char o[2] = { state ? '1' : '0', '\n' };
     ssize_t len = write(output->fd, o, sizeof(o));
 
-    if (len != (ssize_t) sizeof(o)) {
-        fprintf(stderr, "Error in setting output \n");
+    if (len == (ssize_t) sizeof(o)) {
+        output->full = false;
+    } else if (!output->full) {
+        output->full = true;
+        MABY_PRINT(MABY_LOG_ERROR, "Error in setting output %s, dropping data until read", output->name);
     }
 }
 

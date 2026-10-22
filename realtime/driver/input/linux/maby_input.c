@@ -17,7 +17,7 @@ int32_t maby_input_create(MABY_PIN pin_id) {
 
 
     if (mkdir("dev/input/", 0755) == -1 && errno != EEXIST) {
-        printf("Folder already exists \n\r");
+        MABY_PRINT(MABY_LOG_INFO, "Folder already exists");
         return 1;
     }
 

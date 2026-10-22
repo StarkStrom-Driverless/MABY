@@ -18,6 +18,7 @@ typedef struct {
     char* name;
     int fd;
     uint16_t state;
+    bool full;
 }IO;
 
 typedef struct {

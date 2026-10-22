@@ -11,6 +11,7 @@
 
 #define MABY_IPC_NAME_MAX_LEN      32
 #define MABY_IPC_QUEUE_DEPTH       1
+#define MABY_IPC_WAIT_TIMEOUT_MS   50
 #define MABY_IPC_ATTACH_TIMEOUT_MS 5000u
 #define MABY_IPC_ATTACH_RETRY_MS   10u
 
@@ -104,11 +105,17 @@ int32_t maby_ipc_wait(MABY_IPC_HDL* hdl) {
     ssize_t len;
     int32_t code;
 
+    struct timespec abs;
+    if (clock_gettime(CLOCK_REALTIME, &abs) != 0) goto err_1;
+    abs.tv_nsec += (long) MABY_IPC_WAIT_TIMEOUT_MS * 1000000L;
+    abs.tv_sec  += abs.tv_nsec / 1000000000L;
+    abs.tv_nsec %= 1000000000L;
+
     do {
-        len = mq_receive(hdl->mq, (char*) &code, sizeof(code), NULL);
+        len = mq_timedreceive(hdl->mq, (char*) &code, sizeof(code), NULL, &abs);
     } while (len == -1 && errno == EINTR);
 
-    if (len == -1) goto err_1;
+    if (len == -1) return errno == ETIMEDOUT ? MABY_TIMEOUT : MABY_ERR;
 
     return code;
 

@@ -13,6 +13,9 @@ endif
 
 include $(MABY_ROOT)/driver/_build/$(TGTSYS).mk
 include $(CORE_DIR)/platforms/$(TGTSYS)/$(TGTSYS).mk
+include $(CORE_DIR)/engines/model/model.mk
+include $(CORE_DIR)/engines/can/can.mk
+include $(CORE_DIR)/engines/eth/eth.mk
 
 APPS := model can_decode
 
@@ -29,12 +32,13 @@ MATLAB_ROOT ?= $(strip $(shell sed -n 's/^MATLAB_ROOT *= *//p' $(RTW_DIR)/$(MDL)
 endif
 
 INCLUDES := $(INC_DRIVER)
+INCLUDES += $(INC_ENGINE_MODEL) $(INC_ENGINE_CAN) $(INC_ENGINE_ETH)
 INCLUDES += -I$(MATLAB_ROOT)/simulink/include
 INCLUDES += $(addprefix -I,$(wildcard $(MABY_ROOT)/simulink/*/)) -I$(RTW_DIR)
-INCLUDES += -I$(CORE_DIR)/modules/model -I$(CORE_DIR)/modules/can
+INCLUDES += -DMABY_RTW_HEADER='"$(RTW_DIR)/$(MDL).h"'
 
-SRC_MODEL_ALL := $(SRC_MODEL) $(SRC_DRIVER) $(SRC_SIMULINK) $(SRC_RTW) $(CORE_DIR)/modules/model/maby_model.c
-SRC_CAN_ALL   := $(SRC_CAN_DECODE) $(SRC_DRIVER) $(CORE_DIR)/modules/can/maby_can.c
+SRC_MODEL_ALL := $(SRC_MODEL) $(SRC_DRIVER) $(SRC_SIMULINK) $(SRC_RTW) $(SRC_ENGINE_MODEL)
+SRC_CAN_ALL   := $(SRC_CAN_DECODE) $(SRC_DRIVER) $(SRC_ENGINE_CAN)
 
 objs = $(patsubst %.c,$(OBJ_DIR)%.o,$(abspath $1))
 

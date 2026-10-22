@@ -1,26 +1,35 @@
 #ifndef _MABY_ISR_H_
 #define _MABY_ISR_H_
 
-#include "maby_thread.h"
-#include "maby_shm.h"
 #include "maby_common.h"
+#include "maby_sem.h"
 
-#define MABY_ISR_CORE2_IPC   0
-#define MABY_ISR_CORE2_MCAN0 1
-#define MABY_ISR_CORE2_MCAN1 2
-#define MABY_ISR_CORE2_MCAN2 3
-#define MABY_ISR_CORE2_MCAN3 4
-#define MABY_ISR_CORE2_MCAN4 5
-#define MABY_ISR_CORE2_MCAN5 6
-#define MABY_ISR_CORE2_MCAN6 7
+typedef enum {
+    MABY_ISR_MCAN0 = 0,
+    MABY_ISR_MCAN1,
+    MABY_ISR_MCAN2,
+    MABY_ISR_MCAN3,
+    MABY_ISR_MCAN4,
+    MABY_ISR_MCAN5,
+    MABY_ISR_MCAN6
+}MABY_MCAN;
 
-extern void* g_maby_isr_registry[8];
+typedef enum {
+    MABY_IPC_0,
+    MABY_IPC_1,
+    MABY_IPC_2,
+    MABY_IPC_3,
+}MABY_IPC;
 
-typedef struct {
-    MABY_THREAD_HDL* thread;
-}MABY_ISR_HDL;
+typedef enum {
+    MABY_ISR_TYPE_MCAN,
+    MABY_ISR_TYPE_IPC
+}MABY_ISR;
 
-MABY_RET maby_isr_attach(void(*func)(void), uint32_t id);
-MABY_RET maby_isr_detech(uint32_t id);
+typedef struct MABY_ISR_HDL MABY_ISR_HDL;
+
+
+MABY_ISR_HDL* maby_isr_attach(MABY_ISR isr_type, uint32_t id, MABY_SEM_HDL* sem);
+MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl);
 
 #endif

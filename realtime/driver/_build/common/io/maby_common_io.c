@@ -57,7 +57,7 @@ MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id) {
         case maby_adc_t: type = "adc"; break;
         case maby_pwm_t: type = "pwm"; break;
         default:
-            fprintf(stderr, "Unknown pin-type \n");
+            MABY_PRINT(MABY_LOG_ERROR, "Unknown pin-type");
             maby_mem_free(name);
             maby_mem_free(input);
             return MABY_ERR;
@@ -76,7 +76,7 @@ MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id) {
         unlink(name);
     }
     if (mkfifo(name, 0666) == -1 && errno != EEXIST) {
-        fprintf(stderr, "cant create pipe: %s \n\r", name);
+        MABY_PRINT(MABY_LOG_ERROR, "cant create pipe: %s", name);
         maby_mem_free(name);
         maby_mem_free(input);
         return MABY_ERR;
@@ -84,7 +84,7 @@ MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id) {
 
     int fd = open(name, O_RDWR | O_NONBLOCK);
     if (fd == -1) {
-        fprintf(stderr, "cant open file: %s \n\r", name);
+        MABY_PRINT(MABY_LOG_ERROR, "cant open file: %s", name);
         maby_mem_free(name);
         maby_mem_free(input);
         return MABY_ERR;

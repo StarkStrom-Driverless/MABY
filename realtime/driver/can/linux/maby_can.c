@@ -1,0 +1,27 @@
+#include "maby_can.h"
+#include "maby_isr.h"
+
+#include <string.h>
+#include <unistd.h>
+#include <linux/can.h>
+
+MABY_RET maby_can_read_frame(void* args, MABY_CAN_FRAME* frame) {
+    struct can_frame raw;
+
+    int* hdl = (int*)args;
+    int fd = hdl[0];
+
+    if (fd < 0 || frame == NULL) return MABY_ERR;
+    if (read(fd, &raw, sizeof(raw)) != sizeof(raw)) return MABY_ERR;
+
+    frame->id = raw.can_id;
+    frame->len = raw.can_dlc;
+    memcpy(frame->data, raw.data, raw.can_dlc);
+
+    return MABY_OK;
+}
+
+int32_t maby_can_get_received_frames(void* args) {
+    (void) args;
+    return MABY_CAN_NOT_SUPPORTED;
+}
