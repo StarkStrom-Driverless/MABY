@@ -1,0 +1,65 @@
+# REALTIME
+
+Realtime software of the MABY: drivers (BSP), Simulink wrappers, engines and the programs that are built from them.
+
+## Structure
+```
+REALTIME/
+  CMakeLists.txt        global entry: selects the target (TGTSYS) and the model (MDL)
+  BSP/                  hardware/OS specific
+    include/            driver API headers (maby_*.h, maby_bsp.h)
+    linux/ am263p4/     implementations per target (drivers, maby_bsp_init())
+    common/             print, assert, io, ipc, makros
+    _build/tgtsys/      tgtsys_<tgt>.cmake  compiler / toolchain / flags per target
+    _build/bsp/         bsp_<tgt>.cmake     BSP sources per target
+  COMMON/simulink/      S-function wrappers (+ build_libs.m, clean.m)
+  CORE/                 engines: model/ can/ eth/ (platform independent)
+  APP/                  programs: model/main.c, can/main.c
+    _build/CMakeLists.txt   collects the sources of all layers, defines the programs
+  tools/vcan.sh         virtual CAN interfaces (linux)
+  _BUILD/               generated, not tracked (see below)
+```
+Every layer has a `_build/sources.cmake` that only lists its sources and include paths.
+`APP/_build/CMakeLists.txt` includes them and compiles each program directly from source (no static libraries).
+
+## Build
+
+### 1. Simulink libraries and model code (MATLAB, once / after model changes)
+```matlab
+cd REALTIME/COMMON/simulink
+build_libs                % S-function libraries, then refresh the Library Browser
+cd REALTIME/CORE/model
+model_build('model')      % generates the code into REALTIME/_BUILD/model_ert_rtw
+```
+`COMMON/simulink/clean.m` removes the generated files again.
+Without generated model code only `can` is built, `model` is skipped with a warning.
+
+### 2. Configure (once per target)
+```bash
+cd REALTIME
+cmake -S . -B _BUILD/linux   -DTGTSYS=linux
+cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4     # needs tiarmclang, see BSP/_build/tgtsys/
+```
+Each target has its own build directory `_BUILD/<tgt>`. Optional: `-DMDL=<model name>` (default `model`).
+
+### 3. Compile
+```bash
+cmake --build _BUILD/linux -j                      # all programs
+cmake --build _BUILD/linux --target can            # a single program
+cmake --build _BUILD/linux --clean-first -j        # rebuild
+cmake --build _BUILD/linux --target clean          # remove objects / binaries
+```
+The binaries end up in `_BUILD/<tgt>/` (`model`, `can`; `.out` on am263p4).
+
+### 4. Run (linux)
+```bash
+sudo tools/vcan.sh up                              # virtual CAN interfaces can0..can5
+_BUILD/linux/model                                 # terminal 1
+_BUILD/linux/can                                   # terminal 2
+```
+Stop with Ctrl+C (SIGINT/SIGTERM).
+
+## Add a new target
+1. `BSP/_build/tgtsys/tgtsys_<tgt>.cmake` – compiler, flags, `MABY_COMPILE_DEFINITIONS`, `MABY_LINK_LIBRARIES`
+2. `BSP/_build/bsp/bsp_<tgt>.cmake` – `MABY_BSP_SOURCES`
+3. `BSP/<tgt>/...` – driver implementations incl. `maby_bsp_init()` / `maby_bsp_wait_exit()`

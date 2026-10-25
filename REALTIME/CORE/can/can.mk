@@ -1,4 +1,0 @@
-CORE_CAN_DIR := $(CORE_DIR)/can
-
-INC_CORE_CAN += -I$(CORE_CAN_DIR)
-SRC_CORE_CAN += $(CORE_CAN_DIR)/can.c
