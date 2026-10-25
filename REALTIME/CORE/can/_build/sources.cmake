@@ -1,4 +1,4 @@
-file(GLOB MABY_CAN_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/can*.c)
+file(GLOB MABY_CAN_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/can_decode/can*.c)
 
 set(MABY_CORE_CAN_SOURCES
     ${MABY_ROOT}/CORE/can/can.c
@@ -10,7 +10,7 @@ set(MABY_CORE_CAN_SOURCES
 
 set(MABY_CORE_CAN_INCLUDES 
     ${MABY_ROOT}/CORE/can/include
-    ${MABY_ROOT}/_BUILD/gen
+    ${MABY_ROOT}/_BUILD/gen/can_decode
 )
 
 

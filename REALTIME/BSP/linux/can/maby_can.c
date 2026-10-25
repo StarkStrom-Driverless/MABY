@@ -25,3 +25,10 @@ int32_t maby_can_get_received_frames(void* args) {
     (void) args;
     return MABY_CAN_NOT_SUPPORTED;
 }
+
+MABY_RET maby_can_set_baudrate(uint8_t channel, uint32_t baudrate) {
+
+    MABY_PRINT(MABY_LOG_INFO, "can%u: baudrate %u requested (not applied on linux)", channel, baudrate);
+
+    return MABY_OK;
+}

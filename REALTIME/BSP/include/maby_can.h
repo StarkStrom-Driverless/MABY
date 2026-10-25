@@ -16,4 +16,6 @@ typedef struct {
 MABY_RET maby_can_read_frame(void* args, MABY_CAN_FRAME* frame);
 int32_t maby_can_get_received_frames(void* args);
 
+MABY_RET maby_can_set_baudrate(uint8_t channel, uint32_t baudrate);
+
 #endif

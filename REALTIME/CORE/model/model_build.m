@@ -19,6 +19,10 @@ function model_build(mdl)
     addpath(fullfile(simulink, 'input'));
     addpath(fullfile(simulink, 'adc'));
     addpath(fullfile(simulink, 'pwm'));
+    canDir = fullfile(root, '_BUILD', 'gen', 'simulink');
+    if exist(canDir, 'dir')
+        addpath(canDir);
+    end
     load_system(mdl);
     slbuild(mdl);
 

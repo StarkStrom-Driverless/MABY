@@ -9,6 +9,12 @@ function build_libs()
         fullfile(here, 'pwm'),    'build_maby_pwm_lib'
     };
 
+    % generated CAN blocks: TOOLS/gen_decoder.py <dbc-dir> -o _BUILD/gen
+    canDir = fullfile(fileparts(fileparts(here)), '_BUILD', 'gen', 'simulink');
+    if exist(fullfile(canDir, 'build_maby_can_lib.m'), 'file')
+        libs(end + 1, :) = {canDir, 'build_maby_can_lib'};
+    end
+
     for k = 1:size(libs, 1)
         addpath(libs{k, 1});
         feval(libs{k, 2});

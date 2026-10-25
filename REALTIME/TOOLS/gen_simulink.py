@@ -1,0 +1,305 @@
+"""Erzeugt aus den CAN-DBCs die Simulink-Bloecke (S-Functions) fuer MATLAB.
+
+Pro Nachricht ein Block `CAN<N>_<MSG>`, der lesend auf MABY_SHM_ORGA (shm_orga_get())
+zugreift und timestamp + alle Signale als Ausgangsports bereitstellt.
+Ein Block `maby_can_core` (Dropdown can0..., Baudrate) fuer alle Kanaele.
+In der Library maby_can liegen die Nachrichten-Bloecke je Kanal in einem Unterordner `can<N>`.
+
+Wird von gen_decoder.py im Ordner-Modus aufgerufen. Ausgabe in <out>/:
+  sl_can<N>_<msg>.[ch], sl_can_core.[ch]       C-Wrapper
+  build_maby_can_lib.m, slblocks.m               MATLAB: erzeugt die Library maby_can
+"""
+from pathlib import Path
+
+from cantools.subparsers.generate_c_source import camel_to_snake_case as snake
+
+MAX_SFCN_NAME = 63
+
+
+def sl_type(sig):
+    """(C-Typ, legacy_code-Typ) des Ausgangs. Skaliert/Float/>32 Bit -> double."""
+    if sig.is_float or sig.scale != 1 or sig.offset != 0 or sig.length > 32:
+        return "double", "double"
+    if sig.length == 1 and not sig.is_signed:
+        return "uint8_t", "boolean"
+    bits = next(b for b in (8, 16, 32) if sig.length <= b)
+    base = f"{'int' if sig.is_signed else 'uint'}{bits}"
+    return f"{base}_t", base
+
+
+def _message_files(ch, m):
+    mn = snake(m.name)
+    fn = f"sl_{ch}_{mn}_read"
+    sigs = [(snake(s.name), s, *sl_type(s)) for s in m.signals]
+
+    params = ["uint32_t* out_timestamp"] + [f"{ct}* out_{sn}" for sn, _, ct, _ in sigs]
+    proto = f"void {fn}({', '.join(params)})"
+
+    guard = f"SL_{ch.upper()}_{mn.upper()}_H"
+    h = (f"/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
+         f"#ifndef {guard}\n#define {guard}\n\n#include <stdint.h>\n\n{proto};\n\n#endif\n")
+
+    c = [f"/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */",
+         f'#include "sl_{ch}_{mn}.h"', '#include "shm_orga.h"', "",
+         f"{proto} {{",
+         "    const MABY_SHM_ORGA* shm = shm_orga_get();",
+         "",
+         "    if (shm == NULL) {  /* z.B. Simulation in MATLAB: keine Shared Memory */",
+         "        *out_timestamp = 0;"]
+    c += [f"        *out_{sn} = 0;" for sn, _, _, _ in sigs]
+    c += ["        return;", "    }", "",
+          f"    const struct {ch}_{mn}_decoded_t* msg = &shm->can_shm.{ch}.{mn};", "",
+          "    *out_timestamp = msg->timestamp;"]
+    for sn, s, ct, _ in sigs:
+        cast = "(double) " if ct == "double" else ""
+        c.append(f"    *out_{sn} = {cast}msg->{sn};")
+    c.append("}")
+    return h, "\n".join(c) + "\n", fn, sigs
+
+
+def _core_files():
+    h = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
+         "#ifndef SL_CAN_CORE_H\n#define SL_CAN_CORE_H\n\n#include <stdint.h>\n\n"
+         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result);\n\n#endif\n")
+    c = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
+         '#include "sl_can_core.h"\n#include "maby_can.h"\n\n'
+         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result) {\n"
+         "    *result = (maby_can_set_baudrate(channel, baudrate) == MABY_OK) ? 1 : 0;\n}\n")
+    return h, c
+
+
+def _q(s):
+    return s.replace("'", "''")
+
+
+def generate_simulink(channels, out_dir, root, num_channels=6):
+    """channels: {'can3': cantools-Database, ...}; root: Pfad nach REALTIME/."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("sl_can*.[ch]"):  # Reste frueherer Laeufe (z.B. sl_can3_config.*)
+        old.unlink()
+    root = Path(root).resolve()
+    dec_dir = (out_dir.parent / "can_decode").resolve()
+
+    rows = []   # MATLAB-Tabelle der Nachrichten-Bloecke
+    count = 0
+    for ch in sorted(channels, key=lambda c: int(c[3:])):
+        n = int(ch[3:])
+        for m in (m for m in channels[ch].messages if m.length > 0):
+            mn = snake(m.name)
+            h, c, fn, sigs = _message_files(ch, m)
+            sfcn = f"maby_{ch}_{mn}_sfcn"
+            if len(sfcn) > MAX_SFCN_NAME:
+                raise SystemExit(f"S-Function-Name zu lang ({len(sfcn)} > {MAX_SFCN_NAME}): {sfcn}")
+            (out_dir / f"sl_{ch}_{mn}.h").write_text(h)
+            (out_dir / f"sl_{ch}_{mn}.c").write_text(c)
+
+            types = ["uint32"] + [lt for _, _, _, lt in sigs]
+            spec = f"void {fn}(" + ", ".join(f"{t} y{i + 1}[1]" for i, t in enumerate(types)) + ")"
+            labels = ["timestamp"] + [s.name for _, s, _, _ in sigs]
+            rows.append("    " + ", ".join([
+                f"'{sfcn}'", f"'sl_{ch}_{mn}.h'", f"'sl_{ch}_{mn}.c'", f"'{_q(spec)}'",
+                f"'{ch.upper()}_{m.name}'",
+                "{" + ", ".join(f"'{_q(l)}'" for l in labels) + "}"]))
+            count += 1
+
+
+    h, c = _core_files()
+    (out_dir / "sl_can_core.h").write_text(h)
+    (out_dir / "sl_can_core.c").write_text(c)
+    chans = ", ".join(f"'{ch}'" for ch in sorted(channels, key=lambda c: int(c[3:])))
+    options = ", ".join(f"'can{i}'" for i in range(max(num_channels, 1 + max(int(c[3:]) for c in channels))))
+
+    (out_dir / "slblocks.m").write_text(
+        "function blkStruct = slblocks\n\n    Browser.Library = 'maby_can';\n"
+        "    Browser.Name    = 'maby_can';\n    Browser.IsFlat  = 0;\n\n    blkStruct.Browser = Browser;\nend\n")
+
+    (out_dir / "build_maby_can_lib.m").write_text(_MATLAB.format(
+        root=_q(str(root)), dec_dir=_q(str(dec_dir)),
+        msgs=";\n".join(rows), chans=chans, options=options,
+        optlist=options.replace("'", "''")))
+    return count
+
+
+_MATLAB = r"""% AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern.
+function build_maby_can_lib()
+
+    here   = fileparts(mfilename('fullpath'));
+    root   = '{root}';
+    decDir = '{dec_dir}';
+    bspDir = fullfile(root, 'BSP');
+    incDir = fullfile(bspDir, 'include');
+    cmnDir = fullfile(bspDir, 'common');
+    cmnInc = {{cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
+              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')}};
+    shmDir = fullfile(root, 'COMMON', 'shm_orga');
+    canDrv = fullfile(bspDir, 'linux', 'can');
+    prtDir = fullfile(cmnDir, 'print', 'linux');
+
+    old   = pwd;
+    guard = onCleanup(@() cd(old));
+    cd(here);
+
+    p = strsplit(getenv('PATH'), ':');
+    p(contains(p, 'ccache')) = [];
+    setenv('PATH', strjoin(p, ':'));
+
+    chans   = {{{chans}}};      % channels with a DBC
+    options = {{{options}}};    % channels selectable in maby_can_core
+
+    % {{sfcn, header, source, outputSpec, blockName, portLabels}}
+    msgs = {{
+{msgs}
+    }};
+
+    defs = [];
+    for k = 1:size(msgs, 1)
+        d = legacy_code('initialize');
+        d.SFunctionName = msgs{{k, 1}};
+        d.OutputFcnSpec = msgs{{k, 4}};
+        d.HeaderFiles   = msgs(k, 2);
+        d.SourceFiles   = {{msgs{{k, 3}}, 'shm_orga.c'}};
+        d.IncPaths      = [{{here, fullfile(shmDir, 'include'), decDir, incDir}}, cmnInc];
+        d.SrcPaths      = {{here, shmDir}}; % host simulation: shm_orga_get() == NULL -> outputs 0
+        d.SampleTime    = 'parameterized';  % mask parameter sample_time
+        d.Options.language = 'C';
+        defs = [defs, d]; %#ok<AGROW>
+    end
+
+    core = legacy_code('initialize');
+    core.SFunctionName    = 'maby_can_core_sfcn';
+    core.StartFcnSpec     = 'void sl_can_core_init(uint8 p1, uint32 p2, uint8 work1[1])';
+    core.HeaderFiles      = {{'sl_can_core.h'}};
+    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c'}};
+    core.IncPaths         = [{{here, incDir}}, cmnInc];
+    core.SrcPaths         = {{here, canDrv, prtDir}}; % host simulation -> linux driver
+    core.SampleTime       = 'inherited';
+    core.Options.language = 'C';
+
+    all = [defs, core];
+    legacy_code('sfcn_cmex_generate', all);
+    legacy_code('compile',            all, {{'-DMABY_PLATFORM_LINUX'}}); % host simulation -> linux
+    legacy_code('sfcn_tlc_generate',  all);
+    legacy_code('rtwmakecfg_generate', all);
+
+    lib = 'maby_can';
+    if bdIsLoaded(lib)
+        close_system(lib, 0);
+    end
+    new_system(lib, 'Library');
+
+    % maby_can_core: channel (dropdown) + baudrate
+    legacy_code('slblock_generate', core, lib);
+    blk = [lib '/' core.SFunctionName];
+    m = new_mask(blk, 'disp(''maby_can_core'');');
+    names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
+    pt = find_param(m, names{{1}});
+    pt.Name        = 'channel';
+    pt.Prompt      = 'CAN channel';
+    pt.Type        = 'popup';
+    pt.TypeOptions = options;
+    pt.Evaluate    = 'off';
+    pt.Tunable     = 'off';
+    pt.Value       = options{{1}};
+    pt = find_param(m, names{{2}});
+    pt.Name     = 'baudrate';
+    pt.Prompt   = 'Baudrate [bit/s]';
+    pt.Type     = 'edit';
+    pt.Evaluate = 'on';
+    pt.Tunable  = 'off';
+    pt.Value    = '500000';
+    m.Initialization = strjoin({{ ...
+        'if ~isscalar(baudrate) || baudrate < 1 || baudrate ~= fix(baudrate)'
+        '    error(''baudrate must be a positive integer'');'
+        'end'
+        'channel_u8   = uint8(find(strcmp(channel, {{{optlist}}})) - 1);'
+        'baudrate_u32 = uint32(baudrate);'
+        }}, newline);
+    set_param(blk, 'Parameters', 'channel_u8, baudrate_u32');
+    set_param(blk, 'Name', 'maby_can_core');
+    set_param([lib '/maby_can_core'], 'Position', [30, 30, 230, 80]);
+
+    % one sub folder per channel with the message blocks
+    ycol = 30 * ones(1, numel(chans));
+    for c = 1:numel(chans)
+        sub = [lib '/' chans{{c}}];
+        add_block('built-in/Subsystem', sub, 'Position', [30 + 110 * (c - 1), 120, 120 + 110 * (c - 1), 160]);
+        Simulink.SubSystem.deleteContents(sub);
+    end
+
+    for k = 1:size(msgs, 1)
+        legacy_code('slblock_generate', defs(k), lib);
+        src    = [lib '/' msgs{{k, 1}}];
+        labels = msgs{{k, 6}};
+        n      = numel(labels);
+        txt    = '';
+        for i = 1:n
+            txt = [txt sprintf('text(0.98, %.4f, ''%s'', ''horizontalAlignment'', ''right'');', ...
+                               1 - (i - 0.5) / n, labels{{i}}) newline]; %#ok<AGROW>
+        end
+        m = new_mask(src, txt);
+
+        % sample time: -1 = every model step (inherited), 0.02 = every 20 ms; between the
+        % sample hits the block keeps its last output.
+        names = strtrim(strsplit(get_param(src, 'Parameters'), ','));
+        pt = find_param(m, names{{1}});
+        pt.Name     = 'sample_time';
+        pt.Prompt   = 'Sample time [s] (-1: every model step, 0.02: every 20 ms)';
+        pt.Type     = 'edit';
+        pt.Evaluate = 'on';
+        pt.Tunable  = 'off';
+        pt.Value    = '-1';
+        m.Initialization = strjoin({{ ...
+            'if ~isscalar(sample_time) || ~isnumeric(sample_time) || (sample_time ~= -1 && sample_time <= 0)'
+            '    error(''sample_time must be -1 or a positive number (seconds)'');'
+            'end'
+            }}, newline);
+        set_param(src, 'Parameters', 'sample_time');
+
+        c   = find(strcmp(chans, lower(strtok(msgs{{k, 5}}, '_'))));
+        dst = [lib '/' chans{{c}} '/' msgs{{k, 5}}];
+        h   = max(40, 14 * n);
+        add_block(src, dst, 'CopyOption', 'nolink', 'Position', [30, ycol(c), 330, ycol(c) + h]);
+        delete_block(src);
+        ycol(c) = ycol(c) + h + 20;
+    end
+
+    set_param(lib, 'EnableLBRepository', 'on');
+    save_system(lib, fullfile(here, [lib '.slx']));
+    close_system(lib, 0);
+
+    addpath(here);
+    fprintf('maby_can build (%s): %d message blocks, %d channels.\n', here, size(msgs, 1), numel(chans));
+
+end
+
+function m = new_mask(blk, display)
+    m = Simulink.Mask.get(blk);
+    if isempty(m)
+        m = Simulink.Mask.create(blk);
+    end
+    m.Display = display;
+    try
+        m.IconUnits = 'normalized';
+    catch
+    end
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, 'ShowSpec')
+            m.Parameters(k).Visible = 'off';
+            m.Parameters(k).Value   = 'off';
+            m.Parameters(k).Callback = '';  % default callback overwrites MaskDisplay
+        end
+    end
+end
+
+function pt = find_param(m, name)
+    pt = [];
+    for k = 1:numel(m.Parameters)
+        if strcmp(m.Parameters(k).Name, name)
+            pt = m.Parameters(k);
+            return;
+        end
+    end
+    error('Parameter %s not found.', name);
+end
+"""

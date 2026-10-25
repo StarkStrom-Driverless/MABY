@@ -9,6 +9,7 @@ Aufruf: gen_decoder.py vcan0.dbc [-o gen] [-n vcan0]
 Ausgabe: <out>/<name>.[ch] und <out>/<name>_decoded.[ch]
 
 Ordner-Modus: gen_decoder.py <ordner> [-o gen] [-c 6]
+  Ausgabe: <out>/can_decode/ (C-Code, can_config.h) und <out>/simulink/ (S-Function-Bloecke, siehe gen_simulink.py)
   Der Ordner enthaelt die DBCs can0.dbc, can1.dbc, ... (Name zwingend can<N>.dbc).
   Je DBC entstehen can<N>.[ch] und can<N>_decoded.[ch], zusaetzlich can_config.h mit
   `#define MABY_CAN<N>_ENABLED 1` fuer vorhandene und `#undef` fuer fehlende Kanaele;
@@ -46,9 +47,10 @@ if Path(args.dbc).is_dir():
         parser.error(f"Keine can<N>.dbc in {args.dbc}")
     enabled = {int(f.stem[3:]) for f in dbc_files}
     channels = max(args.channels, max(enabled) + 1)
-    args.output_directory.mkdir(parents=True, exist_ok=True)
+    dec_dir = args.output_directory / "can_decode"
+    dec_dir.mkdir(parents=True, exist_ok=True)
     for f in dbc_files:
-        subprocess.run([sys.executable, __file__, str(f), "-o", str(args.output_directory), "-n", f.stem],
+        subprocess.run([sys.executable, __file__, str(f), "-o", str(dec_dir), "-n", f.stem],
                        check=True)
     cfg = ["/* AUTOMATISCH ERZEUGT von gen_decoder.py - nicht von Hand aendern. */",
            "#ifndef CAN_CONFIG_H", "#define CAN_CONFIG_H", ""]
@@ -61,8 +63,14 @@ if Path(args.dbc).is_dir():
     for n in sorted(enabled):
         cfg += [f"#ifdef MABY_CAN{n}_ENABLED", f"    struct can{n}_msgs_t can{n};", "#endif"]
     cfg += ["};", "", "#endif /* CAN_CONFIG_H */", ""]
-    (args.output_directory / "can_config.h").write_text("\n".join(cfg))
-    print(f"can_config.h -> {args.output_directory}/ (aktiv: {', '.join(f'can{n}' for n in sorted(enabled))})")
+    (dec_dir / "can_config.h").write_text("\n".join(cfg))
+    print(f"can_config.h -> {dec_dir}/ (aktiv: {', '.join(f'can{n}' for n in sorted(enabled))})")
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from gen_simulink import generate_simulink
+    dbs = {f.stem: cantools.database.load_file(f) for f in dbc_files}
+    n_blocks = generate_simulink(dbs, args.output_directory / "simulink", Path(__file__).resolve().parent.parent)
+    print(f"{n_blocks} Simulink-Bloecke -> {args.output_directory}/simulink/")
     sys.exit(0)
 
 dbc, out_dir = args.dbc, args.output_directory

@@ -41,6 +41,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     hdl->can_shm_hdl = maby_shm_create(1, shm_orga_get_size());
     if (hdl->can_shm_hdl == NULL) goto err_1;
+    shm_orga_set(maby_shm_get(hdl->can_shm_hdl));
 
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_MASTER);
     if (hdl->can_ipc_hdl == NULL) goto err_2;
@@ -56,6 +57,7 @@ err_3:
     model_terminate();
     maby_ipc_free(hdl->can_ipc_hdl);
 err_2:
+    shm_orga_set(NULL);
     maby_shm_destroy(hdl->can_shm_hdl);
 err_1:
     return MABY_ERR;
@@ -75,6 +77,7 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     }
 
     if (hdl->can_shm_hdl != NULL) {
+        shm_orga_set(NULL);
         maby_shm_destroy(hdl->can_shm_hdl);
         hdl->can_shm_hdl = NULL;
     }
