@@ -6,6 +6,8 @@ function build_maby_adc_lib()
     memDir = fullfile(bspDir, 'linux', 'mem');
     incDir = fullfile(bspDir, 'include');
     cmnDir = fullfile(bspDir, 'common');
+    cmnInc = {cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
+              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')};
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -23,9 +25,9 @@ function build_maby_adc_lib()
     core.TerminateFcnSpec = 'void sl_maby_adc_core_destroy(uint8 p1)';
     core.OutputFcnSpec = 'void sl_maby_adc_core_update(uint8 p1)';
     core.HeaderFiles   = {'sl_maby_adc_core.h'};
-    core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c'};
-    core.IncPaths      = {here, incDir, cmnDir};
-    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io')};
+    core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    core.IncPaths      = [{here, incDir}, cmnInc];
+    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
     core.SampleTime    = 'inherited';
     core.Options.language = 'C';
 
@@ -35,9 +37,9 @@ function build_maby_adc_lib()
     chn.TerminateFcnSpec = 'void sl_maby_adc_channel_destroy(uint8 p1, uint8 p2)';
     chn.OutputFcnSpec = 'uint16 y1 = sl_maby_adc_channel_update(uint8 p1, uint8 p2)';
     chn.HeaderFiles   = {'sl_maby_adc_channel.h'};
-    chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c'};
-    chn.IncPaths      = {here, incDir, cmnDir};
-    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io')};
+    chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    chn.IncPaths      = [{here, incDir}, cmnInc];
+    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
     chn.SampleTime    = 'inherited';
     chn.Options.language = 'C';
 
@@ -45,7 +47,7 @@ function build_maby_adc_lib()
 
 
     legacy_code('sfcn_cmex_generate', defs);
-    legacy_code('compile',            defs);
+    legacy_code('compile',            defs, {'-DMABY_PLATFORM_LINUX'}); % host simulation -> linux
     legacy_code('sfcn_tlc_generate',  defs);
     legacy_code('rtwmakecfg_generate', defs);
 

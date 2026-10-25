@@ -2,6 +2,9 @@
 #include "maby_mem.h"
 #include "maby_thread.h"
 
+#include "can_config.h"
+#include "shm_orga.h"
+
 #include MABY_RTW_HEADER
 
 #include <errno.h>
@@ -36,7 +39,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl != NULL) goto err_1;
 
 
-    hdl->can_shm_hdl = maby_shm_create(1, 1024);
+    hdl->can_shm_hdl = maby_shm_create(1, shm_orga_get_size());
     if (hdl->can_shm_hdl == NULL) goto err_1;
 
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_MASTER);
@@ -83,6 +86,8 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
 
 /*---------------------------------------------------------------------------*/
 
+
+
 void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     MABY* hdl = args;
     struct timespec next;
@@ -96,14 +101,10 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     while (maby_thread_alive(self)) {
         model_step();
 
+        MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-
+        MABY_PRINT(MABY_LOG_INFO, "Tracked Speed: %f \n", shm->can_shm.can3.can_if_speed_y.can_if_tracked_speed);
         
-
-        char* data = (char*) maby_shm_get(hdl->can_shm_hdl);
-        snprintf(data, 1024, "Hallo FROM MODEL %d\n\r", cnt++);
-
-        maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_STEP);
 
         next.tv_sec  += (time_t) (MABY_STEP_NS / 1000000000ull);
         next.tv_nsec += (long) (MABY_STEP_NS % 1000000000ull);

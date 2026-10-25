@@ -1,5 +1,6 @@
 include(${MABY_ROOT}/BSP/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/simulink/_build/sources.cmake)
+include(${MABY_ROOT}/COMMON/shm_orga/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/can/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
 
@@ -7,9 +8,10 @@ include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
 add_executable(can
     ${MABY_ROOT}/APP/can/main.c
     ${MABY_BSP_SOURCES}
+    ${MABY_COMMON_SHM_SOURCES}
     ${MABY_CORE_CAN_SOURCES}
 )
-target_include_directories(can PRIVATE ${MABY_BSP_INCLUDES} ${MABY_CORE_CAN_INCLUDES})
+target_include_directories(can PRIVATE ${MABY_BSP_INCLUDES} ${MABY_COMMON_SHM_INCLUDES} ${MABY_CORE_CAN_INCLUDES})
 target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES})
 
 # ---- model -------------------------------------------------------------
@@ -17,11 +19,12 @@ if(MABY_MODEL_AVAILABLE)
     add_executable(model
         ${MABY_ROOT}/APP/model/main.c
         ${MABY_BSP_SOURCES}
+        ${MABY_COMMON_SHM_SOURCES}
         ${MABY_SL_SOURCES}
         ${MABY_CORE_MODEL_SOURCES}
     )
     set_target_properties(model PROPERTIES OUTPUT_NAME ${MDL})
     target_include_directories(model PRIVATE
-        ${MABY_BSP_INCLUDES} ${MABY_SL_INCLUDES} ${MABY_CORE_MODEL_INCLUDES})
+        ${MABY_BSP_INCLUDES} ${MABY_COMMON_SHM_INCLUDES} ${MABY_SL_INCLUDES} ${MABY_CORE_MODEL_INCLUDES})
     target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES})
 endif()

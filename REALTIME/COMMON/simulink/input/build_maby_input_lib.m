@@ -6,6 +6,8 @@ function build_maby_input_lib()
     memDir = fullfile(bspDir, 'linux', 'mem');
     incDir = fullfile(bspDir, 'include');
     cmnDir = fullfile(bspDir, 'common');
+    cmnInc = {cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
+              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')};
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -23,15 +25,15 @@ function build_maby_input_lib()
     def.TerminateFcnSpec = 'void sl_maby_input_destroy(uint8 p1, uint8 p2)';
     def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint8 p1, uint8 p2)';
     def.HeaderFiles   = {'sl_maby_input.h'};
-    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c', 'maby_mem.c', 'maby_common_io.c'};
-    def.IncPaths      = {here, incDir, cmnDir};
-    def.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io')};
+    def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    def.IncPaths      = [{here, incDir}, cmnInc];
+    def.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 
 
     legacy_code('sfcn_cmex_generate', def);
-    legacy_code('compile',            def);
+    legacy_code('compile',            def, {'-DMABY_PLATFORM_LINUX'}); % host simulation -> linux
     legacy_code('sfcn_tlc_generate',  def);
     legacy_code('rtwmakecfg_generate', def);
 

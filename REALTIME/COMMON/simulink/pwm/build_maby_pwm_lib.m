@@ -3,8 +3,11 @@ function build_maby_pwm_lib()
     here   = fileparts(mfilename('fullpath'));
     bspDir = fullfile(fileparts(fileparts(fileparts(here))), 'BSP');
     drvDir = fullfile(bspDir, 'linux', 'pwm');
+    memDir = fullfile(bspDir, 'linux', 'mem');
     incDir = fullfile(bspDir, 'include');
     cmnDir = fullfile(bspDir, 'common');
+    cmnInc = {cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
+              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')};
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -22,9 +25,9 @@ function build_maby_pwm_lib()
     core.TerminateFcnSpec = 'void sl_maby_pwm_core_destroy(uint8 p1)';
     core.OutputFcnSpec = 'void sl_maby_pwm_core_update(uint8 p1)';
     core.HeaderFiles   = {'sl_maby_pwm_core.h'};
-    core.SourceFiles   = {'sl_maby_pwm_core.c', 'maby_pwm.c'};
-    core.IncPaths      = {here, incDir, cmnDir};
-    core.SrcPaths      = {here, drvDir};
+    core.SourceFiles   = {'sl_maby_pwm_core.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    core.IncPaths      = [{here, incDir}, cmnInc];
+    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
     core.SampleTime    = 'inherited';
     core.Options.language = 'C';
 
@@ -34,9 +37,9 @@ function build_maby_pwm_lib()
     chn.TerminateFcnSpec = 'void sl_maby_pwm_channel_destroy(uint8 p1, uint8 p2)';
     chn.OutputFcnSpec = 'void sl_maby_pwm_channel_update(uint8 p1, uint8 p2, double u1)';
     chn.HeaderFiles   = {'sl_maby_pwm_channel.h'};
-    chn.SourceFiles   = {'sl_maby_pwm_channel.c', 'maby_pwm.c'};
-    chn.IncPaths      = {here, incDir, cmnDir};
-    chn.SrcPaths      = {here, drvDir};
+    chn.SourceFiles   = {'sl_maby_pwm_channel.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    chn.IncPaths      = [{here, incDir}, cmnInc];
+    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
     chn.SampleTime    = 'inherited';
     chn.Options.language = 'C';
 
@@ -44,7 +47,7 @@ function build_maby_pwm_lib()
 
 
     legacy_code('sfcn_cmex_generate', defs);
-    legacy_code('compile',            defs);
+    legacy_code('compile',            defs, {'-DMABY_PLATFORM_LINUX'}); % host simulation -> linux
     legacy_code('sfcn_tlc_generate',  defs);
     legacy_code('rtwmakecfg_generate', defs);
 

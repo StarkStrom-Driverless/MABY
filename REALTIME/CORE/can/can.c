@@ -1,121 +1,12 @@
-#include "can.h"
 #include "maby_mem.h"
 #include "maby_isr.h"
 #include "maby_can.h"
 
-#include <stdio.h>
+#include "can.h"
+#include "can_decode.h"
+#include "can_encode.h"
+#include "shm_orga.h"
 
-#define MABY_CAN_POLL_MS 50u
-
-
-static void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-    int32_t code;
-
-    while (maby_thread_alive(self)) {
-        int32_t code = maby_ipc_wait(hdl->can_ipc_hdl);
-
-        if (code == MABY_TIMEOUT) continue;
-        if (code == MABY_ERR) goto err_1;
-
-        switch (code) {
-            case MABY_IPC_MSG_NONE: 
-                char* data = (char*)maby_shm_get(hdl->can_shm_hdl);
-                MABY_PRINT(MABY_LOG_INFO, "%s", data);
-                break;
-
-            case MABY_IPC_MSG_CORE0EXIT:
-                goto err_1;
-        }
-    }
-
-err_1:
-    return NULL;
-}
-
-static void maby_can_decode(MABY_CAN* hdl, int idx) {
-    MABY_CAN_FRAME frame;
-
-    if (maby_sem_timed_wait(hdl->decode_sem[idx], MABY_CAN_POLL_MS) != MABY_OK) return;
-    if (hdl->isr[idx] == NULL) return;
-
-    while (maby_can_read_frame(hdl->isr[idx], &frame) == MABY_OK) {
-        char hex[3 * 8 + 1] = "";
-        for (uint8_t i = 0; i < frame.len && i < 8; i++) snprintf(hex + 3 * i, 4, "%02X ", frame.data[i]);
-        MABY_PRINT(MABY_LOG_INFO, "can%d id=0x%03X len=%u data=%s", idx, frame.id, frame.len, hex);
-    }
-}
-
-static void* maby_can0_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 0);
-    }
-
-    return NULL;
-}
-
-static void* maby_can1_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 1);
-    }
-
-    return NULL;
-}
-
-static void* maby_can2_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 2);
-    }
-
-    return NULL;
-}
-
-static void* maby_can3_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 3);
-    }
-
-    return NULL;
-}
-
-static void* maby_can4_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 4);
-    }
-
-    return NULL;
-}
-
-static void* maby_can5_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-    while (maby_thread_alive(self)) {
-        maby_can_decode(hdl, 5);
-    }
-
-    return NULL;
-}
-
-static void* (*const decode_cbs[MABY_CAN_NUM_DECODE])(MABY_THREAD_HDL* self, void* args) = {
-    maby_can0_decode_task,
-    maby_can1_decode_task,
-    maby_can2_decode_task,
-    maby_can3_decode_task,
-    maby_can4_decode_task,
-    maby_can5_decode_task
-};
-
-/*---------------------------------------------------------------------------*/
 
 MABY_CAN* maby_engine_can_create_hdl(void) {
     MABY_CAN* hdl = maby_mem_calloc(sizeof(MABY_CAN));
@@ -135,7 +26,6 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
     maby_mem_free(hdl);
 }
 
-/*---------------------------------------------------------------------------*/
 
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
@@ -144,7 +34,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl->can_ipc_hdl == NULL) goto err_1;
 
 
-    hdl->can_shm_hdl = maby_shm_open(1, 1024);
+    hdl->can_shm_hdl = maby_shm_open(1, sizeof(MABY_SHM_ORGA));
     if (hdl->can_shm_hdl == NULL) goto err_2;
 
 
