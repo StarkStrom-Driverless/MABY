@@ -3,7 +3,7 @@
 *_sfcn.tlc
 *.mex*
 rtwmakecfg.m
-realtime/simulink/*/*.slx
+REALTIME/COMMON/simulink/*/*.slx
 slprj/
 *_ert_rtw/
 *_grt_rtw/
@@ -13,6 +13,6 @@ slprj/
 *.asv
 *.o
 *.obj
-realtime/core/build/
+REALTIME/_BUILD/
 
 changelog/

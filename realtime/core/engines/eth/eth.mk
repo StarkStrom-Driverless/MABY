@@ -1,3 +1,0 @@
-ENGINE_ETH_DIR := $(CORE_DIR)/engines/eth
-
-INC_ENGINE_ETH += -I$(ENGINE_ETH_DIR)

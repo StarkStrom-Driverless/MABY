@@ -1,0 +1,3 @@
+CORE_ETH_DIR := $(CORE_DIR)/eth
+
+INC_CORE_ETH += -I$(CORE_ETH_DIR)
