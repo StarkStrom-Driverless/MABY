@@ -26,6 +26,8 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
     maby_mem_free(hdl);
 }
 
+/*---------------------------------------------------------------------------*/
+
 
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
@@ -33,10 +35,12 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_SLAVE);
     if (hdl->can_ipc_hdl == NULL) goto err_1;
 
+    if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
+
 
     hdl->can_shm_hdl = maby_shm_open(1, sizeof(MABY_SHM_ORGA));
     if (hdl->can_shm_hdl == NULL) goto err_2;
-
+    MABY_PRINT(MABY_LOG_INFO, "Shared Memory size: %d", sizeof(MABY_SHM_ORGA));
 
 
     hdl->encode_thread = maby_thread_create(4096, 10, maby_can_encode_task, hdl);

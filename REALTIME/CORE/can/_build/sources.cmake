@@ -4,7 +4,6 @@ set(MABY_CORE_CAN_SOURCES
     ${MABY_ROOT}/CORE/can/can.c
     ${MABY_ROOT}/CORE/can/can_decode.c
     ${MABY_ROOT}/CORE/can/can_encode.c
-
     ${MABY_CAN_GEN_SOURCES}
 )
 

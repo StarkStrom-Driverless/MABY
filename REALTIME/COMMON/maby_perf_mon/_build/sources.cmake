@@ -1,0 +1,7 @@
+set(MABY_COMMON_PERF_MON_INCLUDES
+    ${MABY_ROOT}/COMMON/maby_perf_mon
+)
+
+set(MABY_COMMON_PERF_MON_SOURCES
+    ${MABY_ROOT}/COMMON/maby_perf_mon/maby_perf_mon.c
+)

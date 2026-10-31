@@ -7,6 +7,14 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+struct MABY_SHM_HDL {
+    size_t len;
+    uint32_t address;
+    char* name;
+    void* data;
+    bool owner;
+};
+
 static MABY_SHM_HDL* maby_shm_map(uint32_t address, size_t len, bool owner) {
     if (len == 0) {
         return NULL;

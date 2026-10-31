@@ -5,7 +5,16 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <pthread.h>
 #include <sched.h>
+#include <time.h>
+
+struct MABY_THREAD_HDL {
+    pthread_t thread;
+    MABY_THREAD_FUNC func;
+    void* arg;
+    MABY_SEM_HDL* stop_sem;
+};
 
 static void* thread_entry(void* p) {
     MABY_THREAD_HDL* hdl = p;

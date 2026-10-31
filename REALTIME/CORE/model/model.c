@@ -40,11 +40,14 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
 
     hdl->can_shm_hdl = maby_shm_create(1, shm_orga_get_size());
+    MABY_PRINT(MABY_LOG_INFO, "Shared Memory size: %ld", shm_orga_get_size());
     if (hdl->can_shm_hdl == NULL) goto err_1;
     shm_orga_set(maby_shm_get(hdl->can_shm_hdl));
 
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_MASTER);
     if (hdl->can_ipc_hdl == NULL) goto err_2;
+
+    if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
 
     model_initialize();
 
@@ -103,10 +106,11 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
 
     while (maby_thread_alive(self)) {
         model_step();
+        
+        maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
 
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        MABY_PRINT(MABY_LOG_INFO, "Tracked Speed: %f \n", shm->can_shm.can3.can_if_speed_y.can_if_tracked_speed);
         
 
         next.tv_sec  += (time_t) (MABY_STEP_NS / 1000000000ull);

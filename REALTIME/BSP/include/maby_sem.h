@@ -3,11 +3,7 @@
 
 #include "maby_common.h"
 
-#include <semaphore.h>
-
-typedef struct {
-    sem_t sem;
-}MABY_SEM_HDL;
+typedef struct MABY_SEM_HDL MABY_SEM_HDL;
 
 MABY_SEM_HDL* maby_sem_create(unsigned int value);
 MABY_RET maby_sem_post(MABY_SEM_HDL* hdl);

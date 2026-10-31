@@ -1,10 +1,44 @@
 #include "can_encode.h"
 #include "maby_can.h"
 #include "can.h"
+#include "can_config.h"
+#include "shm_orga.h"
+
+#define MABY_CAN_ENCODE(n)                                                              \
+    if (hdl->isr[n] != NULL) {                                                          \
+        can##n##_encode_pending(&shm->can_tx_shm.can##n, hdl->isr[n], &lost);           \
+    }
+
+static void maby_can_encode_all(MABY_CAN* hdl) {
+    MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
+
+    int lost = 0;
+
+    (void)shm;
+
+#ifdef MABY_CAN0_ENABLED
+    MABY_CAN_ENCODE(0)
+#endif
+#ifdef MABY_CAN1_ENABLED
+    MABY_CAN_ENCODE(1)
+#endif
+#ifdef MABY_CAN2_ENABLED
+    MABY_CAN_ENCODE(2)
+#endif
+#ifdef MABY_CAN3_ENABLED
+    MABY_CAN_ENCODE(3)
+#endif
+#ifdef MABY_CAN4_ENABLED
+    MABY_CAN_ENCODE(4)
+#endif
+#ifdef MABY_CAN5_ENABLED
+    MABY_CAN_ENCODE(5)
+#endif
+
+}
 
 void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
     MABY_CAN* hdl = args;
-    int32_t code;
 
     while (maby_thread_alive(self)) {
         int32_t code = maby_ipc_wait(hdl->can_ipc_hdl);
@@ -13,9 +47,8 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
         if (code == MABY_ERR) goto err_1;
 
         switch (code) {
-            case MABY_IPC_MSG_NONE: 
-                char* data = (char*)maby_shm_get(hdl->can_shm_hdl);
-                //MABY_PRINT(MABY_LOG_INFO, "%s", data);
+            case MABY_IPC_MSG_CORE0_CAN:
+                maby_can_encode_all(hdl);
                 break;
 
             case MABY_IPC_MSG_CORE0EXIT:

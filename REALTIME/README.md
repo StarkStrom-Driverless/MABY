@@ -34,6 +34,17 @@ model_build('model')      % generates the code into REALTIME/_BUILD/model_ert_rt
 `COMMON/simulink/clean.m` removes the generated files again.
 Without generated model code only `can` is built, `model` is skipped with a warning.
 
+### 1b. Generate CAN code and MATLAB blocks from the DBCs
+```bash
+pip install cantools
+TOOLS/maby_convert.py                       # TUI, config: TOOLS/convert.toml (or --config <file>)
+TOOLS/maby_convert.py --generate [--all]    # without TUI
+```
+`convert.toml` holds the own node (`node`, its messages are TX, all others RX), the output folder, the
+`CANx -> DBC` assignment and the messages that get a Simulink block. In the TUI `Enter` opens a CAN, the left
+column lists its messages, `Right` switches to the generated files of the selected message, `g` generates the
+MATLAB block of one message, `a` all of the CAN, `?` shows all keys. Afterwards run `build_libs` in MATLAB.
+
 ### 2. Configure (once per target)
 ```bash
 cd REALTIME

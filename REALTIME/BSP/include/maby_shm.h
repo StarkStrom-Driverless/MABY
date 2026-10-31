@@ -8,13 +8,7 @@
 
 #define MABY_SHM_MAX_NAME_LEN 64
 
-typedef struct {
-    size_t len;
-    uint32_t address;
-    char* name;
-    void* data;
-    bool owner;
-}MABY_SHM_HDL;
+typedef struct MABY_SHM_HDL MABY_SHM_HDL;
 
 MABY_SHM_HDL* maby_shm_create(uint32_t address, size_t len);
 MABY_SHM_HDL* maby_shm_open(uint32_t address, size_t len);

@@ -2,7 +2,12 @@
 #include "maby_mem.h"
 
 #include <errno.h>
+#include <semaphore.h>
 #include <time.h>
+
+struct MABY_SEM_HDL {
+    sem_t sem;
+};
 
 MABY_SEM_HDL* maby_sem_create(unsigned int value) {
     MABY_SEM_HDL* hdl = maby_mem_calloc(sizeof(MABY_SEM_HDL));

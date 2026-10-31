@@ -6,22 +6,11 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <pthread.h>
-#include <time.h>
 #include <stdint.h>
 #include "maby_sem.h"
 
-
-
-struct MABY_THREAD_HDL;
-typedef void* (*MABY_THREAD_FUNC)(struct MABY_THREAD_HDL* self, void* arg);
-
-typedef struct MABY_THREAD_HDL {
-    pthread_t thread;
-    MABY_THREAD_FUNC func;
-    void* arg;
-    MABY_SEM_HDL* stop_sem;
-}MABY_THREAD_HDL;
+typedef struct MABY_THREAD_HDL MABY_THREAD_HDL;
+typedef void* (*MABY_THREAD_FUNC)(MABY_THREAD_HDL* self, void* arg);
 
 MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC func, void* arg);
 bool maby_thread_alive(MABY_THREAD_HDL* hdl);

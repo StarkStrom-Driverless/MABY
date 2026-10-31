@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Startet die tmux-Session "realtime" mit 3 Fenstern (Session-Fenster + 2x Ctrl+B c),
+# jedes Fenster in 4 Panes aufgeteilt, alle Panes im REALTIME-Verzeichnis.
+
+SESSION="realtime"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Bestehende Session wieder verwenden
+if tmux has-session -t "$SESSION" 2>/dev/null; then
+    exec tmux attach-session -t "$SESSION"
+fi
+
+split_four() {
+    local target="$1"
+    tmux split-window -h -t "$target" -c "$DIR"
+    tmux split-window -v -t "$target.0" -c "$DIR"
+    tmux split-window -v -t "$target.2" -c "$DIR"
+    tmux select-layout -t "$target" tiled
+    tmux select-pane -t "$target.0"
+}
+
+tmux new-session -d -s "$SESSION" -c "$DIR"
+
+# zweimal Ctrl+B c
+tmux new-window -t "$SESSION" -c "$DIR"
+tmux new-window -t "$SESSION" -c "$DIR"
+
+for win in $(tmux list-windows -t "$SESSION" -F '#{window_index}'); do
+    split_four "$SESSION:$win"
+done
+
+
+FIRST_WIN="$(tmux list-windows -t "$SESSION" -F '#{window_index}' | head -n1)"
+prefill() {
+    local win=$((FIRST_WIN + $1))
+    tmux send-keys -t "$SESSION:$win.$2" "$3"
+}
+
+# --- Fenster 0 ---
+prefill 0 0 "code ."
+prefill 0 1 "matlab &"
+prefill 0 2 "cd TOOLS"
+prefill 0 3 "ls"
+
+# --- Fenster 1 ---
+prefill 1 0 "cmake --build _BUILD/linux -j"
+prefill 1 1 "cmake -S . -B _BUILD/linux   -DTGTSYS=linux"
+prefill 1 2 "./_BUILD/linux/model"
+prefill 1 3 "./_BUILD/linux/can"
+
+# --- Fenster 1 ---
+prefill 2 0 "tree dev"
+prefill 2 1 "cat dev/output/A2"
+prefill 2 2 "echo 1 > dev/input/A1"
+prefill 2 3 "echo 55 > dev/adc/A0"
+
+
+tmux select-window -t "$SESSION:$(tmux list-windows -t "$SESSION" -F '#{window_index}' | head -n1)"
+exec tmux attach-session -t "$SESSION"

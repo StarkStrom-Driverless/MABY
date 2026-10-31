@@ -1,5 +1,9 @@
 function model_build(mdl)
 
+    if nargin < 1
+        mdl = 'model';
+    end
+
     here   = fileparts(mfilename('fullpath'));
     root   = fileparts(fileparts(here));
     outDir = fullfile(root, '_BUILD');

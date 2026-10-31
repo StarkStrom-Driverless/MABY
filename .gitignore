@@ -16,3 +16,5 @@ slprj/
 REALTIME/_BUILD/
 
 changelog/
+
+*.pyc

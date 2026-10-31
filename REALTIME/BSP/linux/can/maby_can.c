@@ -21,6 +21,23 @@ MABY_RET maby_can_read_frame(void* args, MABY_CAN_FRAME* frame) {
     return MABY_OK;
 }
 
+MABY_RET maby_can_write_frame(void* args, const MABY_CAN_FRAME* frame) {
+    struct can_frame raw = {0};
+
+    int* hdl = (int*)args;
+    int fd = hdl[0];
+
+    if (fd < 0 || frame == NULL || frame->len > sizeof(raw.data)) return MABY_ERR;
+
+    raw.can_id = frame->id;
+    raw.can_dlc = frame->len;
+    memcpy(raw.data, frame->data, frame->len);
+
+    if (write(fd, &raw, sizeof(raw)) != sizeof(raw)) return MABY_ERR;
+
+    return MABY_OK;
+}
+
 int32_t maby_can_get_received_frames(void* args) {
     (void) args;
     return MABY_CAN_NOT_SUPPORTED;

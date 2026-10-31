@@ -1,7 +1,10 @@
 """Erzeugt aus den CAN-DBCs die Simulink-Bloecke (S-Functions) fuer MATLAB.
 
-Pro Nachricht ein Block `CAN<N>_<MSG>`, der lesend auf MABY_SHM_ORGA (shm_orga_get())
+Pro empfangener (RX-)Nachricht ein Block `CAN<N>_<MSG>`, der lesend auf MABY_SHM_ORGA (shm_orga_get())
 zugreift und timestamp + alle Signale als Ausgangsports bereitstellt.
+Pro eigener (TX-)Nachricht ein Block `CAN<N>_<MSG>_TX`, der alle Signale als Eingangsports
+entgegennimmt und in MABY_SHM_ORGA schreibt; der can-Prozess kodiert und sendet sie.
+TX sind die Nachrichten, deren Sender der Knoten `node` ist (siehe gen_decoder.py --node).
 Ein Block `maby_can_core` (Dropdown can0..., Baudrate) fuer alle Kanaele.
 In der Library maby_can liegen die Nachrichten-Bloecke je Kanal in einem Unterordner `can<N>`.
 
@@ -25,6 +28,49 @@ def sl_type(sig):
     bits = next(b for b in (8, 16, 32) if sig.length <= b)
     base = f"{'int' if sig.is_signed else 'uint'}{bits}"
     return f"{base}_t", base
+
+
+def _field_type(sig):
+    """C-Typ des Signals im Shared Memory (muss zu c_type() in gen_decoder.py passen)."""
+    if sig.is_float or sig.scale != 1 or sig.offset != 0:
+        return None  # phys_t: Zuweisung aus double ohne Cast
+    if sig.length == 1 and not sig.is_signed:
+        return "bool"
+    bits = next(b for b in (8, 16, 32, 64) if sig.length <= b)
+    return f"{'int' if sig.is_signed else 'uint'}{bits}_t"
+
+
+def _tx_message_files(ch, m):
+    mn = snake(m.name)
+    fn = f"sl_{ch}_{mn}_write"
+    sigs = [(snake(s.name), s, *sl_type(s)) for s in m.signals]
+
+    params = [f"{ct} in_{sn}" for sn, _, ct, _ in sigs] or ["void"]
+    proto = f"void {fn}({', '.join(params)})"
+
+    guard = f"SL_{ch.upper()}_{mn.upper()}_H"
+    h = (f"/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
+         f"#ifndef {guard}\n#define {guard}\n\n#include <stdint.h>\n\n{proto};\n\n#endif\n")
+
+    c = [f"/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */",
+         f'#include "sl_{ch}_{mn}.h"', '#include "shm_orga.h"', "",
+         f"{proto} {{",
+         "    MABY_SHM_ORGA* shm = shm_orga_get();",
+         "",
+         "    if (shm == NULL) {  /* z.B. Simulation in MATLAB: keine Shared Memory */",
+         "        return;",
+         "    }", "",
+         f"    struct {ch}_{mn}_encoded_t* msg = &shm->can_tx_shm.{ch}.{mn};", "",
+         "    /* Seqlock: ungerade waehrend des Schreibens, gerade danach. Einziger Schreiber ist das Modell. */",
+         "    uint32_t seq = msg->seq;",
+         "    __atomic_store_n(&msg->seq, seq + 1u, __ATOMIC_RELAXED);",
+         "    __atomic_thread_fence(__ATOMIC_RELEASE);", ""]
+    for sn, s, ct, _ in sigs:
+        ft = _field_type(s)
+        cast = f"({ft}) " if ft and ct == "double" else ""
+        c.append(f"    msg->{sn} = {cast}in_{sn};")
+    c += ["", "    __atomic_store_n(&msg->seq, seq + 2u, __ATOMIC_RELEASE);", "}"]
+    return h, "\n".join(c) + "\n", fn, sigs
 
 
 def _message_files(ch, m):
@@ -72,8 +118,36 @@ def _q(s):
     return s.replace("'", "''")
 
 
-def generate_simulink(channels, out_dir, root, num_channels=6):
-    """channels: {'can3': cantools-Database, ...}; root: Pfad nach REALTIME/."""
+def message_artifacts(ch, m, node):
+    """Alles, was fuer den Simulink-Block einer Nachricht erzeugt wird (ohne Dateien zu schreiben)."""
+    mn = snake(m.name)
+    tx = node in m.senders
+    h, c, fn, sigs = (_tx_message_files if tx else _message_files)(ch, m)
+    sfcn = f"maby_{ch}_{mn}{'_tx' if tx else ''}_sfcn"
+    if len(sfcn) > MAX_SFCN_NAME:
+        raise SystemExit(f"S-Function-Name zu lang ({len(sfcn)} > {MAX_SFCN_NAME}): {sfcn}")
+
+    if tx:
+        spec = f"void {fn}(" + ", ".join(f"{lt} u{i + 1}" for i, (_, _, _, lt) in enumerate(sigs)) + ")"
+        labels = [s.name for _, s, _, _ in sigs]
+        name = f"{ch.upper()}_{m.name}_TX"
+    else:
+        types = ["uint32"] + [lt for _, _, _, lt in sigs]
+        spec = f"void {fn}(" + ", ".join(f"{t} y{i + 1}[1]" for i, t in enumerate(types)) + ")"
+        labels = ["timestamp"] + [s.name for _, s, _, _ in sigs]
+        name = f"{ch.upper()}_{m.name}"
+    row = "    " + ", ".join([
+        f"'{sfcn}'", f"'sl_{ch}_{mn}.h'", f"'sl_{ch}_{mn}.c'", f"'{_q(spec)}'",
+        f"'{name}'",
+        "{" + ", ".join(f"'{_q(l)}'" for l in labels) + "}",
+        "true" if tx else "false"])
+    return {"tx": tx, "h": h, "c": c, "sfcn": sfcn, "spec": spec, "labels": labels, "name": name, "row": row,
+            "h_name": f"sl_{ch}_{mn}.h", "c_name": f"sl_{ch}_{mn}.c"}
+
+
+def generate_simulink(channels, out_dir, root, num_channels=6, node="MABY", only=None):
+    """channels: {'can3': cantools-Database, ...}; root: Pfad nach REALTIME/; node: eigener Knoten (TX).
+    only: {'can3': {Nachrichtenname, ...}} - nur diese Nachrichten bekommen einen Block (None: alle)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("sl_can*.[ch]"):  # Reste frueherer Laeufe (z.B. sl_can3_config.*)
@@ -82,33 +156,22 @@ def generate_simulink(channels, out_dir, root, num_channels=6):
     dec_dir = (out_dir.parent / "can_decode").resolve()
 
     rows = []   # MATLAB-Tabelle der Nachrichten-Bloecke
-    count = 0
     for ch in sorted(channels, key=lambda c: int(c[3:])):
-        n = int(ch[3:])
         for m in (m for m in channels[ch].messages if m.length > 0):
-            mn = snake(m.name)
-            h, c, fn, sigs = _message_files(ch, m)
-            sfcn = f"maby_{ch}_{mn}_sfcn"
-            if len(sfcn) > MAX_SFCN_NAME:
-                raise SystemExit(f"S-Function-Name zu lang ({len(sfcn)} > {MAX_SFCN_NAME}): {sfcn}")
-            (out_dir / f"sl_{ch}_{mn}.h").write_text(h)
-            (out_dir / f"sl_{ch}_{mn}.c").write_text(c)
-
-            types = ["uint32"] + [lt for _, _, _, lt in sigs]
-            spec = f"void {fn}(" + ", ".join(f"{t} y{i + 1}[1]" for i, t in enumerate(types)) + ")"
-            labels = ["timestamp"] + [s.name for _, s, _, _ in sigs]
-            rows.append("    " + ", ".join([
-                f"'{sfcn}'", f"'sl_{ch}_{mn}.h'", f"'sl_{ch}_{mn}.c'", f"'{_q(spec)}'",
-                f"'{ch.upper()}_{m.name}'",
-                "{" + ", ".join(f"'{_q(l)}'" for l in labels) + "}"]))
-            count += 1
+            if only is not None and m.name not in only.get(ch, ()):
+                continue
+            art = message_artifacts(ch, m, node)
+            (out_dir / art["h_name"]).write_text(art["h"])
+            (out_dir / art["c_name"]).write_text(art["c"])
+            rows.append(art["row"])
+    count = len(rows)
 
 
     h, c = _core_files()
     (out_dir / "sl_can_core.h").write_text(h)
     (out_dir / "sl_can_core.c").write_text(c)
     chans = ", ".join(f"'{ch}'" for ch in sorted(channels, key=lambda c: int(c[3:])))
-    options = ", ".join(f"'can{i}'" for i in range(max(num_channels, 1 + max(int(c[3:]) for c in channels))))
+    options = ", ".join(f"'can{i}'" for i in range(max(num_channels, 1 + max((int(c[3:]) for c in channels), default=-1))))
 
     (out_dir / "slblocks.m").write_text(
         "function blkStruct = slblocks\n\n    Browser.Library = 'maby_can';\n"
@@ -147,7 +210,7 @@ function build_maby_can_lib()
     chans   = {{{chans}}};      % channels with a DBC
     options = {{{options}}};    % channels selectable in maby_can_core
 
-    % {{sfcn, header, source, outputSpec, blockName, portLabels}}
+    % {{sfcn, header, source, outputSpec, blockName, portLabels, isTx}}
     msgs = {{
 {msgs}
     }};
@@ -234,8 +297,13 @@ function build_maby_can_lib()
         n      = numel(labels);
         txt    = '';
         for i = 1:n
-            txt = [txt sprintf('text(0.98, %.4f, ''%s'', ''horizontalAlignment'', ''right'');', ...
-                               1 - (i - 0.5) / n, labels{{i}}) newline]; %#ok<AGROW>
+            if msgs{{k, 7}}   % TX: signals are inputs, labels on the left
+                txt = [txt sprintf('text(0.02, %.4f, ''%s'', ''horizontalAlignment'', ''left'');', ...
+                                   1 - (i - 0.5) / n, labels{{i}}) newline]; %#ok<AGROW>
+            else
+                txt = [txt sprintf('text(0.98, %.4f, ''%s'', ''horizontalAlignment'', ''right'');', ...
+                                   1 - (i - 0.5) / n, labels{{i}}) newline]; %#ok<AGROW>
+            end
         end
         m = new_mask(src, txt);
 
@@ -269,7 +337,7 @@ function build_maby_can_lib()
     close_system(lib, 0);
 
     addpath(here);
-    fprintf('maby_can build (%s): %d message blocks, %d channels.\n', here, size(msgs, 1), numel(chans));
+    fprintf('maby_can build (%s): %d message blocks (%d TX), %d channels.\n', here, size(msgs, 1), nnz([msgs{{:, 7}}]), numel(chans));
 
 end
 

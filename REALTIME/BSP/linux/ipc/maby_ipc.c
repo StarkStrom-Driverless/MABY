@@ -2,12 +2,15 @@
 #include "maby_mem.h"
 #include "maby_thread.h"
 
+
 #include <errno.h>
 #include <fcntl.h>
 #include <mqueue.h>
+#include <semaphore.h>
 #include <stdio.h>
 #include <time.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #define MABY_IPC_NAME_MAX_LEN      32
 #define MABY_IPC_QUEUE_DEPTH       1
@@ -19,7 +22,8 @@ struct MABY_IPC_HDL {
     mqd_t mq;
     char* name;
     bool master;
-
+    sem_t *master_sync_sem;
+    sem_t *slave_sync_sem;
 };
 
 MABY_IPC_HDL* maby_ipc_create(uint32_t line, uint8_t mode) {
@@ -43,6 +47,8 @@ MABY_IPC_HDL* maby_ipc_create(uint32_t line, uint8_t mode) {
         mq_unlink(hdl->name);
         hdl->mq = mq_open(hdl->name, O_WRONLY | O_CREAT | O_EXCL | O_NONBLOCK, 0644, &attr);
         if (hdl->mq == (mqd_t) -1) goto err_3;
+
+
     } else {
         uint32_t waited = 0;
         for (;;) {
@@ -53,12 +59,22 @@ MABY_IPC_HDL* maby_ipc_create(uint32_t line, uint8_t mode) {
             nanosleep(&ts, NULL);
             waited += MABY_IPC_ATTACH_RETRY_MS;
         }
+
     }
 
+    hdl->master_sync_sem = sem_open("/ipc_sync_master", O_CREAT, 0666, 0);
+    if (hdl->master_sync_sem == SEM_FAILED) goto err_4;
 
+    hdl->slave_sync_sem = sem_open("/ipc_sync_slave", O_CREAT, 0666, 0);
+    if (hdl->slave_sync_sem == SEM_FAILED) goto err_5;
 
     return hdl;
 
+err_5:
+    sem_close(hdl->master_sync_sem);
+err_4:
+    mq_close(hdl->mq);
+    mq_unlink(hdl->name);
 err_3:
     maby_mem_free(hdl->name);
 err_2:
@@ -72,6 +88,9 @@ MABY_RET maby_ipc_free(MABY_IPC_HDL* hdl) {
     MABY_RET ret = MABY_OK;
 
     if (hdl == NULL) return ret;
+
+    sem_close(hdl->master_sync_sem);
+    sem_close(hdl->slave_sync_sem);
 
     if (mq_close(hdl->mq) != 0) {
         ret = MABY_ERR;
@@ -120,5 +139,37 @@ int32_t maby_ipc_wait(MABY_IPC_HDL* hdl) {
     return code;
 
 err_1:
+    return MABY_ERR;
+}
+
+MABY_RET maby_ipc_sync(MABY_IPC_HDL* hdl) {
+    struct timespec ts;
+    ts.tv_sec = 1;
+    ts.tv_nsec = 100000000;
+
+    
+
+    if (hdl->master == true) {
+        MABY_PRINT(MABY_LOG_DEBUG, "SYNC TO CAN");
+        for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
+            sem_post(hdl->master_sync_sem);
+            nanosleep(&ts, NULL);
+            if (sem_trywait(hdl->slave_sync_sem) == 0) {
+                MABY_PRINT(MABY_LOG_DEBUG, "SYNCED TO CAN");
+                return MABY_OK;
+            }
+        }
+    } else {
+        MABY_PRINT(MABY_LOG_DEBUG, "SYNC TO MODEL");
+        for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
+            if (sem_trywait(hdl->master_sync_sem) == -1) {
+                nanosleep(&ts, NULL);
+                continue;
+            }
+            sem_post(hdl->slave_sync_sem);
+            MABY_PRINT(MABY_LOG_DEBUG, "SYNCED TO MODEL");
+            return MABY_OK;
+        }
+    }
     return MABY_ERR;
 }
