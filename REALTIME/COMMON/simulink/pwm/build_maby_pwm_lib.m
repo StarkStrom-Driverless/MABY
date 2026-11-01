@@ -1,13 +1,17 @@
 function build_maby_pwm_lib()
 
     here   = fileparts(mfilename('fullpath'));
-    bspDir = fullfile(fileparts(fileparts(fileparts(here))), 'BSP');
+    root   = fileparts(fileparts(fileparts(here)));
+    bspDir = fullfile(root, 'BSP');
+    platDir = fullfile(root, 'PLAT');
     drvDir = fullfile(bspDir, 'linux', 'pwm');
-    memDir = fullfile(bspDir, 'linux', 'mem');
-    incDir = fullfile(bspDir, 'include');
-    cmnDir = fullfile(bspDir, 'common');
-    cmnInc = {cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
-              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')};
+    memDir = fullfile(platDir, 'linux', 'mem');
+    incDir = fullfile(bspDir, '_build', 'include');
+    cmnDir = fullfile(root, 'COMMON', 'maby_common');
+    prtDir = fullfile(root, 'COMMON', 'maby_print');
+    uarDir = fullfile(bspDir, 'linux', 'uart');
+    cmnInc = {fullfile(platDir, '_build', 'include'), cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), ...
+              fullfile(cmnDir, 'ipc'), prtDir, fullfile(root, 'COMMON', 'maby_assert')};
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -25,9 +29,9 @@ function build_maby_pwm_lib()
     core.TerminateFcnSpec = 'void sl_maby_pwm_core_destroy(uint8 p1)';
     core.OutputFcnSpec = 'void sl_maby_pwm_core_update(uint8 p1)';
     core.HeaderFiles   = {'sl_maby_pwm_core.h'};
-    core.SourceFiles   = {'sl_maby_pwm_core.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    core.SourceFiles   = {'sl_maby_pwm_core.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     core.IncPaths      = [{here, incDir}, cmnInc];
-    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
+    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
     core.SampleTime    = 'inherited';
     core.Options.language = 'C';
 
@@ -37,9 +41,9 @@ function build_maby_pwm_lib()
     chn.TerminateFcnSpec = 'void sl_maby_pwm_channel_destroy(uint8 p1, uint8 p2)';
     chn.OutputFcnSpec = 'void sl_maby_pwm_channel_update(uint8 p1, uint8 p2, double u1)';
     chn.HeaderFiles   = {'sl_maby_pwm_channel.h'};
-    chn.SourceFiles   = {'sl_maby_pwm_channel.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    chn.SourceFiles   = {'sl_maby_pwm_channel.c', 'maby_pwm.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     chn.IncPaths      = [{here, incDir}, cmnInc];
-    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
+    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
     chn.SampleTime    = 'inherited';
     chn.Options.language = 'C';
 

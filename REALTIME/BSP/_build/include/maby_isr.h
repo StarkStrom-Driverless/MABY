@@ -23,7 +23,8 @@ typedef enum {
 
 typedef enum {
     MABY_ISR_TYPE_MCAN,
-    MABY_ISR_TYPE_IPC
+    MABY_ISR_TYPE_IPC,
+    MABY_ISR_TYPE_TIMER
 }MABY_ISR;
 
 typedef struct MABY_ISR_HDL MABY_ISR_HDL;
@@ -31,5 +32,6 @@ typedef struct MABY_ISR_HDL MABY_ISR_HDL;
 
 MABY_ISR_HDL* maby_isr_attach(MABY_ISR isr_type, uint32_t id, MABY_SEM_HDL* sem);
 MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl);
+uint64_t maby_isr_get_timestamp(MABY_ISR_HDL* hdl);
 
 #endif

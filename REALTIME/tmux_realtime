@@ -37,7 +37,7 @@ prefill() {
 }
 
 # --- Fenster 0 ---
-prefill 0 0 "code ."
+prefill 0 0 "code .."
 prefill 0 1 "matlab &"
 prefill 0 2 "cd TOOLS"
 prefill 0 3 "ls"

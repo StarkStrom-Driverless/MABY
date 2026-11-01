@@ -150,24 +150,24 @@ MABY_RET maby_ipc_sync(MABY_IPC_HDL* hdl) {
     
 
     if (hdl->master == true) {
-        MABY_PRINT(MABY_LOG_DEBUG, "SYNC TO CAN");
+        MABY_PRINT(MABY_LOG_INFO, "SYNC TO CAN");
         for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
             sem_post(hdl->master_sync_sem);
             nanosleep(&ts, NULL);
             if (sem_trywait(hdl->slave_sync_sem) == 0) {
-                MABY_PRINT(MABY_LOG_DEBUG, "SYNCED TO CAN");
+                MABY_PRINT(MABY_LOG_INFO, "SYNCED TO CAN");
                 return MABY_OK;
             }
         }
     } else {
-        MABY_PRINT(MABY_LOG_DEBUG, "SYNC TO MODEL");
+        MABY_PRINT(MABY_LOG_INFO, "SYNC TO MODEL");
         for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
             if (sem_trywait(hdl->master_sync_sem) == -1) {
                 nanosleep(&ts, NULL);
                 continue;
             }
             sem_post(hdl->slave_sync_sem);
-            MABY_PRINT(MABY_LOG_DEBUG, "SYNCED TO MODEL");
+            MABY_PRINT(MABY_LOG_INFO, "SYNCED TO MODEL");
             return MABY_OK;
         }
     }

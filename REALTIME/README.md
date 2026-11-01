@@ -6,12 +6,18 @@ Realtime software of the MABY: drivers (BSP), Simulink wrappers, engines and the
 ```
 REALTIME/
   CMakeLists.txt        global entry: selects the target (TGTSYS) and the model (MDL)
-  BSP/                  hardware/OS specific
-    include/            driver API headers (maby_*.h, maby_bsp.h)
-    linux/ am263p4/     implementations per target (drivers, maby_bsp_init())
-    common/             print, assert, io, ipc, makros
+  BSP/                  hardware (can, adc, pwm, input, output, isr, ipc, shm, tim, uart, bsp)
+    _build/include/     driver API headers (maby_*.h, maby_bsp.h)
+    linux/ am263p4/     implementations per target (linux = emulation, am263p4 = real hardware)
     _build/tgtsys/      tgtsys_<tgt>.cmake  compiler / toolchain / flags per target
     _build/bsp/         bsp_<tgt>.cmake     BSP sources per target
+  PLAT/                 software / operating system (sem, mtx, thread, mem)
+    _build/include/     API headers
+    linux/              implementations (later: freertos/)
+    _build/             plat_<plat>.cmake   PLAT sources per operating system
+  COMMON/maby_common/   shared types, io, ipc, makros
+  COMMON/maby_print/    MABY_PRINT (formats a line, writes it via maby_uart_write)
+  COMMON/maby_assert/   MABY_ASSERT (prints, then maby_bsp_halt())
   COMMON/simulink/      S-function wrappers (+ build_libs.m, clean.m)
   CORE/                 engines: model/ can/ eth/ (platform independent)
   APP/                  programs: model/main.c, can/main.c
@@ -73,4 +79,5 @@ Stop with Ctrl+C (SIGINT/SIGTERM).
 ## Add a new target
 1. `BSP/_build/tgtsys/tgtsys_<tgt>.cmake` – compiler, flags, `MABY_COMPILE_DEFINITIONS`, `MABY_LINK_LIBRARIES`
 2. `BSP/_build/bsp/bsp_<tgt>.cmake` – `MABY_BSP_SOURCES`
-3. `BSP/<tgt>/...` – driver implementations incl. `maby_bsp_init()` / `maby_bsp_wait_exit()`
+3. `BSP/<tgt>/...` – driver implementations incl. `maby_bsp_init()` / `maby_bsp_wait_exit()` / `maby_bsp_halt()` / `maby_uart_write()`
+4. `set(MABY_PLAT <plat>)` in the tgtsys file and `PLAT/_build/plat_<plat>.cmake` – `MABY_PLAT_SOURCES`

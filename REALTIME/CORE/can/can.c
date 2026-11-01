@@ -40,8 +40,12 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
 
     hdl->can_shm_hdl = maby_shm_open(1, sizeof(MABY_SHM_ORGA));
     if (hdl->can_shm_hdl == NULL) goto err_2;
-    MABY_PRINT(MABY_LOG_INFO, "Shared Memory size: %d", sizeof(MABY_SHM_ORGA));
+    MABY_PRINT(MABY_LOG_DEBUG, "Shared Memory size: %d", sizeof(MABY_SHM_ORGA));
 
+
+    MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
+    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN);
+    if (hdl->perf_mon_hdl == NULL) goto err_3;
 
     hdl->encode_thread = maby_thread_create(4096, 10, maby_can_encode_task, hdl);
     if (hdl->encode_thread == NULL) goto err_3;
@@ -74,6 +78,10 @@ err_4:
     maby_engine_can_stop(hdl);
     return MABY_ERR;
 err_3:
+    if (hdl->perf_mon_hdl != NULL) {
+        maby_perf_mon_free(hdl->perf_mon_hdl);
+        hdl->perf_mon_hdl = NULL;
+    }
     maby_shm_destroy(hdl->can_shm_hdl);
     hdl->can_shm_hdl = NULL;
 err_2:
@@ -110,6 +118,11 @@ MABY_RET maby_engine_can_stop(MABY_CAN* hdl) {
             maby_sem_free(hdl->decode_sem[i]);
             hdl->decode_sem[i] = NULL;
         }
+    }
+
+    if (hdl->perf_mon_hdl != NULL) {
+        maby_perf_mon_free(hdl->perf_mon_hdl);
+        hdl->perf_mon_hdl = NULL;
     }
 
     if (hdl->can_shm_hdl != NULL) {

@@ -1,6 +1,8 @@
 #include "model.h"
 #include "maby_mem.h"
 #include "maby_thread.h"
+#include "maby_isr.h"
+#include "maby_tim.h"
 
 #include "can_config.h"
 #include "shm_orga.h"
@@ -10,6 +12,8 @@
 #include <errno.h>
 #include <time.h>
 #include <stdio.h>
+
+#define MABY_MODEL_POLL_MS 50u
 
 MABY* maby_engine_model_create_hdl(void) {
     MABY* hdl = maby_mem_calloc(sizeof(MABY));
@@ -40,7 +44,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
 
     hdl->can_shm_hdl = maby_shm_create(1, shm_orga_get_size());
-    MABY_PRINT(MABY_LOG_INFO, "Shared Memory size: %ld", shm_orga_get_size());
+    MABY_PRINT(MABY_LOG_DEBUG, "Shared Memory size: %ld", shm_orga_get_size());
     if (hdl->can_shm_hdl == NULL) goto err_1;
     shm_orga_set(maby_shm_get(hdl->can_shm_hdl));
 
@@ -51,11 +55,29 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     model_initialize();
 
-    hdl->thread_hdl = maby_thread_create(4096, 10, maby_engine_model_task, hdl);
-    if (hdl->thread_hdl == NULL) goto err_3;
+    hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL);
+    if (hdl->perf_mon_hdl == NULL) goto err_3;
+
+    hdl->tick_sem = maby_sem_create(0);
+    if (hdl->tick_sem == NULL) goto err_4;
+
+    hdl->thread_hdl = maby_thread_create(4096, 80, maby_engine_model_task, hdl);
+    if (hdl->thread_hdl == NULL) goto err_5;
+
+    hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, (uint32_t)(MABY_STEP_NS / 1000u), hdl->tick_sem);
+    if (hdl->tick_isr == NULL) goto err_6;
 
     return MABY_OK;
 
+err_6:
+    maby_thread_destroy(hdl->thread_hdl);
+    hdl->thread_hdl = NULL;
+err_5:
+    maby_sem_free(hdl->tick_sem);
+    hdl->tick_sem = NULL;
+err_4:
+    maby_perf_mon_free(hdl->perf_mon_hdl);
+    hdl->perf_mon_hdl = NULL;
 err_3:
     model_terminate();
     maby_ipc_free(hdl->can_ipc_hdl);
@@ -71,8 +93,23 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
         return MABY_ERR;
     }
 
+    if (hdl->tick_isr != NULL) {
+        maby_isr_detach(hdl->tick_isr);
+        hdl->tick_isr = NULL;
+    }
+
     MABY_RET ret = maby_thread_destroy(hdl->thread_hdl);
     hdl->thread_hdl = NULL;
+
+    if (hdl->tick_sem != NULL) {
+        maby_sem_free(hdl->tick_sem);
+        hdl->tick_sem = NULL;
+    }
+
+    if (hdl->perf_mon_hdl != NULL) {
+        maby_perf_mon_free(hdl->perf_mon_hdl);
+        hdl->perf_mon_hdl = NULL;
+    }
 
     if (hdl->can_ipc_hdl != NULL) {
         maby_ipc_free(hdl->can_ipc_hdl);
@@ -96,32 +133,26 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
 
 void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     MABY* hdl = args;
-    struct timespec next;
-
-    if (clock_gettime(CLOCK_MONOTONIC, &next) != 0) {
-        return NULL;
-    }
-
-    int cnt = 0;
+    uint64_t last = 0;
 
     while (maby_thread_alive(self)) {
+        if (maby_sem_timed_wait(hdl->tick_sem, MABY_MODEL_POLL_MS) != MABY_OK) {
+            continue;
+        }
+
+        uint64_t t0 = maby_tim_get();
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MTJ, t0 - maby_isr_get_timestamp(hdl->tick_isr));
+
+        if (last != 0) {
+            maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, t0 - last);
+        }
+        last = t0;
+
         model_step();
-        
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get() - t0);
+
         maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
-
-        MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
-
-        
-
-        next.tv_sec  += (time_t) (MABY_STEP_NS / 1000000000ull);
-        next.tv_nsec += (long) (MABY_STEP_NS % 1000000000ull);
-        if (next.tv_nsec >= 1000000000L) {
-            next.tv_nsec -= 1000000000L;
-            next.tv_sec++;
-        }
-
-        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {
-        }
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get() - t0);
     }
 
     return NULL;

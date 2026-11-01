@@ -70,92 +70,79 @@ die jeweilige Beschreibung der Arbeitspakete.
 }
 
 #ap("target")[
-  Evaluierung geeigneter Targetsysteme für die VCU. Verglichen werden:
-  - AM68
-  - i.MX95
-  - STM32H7
-  - TI AM263P4
-
-  Ergebnis ist eine begründete Entscheidung für die Zielplattform. Anschließend werden die
-  funktionalen Zusammenhänge auf dem AM263P4 erfasst:
-  - Wo läuft das Modell?
-  - Wie können Modellvariablen gelesen und geschrieben werden?
-  - Wie kommen CAN- und Ethernet-Nachrichten in das Modell?
+  // TODO: Beschreibung folgt
 ]
 
 #ap("simabs")[
-  Hardware wie CAN, IO und ADC wird in Simulink als funktionale Blöcke abgebildet.
-  Dazu werden Wrapper-Funktionen erstellt, die Simulink in eine Bibliothek überführt und die im
-  Modell verwendet werden können. Die Blöcke sind plattformunabhängig und werden in den
-  Paketen #ref-ap("simlinux") und #ref-ap("simtgt") mit der jeweiligen Plattform verbunden:
-  - `maby_input`, `maby_output`, `maby_pwm`, `maby_adc`
-  - CAN: CAN in Simulink, CAN-Dekodierung, CAN Shared Memory
+  // TODO: Beschreibung folgt
 ]
 
-#ap("simlinux")[
-  Die Simulink-Abstraktion wird mit dem Linux-Target verbunden, sodass das zyklisch unter Linux
-  laufende Modell mit der Umgebung interagiert:
-  - Input, Output, ADC, PWM als Device-File-ähnliche Dateien. Beispiel: mit
-    `echo 1 > dev/input/A1` wird eine Eingabe simuliert, mit `cat dev/output/A2` kann das
-    Verhalten des Modells nach außen eingesehen werden.
-  - CAN über ein Wrapper-System auf Basis von SocketCAN.
-  - Trennung von CAN-Kodierung/-Dekodierung und Modell über IPC.
-
-  Voraussetzung ist die Platform-Lib Linux (#ref-ap("libLinux")).
+#ap("dbc")[
+  // TODO: Beschreibung folgt
 ]
 
-#ap("board")[
-  Inbetriebnahme des LP-AM263P4-Boards. Folgende Aspekte werden beleuchtet:
-  - Start aller 4 Cores aus dem Flash
-  - Lockstep-Betrieb von Core0 und Core1
-  - FreeRTOS auf allen Cores
-  - SDK-Beispiele für CAN TX/RX auf Core2
-  - Erstes lwIP-Beispiel auf Core3
+#ap("bsplinux")[
+  // TODO: Beschreibung folgt
 ]
 
-#ap("simtgt")[
-  Die Simulink-Abstraktion wird mit der realen Hardware des AM263P4 verbunden. Dazu gehören
-  Wrapper für Input, Output, ADC, PWM und CAN(-FD) über die SDK-Treiber. Anschließend wird
-  das Simulink-Modell erstmals mit einem Demo-Modell auf dem Target getestet.
-
-  Voraussetzung ist die Platform-Lib AM263P4 (#ref-ap("libtgt")).
+#ap("bsptgt")[
+  // TODO: Beschreibung folgt
 ]
 
-#ap("libLinux")[
-  Plattform-Bibliothek für Linux, die plattformabhängige Funktionen hinter einer gemeinsamen API
-  bereitstellt:
-  - `maby_mem` (malloc, free, …)
-  - `maby_thread` (Threads)
-  - `maby_sem` und `maby_ipc` (IPC über Semaphoren), `maby_shared_mem` (Shared Memory)
-  - `maby_xcp`: XCP über SocketCAN
-  - `maby_perfm`: Performance Monitoring (Linux-Timestamp), Task-Jitter und Task-Ausführungszeit
+#ap("platlinux")[
+  // TODO: Beschreibung folgt
 ]
 
-#ap("libtgt")[
-  Plattform-Bibliothek für den AM263P4 mit derselben API wie unter Linux (#ref-ap("libLinux")):
-  - `maby_mem`, `maby_thread`, `maby_sem`, `maby_ipc`, `maby_shared_mem` unter FreeRTOS
-  - IPC zwischen Modell und Kommunikations-Cores über Shared Memory, inklusive CAN
-    (Kodierung/Dekodierung getrennt vom Modell) und Ethernet (lwIP → UDP → Protobuf → Simulink)
-  - `maby_xcp`: XCP über CAN-FD; auf Core0/Core1 (Lockstep) läuft neben dem Modell der
-    XCP-Client mit niedriger Priorität und greift zyklisch auf Modellvariablen zu
-  - `maby_perfm`: Performance Monitoring mit High Precision Timer, Task-Jitter und
-    Task-Ausführungszeit
+#ap("platrtos")[
+  // TODO: Beschreibung folgt
 ]
 
-#ap("som")[
-  Inbetriebnahme des Ganzen auf dem realen SOM. Zuvor wurde alles auf dem LP-AM263P4-Board
-  getestet.
+#ap("netlinux")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("netlwip")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("xcp")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("appmodel")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("appcan")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("appeth")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("proto")[
+  // TODO: Beschreibung folgt
 ]
 
 #ap("boot")[
-  Bootloader für den AM263P4:
-  - A/B-Bootloader aus dem Flash (als Secondary Bootloader)
-  - Update über XCP
+  // TODO: Beschreibung folgt
 ]
 
-#ap("tools")[
-  Build und Deployment werden so weit wie möglich über Tools automatisiert. Das Paket läuft
-  projektbegleitend.
+#ap("perfm")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("som")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("cli")[
+  // TODO: Beschreibung folgt
+]
+
+#ap("canflash")[
+  // TODO: Beschreibung folgt
 ]
 
 // ---------------------------------------------------------------- Gantt

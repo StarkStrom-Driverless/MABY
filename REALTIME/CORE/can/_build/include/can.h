@@ -6,6 +6,7 @@
 #include "maby_ipc.h"
 #include "maby_shm.h"
 #include "maby_isr.h"
+#include "maby_perf_mon.h"
 #include "can_config.h"
 
 
@@ -18,6 +19,7 @@ typedef struct {
     MABY_THREAD_HDL* encode_thread;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
+    MABY_PERF_MON_HDL* perf_mon_hdl;
     uint32_t tx_overrun;                /* verpasste Modellschritte gesamt, nur vom encode_thread benutzt */
 }MABY_CAN;
 

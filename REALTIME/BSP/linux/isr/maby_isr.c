@@ -1,7 +1,9 @@
 #include "maby_isr.h"
 #include "maby_mem.h"
 #include "maby_thread.h"
+#include "maby_tim.h"
 
+#include <errno.h>
 #include <net/if.h>
 #include <poll.h>
 #include <stdio.h>
@@ -14,14 +16,17 @@
 #include <linux/can/raw.h>
 
 #define MABY_ISR_PRIO      11
+#define MABY_ISR_TIMER_PRIO 81
 #define MABY_ISR_STACK     4096
 #define MABY_ISR_POLL_MS   50
 #define MABY_ISR_DRAIN_US  1000
 
 struct MABY_ISR_HDL {
     int fd;
+    uint64_t period_ns;
     MABY_THREAD_HDL* thread;
     MABY_SEM_HDL* sem;
+    volatile uint64_t timestamp;
 };
 
 
@@ -33,6 +38,7 @@ static void* maby_isr_task(MABY_THREAD_HDL* self, void* args) {
     while (maby_thread_alive(self)) {
         if (poll(&pfd, 1, MABY_ISR_POLL_MS) <= 0 || !(pfd.revents & POLLIN)) continue;
 
+        hdl->timestamp = maby_tim_get();
         maby_sem_post(hdl->sem);
 
         struct timespec ts = { 0, MABY_ISR_DRAIN_US * 1000L };
@@ -45,6 +51,32 @@ static void* maby_isr_task(MABY_THREAD_HDL* self, void* args) {
 }
 
 
+
+static void* maby_isr_timer_task(MABY_THREAD_HDL* self, void* args) {
+    MABY_ISR_HDL* hdl = args;
+    struct timespec next;
+
+    if (clock_gettime(CLOCK_MONOTONIC, &next) != 0) {
+        return NULL;
+    }
+
+    while (maby_thread_alive(self)) {
+        next.tv_sec  += (time_t) (hdl->period_ns / 1000000000ull);
+        next.tv_nsec += (long) (hdl->period_ns % 1000000000ull);
+        if (next.tv_nsec >= 1000000000L) {
+            next.tv_nsec -= 1000000000L;
+            next.tv_sec++;
+        }
+
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {
+        }
+
+        hdl->timestamp = maby_tim_get();
+        maby_sem_post(hdl->sem);
+    }
+
+    return NULL;
+}
 
 static MABY_RET maby_isr_mcan_attach(MABY_MCAN can, int* fd) {
 
@@ -91,11 +123,21 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR isr_type, uint32_t id, MABY_SEM_HDL* sem)
     hdl->sem = sem;
 
     MABY_THREAD_FUNC func;
+    int prio = MABY_ISR_PRIO;
+    hdl->fd = -1;
 
     switch (isr_type) {
         case MABY_ISR_TYPE_MCAN: {
             if (maby_isr_mcan_attach(id, &hdl->fd) == MABY_ERR) goto err_2;
             func = maby_isr_task;
+            break;
+        }
+
+        case MABY_ISR_TYPE_TIMER: {
+            if (id == 0) goto err_2;
+            hdl->period_ns = (uint64_t)id * 1000u;
+            prio = MABY_ISR_TIMER_PRIO;
+            func = maby_isr_timer_task;
             break;
         }
 
@@ -105,13 +147,13 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR isr_type, uint32_t id, MABY_SEM_HDL* sem)
     }
 
 
-    hdl->thread = maby_thread_create(MABY_ISR_STACK, MABY_ISR_PRIO, func, hdl);
+    hdl->thread = maby_thread_create(MABY_ISR_STACK, prio, func, hdl);
     if (hdl->thread == NULL) goto err_3;
 
     return hdl;
 
 err_3:
-    close(hdl->fd);
+    if (hdl->fd >= 0) close(hdl->fd);
 err_2:
     maby_mem_free(hdl);
 err_1:
@@ -122,11 +164,17 @@ MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl) {
     if (hdl == NULL) goto err_1;
 
     maby_thread_destroy(hdl->thread);
-    close(hdl->fd);
+    if (hdl->fd >= 0) close(hdl->fd);
     maby_mem_free(hdl);
 
     return MABY_OK;
 
 err_1:
     return MABY_ERR;
+}
+
+uint64_t maby_isr_get_timestamp(MABY_ISR_HDL* hdl) {
+    if (hdl == NULL) return 0;
+
+    return hdl->timestamp;
 }

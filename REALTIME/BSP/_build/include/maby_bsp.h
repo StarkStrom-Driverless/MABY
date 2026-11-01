@@ -9,4 +9,6 @@ MABY_RET maby_bsp_init(void);
 /* Blocks until the target requests termination (linux: SIGINT/SIGTERM). */
 void maby_bsp_wait_exit(void);
 
+void maby_bsp_halt(void) __attribute__((noreturn));
+
 #endif

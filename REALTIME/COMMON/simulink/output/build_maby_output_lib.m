@@ -1,13 +1,17 @@
 function build_maby_output_lib()
 
     here   = fileparts(mfilename('fullpath'));
-    bspDir = fullfile(fileparts(fileparts(fileparts(here))), 'BSP');
+    root   = fileparts(fileparts(fileparts(here)));
+    bspDir = fullfile(root, 'BSP');
+    platDir = fullfile(root, 'PLAT');
     drvDir = fullfile(bspDir, 'linux', 'output');
-    memDir = fullfile(bspDir, 'linux', 'mem');
-    incDir = fullfile(bspDir, 'include');
-    cmnDir = fullfile(bspDir, 'common');
-    cmnInc = {cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
-              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')};
+    memDir = fullfile(platDir, 'linux', 'mem');
+    incDir = fullfile(bspDir, '_build', 'include');
+    cmnDir = fullfile(root, 'COMMON', 'maby_common');
+    prtDir = fullfile(root, 'COMMON', 'maby_print');
+    uarDir = fullfile(bspDir, 'linux', 'uart');
+    cmnInc = {fullfile(platDir, '_build', 'include'), cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), ...
+              fullfile(cmnDir, 'ipc'), prtDir, fullfile(root, 'COMMON', 'maby_assert')};
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -25,9 +29,9 @@ function build_maby_output_lib()
     def.TerminateFcnSpec = 'void sl_maby_output_destroy(uint8 p1, uint8 p2)';
     def.OutputFcnSpec = 'void sl_maby_output_write(uint8 p1, uint8 p2, boolean u1)';
     def.HeaderFiles   = {'sl_maby_output.h'};
-    def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c'};
+    def.SourceFiles   = {'sl_maby_output.c', 'maby_output.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     def.IncPaths      = [{here, incDir}, cmnInc];
-    def.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'print', 'linux')};
+    def.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 

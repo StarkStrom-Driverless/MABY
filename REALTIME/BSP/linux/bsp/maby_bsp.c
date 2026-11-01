@@ -4,6 +4,7 @@
 
 #include <signal.h>
 #include <stddef.h>
+#include <stdlib.h>
 
 static sigset_t exit_set;
 
@@ -23,4 +24,8 @@ MABY_RET maby_bsp_init(void) {
 void maby_bsp_wait_exit(void) {
     int sig;
     sigwait(&exit_set, &sig);
+}
+
+void maby_bsp_halt(void) {
+    abort();
 }

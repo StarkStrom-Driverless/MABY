@@ -2,15 +2,19 @@
 
 #include <time.h>
 
-static uint64_t resolution_ns = 1000u;
+static uint64_t resolution_ns = MABY_TIM_RESOLUTION_NS;
 
-MABY_RET maby_tim_init(uint32_t resolution_us) {
-    if (resolution_us == 0) {
+MABY_RET maby_tim_init(uint32_t resolution_ns_new) {
+    if (resolution_ns_new == 0) {
         return MABY_ERR;
     }
 
-    resolution_ns = (uint64_t)resolution_us * 1000u;
+    resolution_ns = resolution_ns_new;
     return MABY_OK;
+}
+
+uint32_t maby_tim_resolution_ns(void) {
+    return (uint32_t)resolution_ns;
 }
 
 uint64_t maby_tim_get(void) {

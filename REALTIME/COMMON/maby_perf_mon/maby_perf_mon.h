@@ -3,11 +3,15 @@
 
 #include "maby_common.h"
 #include "maby_mtx.h"
+#include "maby_sem.h"
+#include "maby_thread.h"
 
 #include <stdint.h>
 
 #define MABY_PERF_MON_HISTOGRAM_RESOLUTION 10u
 #define MABY_PERF_MON_HISTOGRAM_DEPTH 30u
+#define MABY_PERF_MON_PRINT_MS 1000u
+#define MABY_PERF_MON_STACK 16384
 
 typedef enum {
     MABY_PERF_MON_MODEL,
@@ -16,12 +20,6 @@ typedef enum {
 }MABY_PERF_MON_SOURCE_T;
 
 typedef enum {
-    MABY_PERF_MON_C0IET,
-    MABY_PERF_MON_C1IET,
-    MABY_PERF_MON_C2IET,
-    MABY_PERF_MON_C3IET,
-    MABY_PERF_MON_C4IET,
-    MABY_PERF_MON_C5IET,
 
     MABY_PERF_MON_C0ITTJ,
     MABY_PERF_MON_C1ITTJ,
@@ -52,6 +50,7 @@ typedef struct {
     uint64_t count;
     uint64_t min;
     uint64_t max;
+    uint64_t last;
     uint64_t histogram[MABY_PERF_MON_HISTOGRAM_DEPTH];
 }MABY_PERF_STATIC;
 
@@ -63,6 +62,9 @@ typedef struct {
     MABY_MTX_HDL* mtx;
     MABY_PERF_MON* mon;
     MABY_PERF_MON_SOURCE_T src;
+    MABY_THREAD_HDL* thread;
+    MABY_SEM_HDL* sem;
+    volatile bool running;
 }MABY_PERF_MON_HDL;
 
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src);

@@ -2,16 +2,22 @@
 #define _MODEL_H_
 
 #include "maby_thread.h"
+#include "maby_sem.h"
+#include "maby_isr.h"
 #include "maby_common.h"
 #include "maby_ipc.h"
 #include "maby_shm.h"
+#include "maby_perf_mon.h"
 
-#define MABY_STEP_NS 100000000ull
+#define MABY_STEP_NS 2000000ull
 
 typedef struct {
     MABY_THREAD_HDL* thread_hdl;
+    MABY_ISR_HDL* tick_isr;
+    MABY_SEM_HDL* tick_sem;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
+    MABY_PERF_MON_HDL* perf_mon_hdl;
 }MABY;
 
 MABY* maby_engine_model_create_hdl(void);

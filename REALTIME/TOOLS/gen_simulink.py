@@ -191,13 +191,15 @@ function build_maby_can_lib()
     root   = '{root}';
     decDir = '{dec_dir}';
     bspDir = fullfile(root, 'BSP');
-    incDir = fullfile(bspDir, 'include');
-    cmnDir = fullfile(bspDir, 'common');
-    cmnInc = {{cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), fullfile(cmnDir, 'ipc'), ...
-              fullfile(cmnDir, 'print'), fullfile(cmnDir, 'assert')}};
+    incDir = fullfile(bspDir, '_build', 'include');
+    platDir = fullfile(root, 'PLAT');
+    cmnDir = fullfile(root, 'COMMON', 'maby_common');
+    prtDir = fullfile(root, 'COMMON', 'maby_print');
+    uarDir = fullfile(bspDir, 'linux', 'uart');
+    cmnInc = {{fullfile(platDir, '_build', 'include'), cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), ...
+              fullfile(cmnDir, 'ipc'), prtDir, fullfile(root, 'COMMON', 'maby_assert'), fullfile(root, 'COMMON', 'maby_perf_mon')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
     canDrv = fullfile(bspDir, 'linux', 'can');
-    prtDir = fullfile(cmnDir, 'print', 'linux');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -222,7 +224,7 @@ function build_maby_can_lib()
         d.OutputFcnSpec = msgs{{k, 4}};
         d.HeaderFiles   = msgs(k, 2);
         d.SourceFiles   = {{msgs{{k, 3}}, 'shm_orga.c'}};
-        d.IncPaths      = [{{here, fullfile(shmDir, 'include'), decDir, incDir}}, cmnInc];
+        d.IncPaths      = [{{here, fullfile(shmDir, '_build', 'include'), decDir, incDir}}, cmnInc];
         d.SrcPaths      = {{here, shmDir}}; % host simulation: shm_orga_get() == NULL -> outputs 0
         d.SampleTime    = 'parameterized';  % mask parameter sample_time
         d.Options.language = 'C';
@@ -233,9 +235,9 @@ function build_maby_can_lib()
     core.SFunctionName    = 'maby_can_core_sfcn';
     core.StartFcnSpec     = 'void sl_can_core_init(uint8 p1, uint32 p2, uint8 work1[1])';
     core.HeaderFiles      = {{'sl_can_core.h'}};
-    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c'}};
+    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c', 'maby_uart.c'}};
     core.IncPaths         = [{{here, incDir}}, cmnInc];
-    core.SrcPaths         = {{here, canDrv, prtDir}}; % host simulation -> linux driver
+    core.SrcPaths         = {{here, canDrv, prtDir, uarDir}}; % host simulation -> linux driver
     core.SampleTime       = 'inherited';
     core.Options.language = 'C';
 

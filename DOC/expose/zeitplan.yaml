@@ -1,0 +1,32 @@
+# Zeitplan der Arbeitspakete (Platzhalterwerte - bitte anpassen!)
+# start: -1 = direkt nach Ende des vorherigen AP (-2 = nach dem AP davor, -3 = ...)
+#        positive Zahl = feste Kalenderwoche, z.B. 50 = KW50
+#        (erstes AP mit negativem Wert beginnt in Projektwoche 1)
+# dauer: Dauer in Wochen
+# id:    muss mit dem Label der Beschreibung in expose.typ uebereinstimmen (ap-<id>)
+projektstart: 2026-10-01   # Startdatum; Woche 1 beginnt an diesem Tag (KW wird daraus berechnet)
+gruppen:
+  - Grundlagen
+  - Linux
+  - AM263P4
+  - Querschnitt
+arbeitspakete:
+  - { id: target, nr: AP1, titel: Targetsystem-Auswahl, gruppe: Grundlagen, start: -1, dauer: 1 }
+  - { id: simabs, nr: AP2, titel: Simulink Hardware-Abstrahierung, gruppe: Grundlagen, start: -1, dauer: 1 }
+  - { id: dbc, nr: AP3, titel: Simulink CAN-DBC-Generation, gruppe: Grundlagen, start: 44, dauer: 1 }
+  - { id: bsplinux, nr: AP4, titel: BSP-Abstrahierung Linux, gruppe: Linux, start: -2, dauer: 3 }
+  - { id: bsptgt, nr: AP5, titel: BSP-Abstrahierung AM263P4, gruppe: AM263P4, start: -2, dauer: 2 }
+  - { id: platlinux, nr: AP6, titel: Platform-Abstrahierung Linux, gruppe: Linux, start: 42, dauer: 3 }
+  - { id: platrtos, nr: AP7, titel: Platform-Abstrahierung FreeRTOS, gruppe: AM263P4, start: -1, dauer: 2 }
+  - { id: netlinux, nr: AP8, titel: Network-Abstrahierung Linux, gruppe: Linux, start: 48, dauer: 1 }
+  - { id: netlwip, nr: AP9, titel: Network-Abstrahierung lwIP, gruppe: AM263P4, start: 48, dauer: 1 }
+  - { id: xcp, nr: AP10, titel: XCP, gruppe: Querschnitt, start: -3, dauer: 1 }
+  - { id: appmodel, nr: AP11, titel: Core Application Model, gruppe: Querschnitt, start: 44, dauer: 1 }
+  - { id: appcan, nr: AP12, titel: Core Application CAN, gruppe: Querschnitt, start: 44, dauer: 1 }
+  - { id: appeth, nr: AP13, titel: Core Application ETH, gruppe: Querschnitt, start: 1, dauer: 1 }
+  - { id: proto, nr: AP14, titel: Simulink Protobuf-Generation, gruppe: Grundlagen, start: 48, dauer: 1 }
+  - { id: boot, nr: AP15, titel: Bootloader, gruppe: AM263P4, start: 51, dauer: 1 }
+  - { id: perfm, nr: AP16, titel: Performance Monitor, gruppe: Querschnitt, start: 44, dauer: 1 }
+  - { id: som, nr: AP17, titel: SOM-Inbetriebnahme, gruppe: AM263P4, start: -3, dauer: 2 }
+  - { id: cli, nr: AP18, titel: CMD-Line-Interface, gruppe: Querschnitt, start: 47, dauer: 1 }
+  - { id: canflash, nr: AP19, titel: CAN-Flash, gruppe: AM263P4, start: 52, dauer: 2 }

@@ -1,5 +1,6 @@
 #include "can_encode.h"
 #include "maby_can.h"
+#include "maby_tim.h"
 #include "can.h"
 #include "can_config.h"
 #include "shm_orga.h"
@@ -48,7 +49,11 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
 
         switch (code) {
             case MABY_IPC_MSG_CORE0_CAN:
-                maby_can_encode_all(hdl);
+                {
+                    uint64_t t0 = maby_tim_get();
+                    maby_can_encode_all(hdl);
+                    maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEET, maby_tim_get() - t0);
+                }
                 break;
 
             case MABY_IPC_MSG_CORE0EXIT:

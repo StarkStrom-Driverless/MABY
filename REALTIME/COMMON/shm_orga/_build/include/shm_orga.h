@@ -2,10 +2,12 @@
 #define _SHM_ORGA_H_
 
 #include "can_config.h"
+#include "maby_perf_mon.h"
 
 typedef struct {
     struct maby_can_rx_msgs_t can_shm;
     struct maby_can_tx_msgs_t can_tx_shm;
+    MABY_PERF_MON perf_mon;
 }MABY_SHM_ORGA;
 
 void shm_orga_set(MABY_SHM_ORGA* shm);

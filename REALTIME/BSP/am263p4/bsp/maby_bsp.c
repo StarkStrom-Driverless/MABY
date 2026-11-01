@@ -9,3 +9,8 @@ void maby_bsp_wait_exit(void) {
     for (;;) {
     }
 }
+
+void maby_bsp_halt(void) {
+    for (;;) {
+    }
+}
