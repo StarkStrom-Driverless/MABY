@@ -24,6 +24,7 @@ tmux new-session -d -s "$SESSION" -c "$DIR"
 # zweimal Ctrl+B c
 tmux new-window -t "$SESSION" -c "$DIR"
 tmux new-window -t "$SESSION" -c "$DIR"
+tmux new-window -t "$SESSION" -c "$DIR"
 
 for win in $(tmux list-windows -t "$SESSION" -F '#{window_index}'); do
     split_four "$SESSION:$win"
@@ -48,11 +49,17 @@ prefill 1 1 "cmake -S . -B _BUILD/linux   -DTGTSYS=linux"
 prefill 1 2 "./_BUILD/linux/model"
 prefill 1 3 "./_BUILD/linux/can"
 
-# --- Fenster 1 ---
+# --- Fenster 2 ---
 prefill 2 0 "tree dev"
 prefill 2 1 "cat dev/output/A2"
 prefill 2 2 "echo 1 > dev/input/A1"
 prefill 2 3 "echo 55 > dev/adc/A0"
+
+# --- Fenster 3 ---
+prefill 3 0 "cmake -S . -B _BUILD/linux   -DTGTSYS=linux"
+prefill 3 1 "cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4"
+prefill 3 2 ""
+prefill 3 3 ""
 
 
 tmux select-window -t "$SESSION:$(tmux list-windows -t "$SESSION" -F '#{window_index}' | head -n1)"

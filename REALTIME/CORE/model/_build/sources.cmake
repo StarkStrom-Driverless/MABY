@@ -15,7 +15,7 @@ if(MABY_RTW_SOURCES)
     )
 
     set(MABY_CORE_MODEL_INCLUDES 
-        ${MABY_ROOT}/CORE/model 
+        ${MABY_ROOT}/CORE/model/_build/include 
         
         ${MABY_ROOT}/_BUILD/gen/can_decode
 
