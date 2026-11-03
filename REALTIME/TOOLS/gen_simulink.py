@@ -196,8 +196,8 @@ function build_maby_can_lib()
     cmnDir = fullfile(root, 'COMMON', 'maby_common');
     prtDir = fullfile(root, 'COMMON', 'maby_print');
     uarDir = fullfile(bspDir, 'linux', 'uart');
-    cmnInc = {{fullfile(platDir, '_build', 'include'), cmnDir, fullfile(cmnDir, 'io'), fullfile(cmnDir, 'makros'), ...
-              fullfile(cmnDir, 'ipc'), prtDir, fullfile(root, 'COMMON', 'maby_assert'), fullfile(root, 'COMMON', 'maby_perf_mon')}};
+    cmnInc = {{fullfile(platDir, '_build', 'include'), fullfile(cmnDir, '_build', 'include'), ...
+              fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
     canDrv = fullfile(bspDir, 'linux', 'can');
 

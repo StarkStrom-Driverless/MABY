@@ -5,10 +5,7 @@ set(MABY_COMMON_SOURCES
 )
 
 set(MABY_COMMON_INCLUDES
-    ${MABY_ROOT}/COMMON/maby_common
-    ${MABY_ROOT}/COMMON/maby_common/io
-    ${MABY_ROOT}/COMMON/maby_common/makros
-    ${MABY_ROOT}/COMMON/maby_common/ipc
-    ${MABY_ROOT}/COMMON/maby_print
-    ${MABY_ROOT}/COMMON/maby_assert
+    ${MABY_ROOT}/COMMON/maby_common/_build/include
+    ${MABY_ROOT}/COMMON/maby_print/_build/include
+    ${MABY_ROOT}/COMMON/maby_assert/_build/include
 )

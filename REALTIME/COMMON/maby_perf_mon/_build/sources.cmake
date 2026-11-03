@@ -1,5 +1,5 @@
 set(MABY_COMMON_PERF_MON_INCLUDES
-    ${MABY_ROOT}/COMMON/maby_perf_mon
+    ${MABY_ROOT}/COMMON/maby_perf_mon/_build/include
 )
 
 set(MABY_COMMON_PERF_MON_SOURCES

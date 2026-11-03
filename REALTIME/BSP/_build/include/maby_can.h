@@ -3,13 +3,6 @@
 
 #include "maby_common.h"
 
-typedef struct {
-    uint32_t id;
-    uint8_t len;
-    uint8_t data[8];
-    uint32_t timestamp;
-}MABY_CAN_FRAME;
-
 #define MABY_CAN_NOT_SUPPORTED -1
 
 
