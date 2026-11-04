@@ -10,11 +10,15 @@ static uint32_t g_baudrate[MABY_CAN_LL_NUM_CHANNELS];
 MABY_RET maby_can_ll_start(uint8_t channel) {
     if (channel >= MABY_CAN_LL_NUM_CHANNELS) return MABY_ERR;
 
+    MABY_PRINT(MABY_LOG_DEBUG, "can%d started", channel);
+
     return MABY_OK;
 }
 
 MABY_RET maby_can_ll_stop(uint8_t channel) {
     if (channel >= MABY_CAN_LL_NUM_CHANNELS) return MABY_ERR;
+
+    MABY_PRINT(MABY_LOG_DEBUG, "can%d stoped", channel);
 
     return MABY_OK;
 }
@@ -64,11 +68,4 @@ MABY_RET maby_can_ll_write_frame(void* args, const MABY_CAN_FRAME* frame) {
 int32_t maby_can_ll_get_received_frames(void* args) {
     (void) args;
     return MABY_CAN_LL_NOT_SUPPORTED;
-}
-
-MABY_RET maby_can_ll_set_baudrate(uint8_t channel, uint32_t baudrate) {
-
-    MABY_PRINT(MABY_LOG_WARN, "can%u: baudrate %u requested (not applied on linux)", channel, baudrate);
-
-    return MABY_OK;
 }

@@ -15,6 +15,5 @@ MABY_RET maby_can_ll_stop(uint8_t channel);
 MABY_RET maby_can_ll_read_frame(void* args, MABY_CAN_FRAME* frame);
 MABY_RET maby_can_ll_write_frame(void* args, const MABY_CAN_FRAME* frame);
 int32_t maby_can_ll_get_received_frames(void* args);
-MABY_RET maby_can_ll_set_baudrate(uint8_t channel, uint32_t baudrate);
 
 #endif

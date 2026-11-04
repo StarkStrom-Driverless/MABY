@@ -3,6 +3,7 @@
 #include "maby_thread.h"
 #include "maby_isr.h"
 #include "maby_tim.h"
+#include "maby_can.h"
 
 #include "can_config.h"
 #include "shm_orga.h"
@@ -14,6 +15,10 @@
 #include <stdio.h>
 
 #define MABY_MODEL_POLL_MS 50u
+
+static MABY_RET maby_model_can_send(void* ctx, MABY_IPC_MSG msg) {
+    return maby_ipc_notify((MABY_IPC_HDL*)ctx, msg);
+}
 
 MABY* maby_engine_model_create_hdl(void) {
     MABY* hdl = maby_mem_calloc(sizeof(MABY));
@@ -53,6 +58,8 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
 
+    maby_can_attach(maby_model_can_send, hdl->can_ipc_hdl);
+
     model_initialize();
 
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL);
@@ -80,6 +87,7 @@ err_4:
     hdl->perf_mon_hdl = NULL;
 err_3:
     model_terminate();
+    maby_can_detach();
     maby_ipc_free(hdl->can_ipc_hdl);
 err_2:
     shm_orga_set(NULL);
@@ -101,6 +109,9 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     MABY_RET ret = maby_thread_destroy(hdl->thread_hdl);
     hdl->thread_hdl = NULL;
 
+    model_terminate();
+    maby_can_detach();
+
     if (hdl->tick_sem != NULL) {
         maby_sem_free(hdl->tick_sem);
         hdl->tick_sem = NULL;
@@ -121,8 +132,6 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
         maby_shm_destroy(hdl->can_shm_hdl);
         hdl->can_shm_hdl = NULL;
     }
-
-    model_terminate();
 
     return ret;
 }

@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define MABY_IPC_NAME_MAX_LEN      32
-#define MABY_IPC_QUEUE_DEPTH       1
+#define MABY_IPC_QUEUE_DEPTH       8
 #define MABY_IPC_WAIT_TIMEOUT_MS   50
 #define MABY_IPC_ATTACH_TIMEOUT_MS 5000u
 #define MABY_IPC_ATTACH_RETRY_MS   10u

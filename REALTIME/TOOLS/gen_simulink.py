@@ -106,11 +106,16 @@ def _message_files(ch, m):
 def _core_files():
     h = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
          "#ifndef SL_CAN_CORE_H\n#define SL_CAN_CORE_H\n\n#include <stdint.h>\n\n"
-         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result);\n\n#endif\n")
+         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result);\n"
+         "void sl_can_core_term(uint8_t channel);\n\n#endif\n")
     c = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
-         '#include "sl_can_core.h"\n#include "maby_can_ll.h"\n\n'
+         '#include "sl_can_core.h"\n#include "maby_can.h"\n\n'
          "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result) {\n"
-         "    *result = (maby_can_ll_set_baudrate(channel, baudrate) == MABY_OK) ? 1 : 0;\n}\n")
+         "    MABY_RET ret = maby_can_baudrate(channel, baudrate);\n"
+         "    if (ret == MABY_OK) ret = maby_can_start(channel);\n"
+         "    *result = (ret == MABY_OK) ? 1 : 0;\n}\n\n"
+         "void sl_can_core_term(uint8_t channel) {\n"
+         "    maby_can_stop(channel);\n}\n")
     return h, c
 
 
@@ -199,7 +204,7 @@ function build_maby_can_lib()
     cmnInc = {{fullfile(platDir, '_build', 'include'), fullfile(cmnDir, '_build', 'include'), ...
               fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include'), fullfile(root, 'COMMON', 'maby_ring', '_build', 'include')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
-    canDrv = fullfile(bspDir, 'linux', 'can_ll');
+    canDir = fullfile(root, 'COMMON', 'maby_can');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -235,9 +240,10 @@ function build_maby_can_lib()
     core.SFunctionName    = 'maby_can_core_sfcn';
     core.StartFcnSpec     = 'void sl_can_core_init(uint8 p1, uint32 p2, uint8 work1[1])';
     core.HeaderFiles      = {{'sl_can_core.h'}};
-    core.SourceFiles      = {{'sl_can_core.c', 'maby_can_ll.c', 'maby_print.c', 'maby_uart.c'}};
-    core.IncPaths         = [{{here, incDir}}, cmnInc];
-    core.SrcPaths         = {{here, canDrv, prtDir, uarDir}}; % host simulation -> linux driver
+    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c', 'maby_uart.c'}};
+    core.TerminateFcnSpec = 'void sl_can_core_term(uint8 p1)';
+    core.IncPaths         = [{{here, incDir, fullfile(canDir, '_build', 'include')}}, cmnInc];
+    core.SrcPaths         = {{here, canDir, prtDir, uarDir}}; % host simulation: no IPC attached -> calls return an error
     core.SampleTime       = 'inherited';
     core.Options.language = 'C';
 
