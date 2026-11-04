@@ -230,7 +230,7 @@ def generate_channel(dbc, out_dir, name, node, only=None):
         eh.append(f"int {name}_encode_{mn}(const struct {name}_{mn}_encoded_t *in,\n"
                   f"{' ' * (len(name) + len(mn) + 12)}struct {name}_raw_frame_t *frame);")
     eh.append(f"""
-    /* Sendet jede TX-Nachricht, deren seq != ack ist (ueber maby_can_write_frame auf ctx = CAN-Handle
+    /* Sendet jede TX-Nachricht, deren seq != ack ist (ueber maby_can_ll_write_frame auf ctx = CAN-Handle
      * des Treibers) und setzt danach ack = seq.
      * Gibt die Anzahl gesendeter Frames zurueck. Nachrichten, die gerade geschrieben werden oder deren
      * Senden fehlschlaegt, bleiben pending und kommen beim naechsten Aufruf dran.
@@ -247,14 +247,14 @@ def generate_channel(dbc, out_dir, name, node, only=None):
     ec = [f"""/* AUTOMATISCH ERZEUGT von gen_decoder.py aus {Path(dbc).name} (Sender: {node}) - nicht von Hand aendern. */
     #include "{name}_encoded.h"
     #include "{name}.h"
-    #include "maby_can.h"
+    #include "maby_can_ll.h"
 
     #include <string.h>
 
     /* Sendet einen Frame ueber den CAN-Treiber (ctx = Treiber-Handle). Rueckgabe 0 = gesendet. */
     static int {name}_send(const struct {name}_raw_frame_t *frame, void *ctx)
     {{
-        return maby_can_write_frame(ctx, (const MABY_CAN_FRAME *)frame) == MABY_OK ? 0 : -1;
+        return maby_can_ll_write_frame(ctx, (const MABY_CAN_FRAME *)frame) == MABY_OK ? 0 : -1;
     }}
     """]
     for m in tx_msgs:

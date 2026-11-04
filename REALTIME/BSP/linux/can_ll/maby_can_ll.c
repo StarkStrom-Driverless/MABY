@@ -1,11 +1,11 @@
-#include "maby_can.h"
+#include "maby_can_ll.h"
 #include "maby_isr.h"
 
 #include <string.h>
 #include <unistd.h>
 #include <linux/can.h>
 
-MABY_RET maby_can_read_frame(void* args, MABY_CAN_FRAME* frame) {
+MABY_RET maby_can_ll_read_frame(void* args, MABY_CAN_FRAME* frame) {
     struct can_frame raw;
 
     int* hdl = (int*)args;
@@ -21,7 +21,7 @@ MABY_RET maby_can_read_frame(void* args, MABY_CAN_FRAME* frame) {
     return MABY_OK;
 }
 
-MABY_RET maby_can_write_frame(void* args, const MABY_CAN_FRAME* frame) {
+MABY_RET maby_can_ll_write_frame(void* args, const MABY_CAN_FRAME* frame) {
     struct can_frame raw = {0};
 
     int* hdl = (int*)args;
@@ -38,12 +38,12 @@ MABY_RET maby_can_write_frame(void* args, const MABY_CAN_FRAME* frame) {
     return MABY_OK;
 }
 
-int32_t maby_can_get_received_frames(void* args) {
+int32_t maby_can_ll_get_received_frames(void* args) {
     (void) args;
-    return MABY_CAN_NOT_SUPPORTED;
+    return MABY_CAN_LL_NOT_SUPPORTED;
 }
 
-MABY_RET maby_can_set_baudrate(uint8_t channel, uint32_t baudrate) {
+MABY_RET maby_can_ll_set_baudrate(uint8_t channel, uint32_t baudrate) {
 
     MABY_PRINT(MABY_LOG_WARN, "can%u: baudrate %u requested (not applied on linux)", channel, baudrate);
 

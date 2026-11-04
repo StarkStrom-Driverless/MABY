@@ -108,9 +108,9 @@ def _core_files():
          "#ifndef SL_CAN_CORE_H\n#define SL_CAN_CORE_H\n\n#include <stdint.h>\n\n"
          "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result);\n\n#endif\n")
     c = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
-         '#include "sl_can_core.h"\n#include "maby_can.h"\n\n'
+         '#include "sl_can_core.h"\n#include "maby_can_ll.h"\n\n'
          "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result) {\n"
-         "    *result = (maby_can_set_baudrate(channel, baudrate) == MABY_OK) ? 1 : 0;\n}\n")
+         "    *result = (maby_can_ll_set_baudrate(channel, baudrate) == MABY_OK) ? 1 : 0;\n}\n")
     return h, c
 
 
@@ -197,9 +197,9 @@ function build_maby_can_lib()
     prtDir = fullfile(root, 'COMMON', 'maby_print');
     uarDir = fullfile(bspDir, 'linux', 'uart');
     cmnInc = {{fullfile(platDir, '_build', 'include'), fullfile(cmnDir, '_build', 'include'), ...
-              fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include')}};
+              fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include'), fullfile(root, 'COMMON', 'maby_ring', '_build', 'include')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
-    canDrv = fullfile(bspDir, 'linux', 'can');
+    canDrv = fullfile(bspDir, 'linux', 'can_ll');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -235,7 +235,7 @@ function build_maby_can_lib()
     core.SFunctionName    = 'maby_can_core_sfcn';
     core.StartFcnSpec     = 'void sl_can_core_init(uint8 p1, uint32 p2, uint8 work1[1])';
     core.HeaderFiles      = {{'sl_can_core.h'}};
-    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c', 'maby_uart.c'}};
+    core.SourceFiles      = {{'sl_can_core.c', 'maby_can_ll.c', 'maby_print.c', 'maby_uart.c'}};
     core.IncPaths         = [{{here, incDir}}, cmnInc];
     core.SrcPaths         = {{here, canDrv, prtDir, uarDir}}; % host simulation -> linux driver
     core.SampleTime       = 'inherited';
