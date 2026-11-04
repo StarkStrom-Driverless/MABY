@@ -26,7 +26,7 @@ struct MABY_IPC_HDL {
     sem_t *slave_sync_sem;
 };
 
-MABY_IPC_HDL* maby_ipc_create(uint32_t line, uint8_t mode) {
+MABY_IPC_HDL* maby_ipc_create(MABY_IPC_LINE line, MABY_IPC_MODE mode) {
     MABY_IPC_HDL* hdl = (MABY_IPC_HDL*) maby_mem_calloc(sizeof(MABY_IPC_HDL));
     if (hdl == NULL) goto err_1;
 
@@ -35,7 +35,7 @@ MABY_IPC_HDL* maby_ipc_create(uint32_t line, uint8_t mode) {
 
     if (mode == MABY_IPC_MASTER) hdl->master = true;
 
-    snprintf(hdl->name, MABY_IPC_NAME_MAX_LEN, "/maby_ipc_%x", line);
+    snprintf(hdl->name, MABY_IPC_NAME_MAX_LEN, "/maby_ipc_%x", (unsigned int)line);
 
     if (hdl->master == true) {
         struct mq_attr attr = {
@@ -106,10 +106,16 @@ MABY_RET maby_ipc_free(MABY_IPC_HDL* hdl) {
     return ret;
 }
 
-MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, int32_t code) {
+MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, MABY_IPC_MSG msg) {
     if (hdl == NULL || !hdl->master) {
         return MABY_ERR;
     }
+
+    if (msg < MABY_IPC_MSG_NONE || msg >= MABY_IPC_MSG_COUNT) {
+        return MABY_ERR;
+    }
+
+    int32_t code = (int32_t)msg;
 
     if (mq_send(hdl->mq, (const char*) &code, sizeof(code), 0) == -1) {
         return MABY_ERR;
@@ -118,8 +124,8 @@ MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, int32_t code) {
     return MABY_OK;
 }
 
-int32_t maby_ipc_wait(MABY_IPC_HDL* hdl) {
-    if (hdl == NULL || hdl->master) goto err_1;
+MABY_RET maby_ipc_wait(MABY_IPC_HDL* hdl, MABY_IPC_MSG* msg) {
+    if (hdl == NULL || hdl->master || msg == NULL) goto err_1;
 
     ssize_t len;
     int32_t code;
@@ -136,7 +142,11 @@ int32_t maby_ipc_wait(MABY_IPC_HDL* hdl) {
 
     if (len == -1) return errno == ETIMEDOUT ? MABY_TIMEOUT : MABY_ERR;
 
-    return code;
+    if (code < MABY_IPC_MSG_NONE || code >= MABY_IPC_MSG_COUNT) goto err_1;
+
+    *msg = (MABY_IPC_MSG)code;
+
+    return MABY_OK;
 
 err_1:
     return MABY_ERR;

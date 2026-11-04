@@ -42,12 +42,13 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
     MABY_CAN* hdl = args;
 
     while (maby_thread_alive(self)) {
-        int32_t code = maby_ipc_wait(hdl->can_ipc_hdl);
+        MABY_IPC_MSG msg;
+        MABY_RET ret = maby_ipc_wait(hdl->can_ipc_hdl, &msg);
 
-        if (code == MABY_TIMEOUT) continue;
-        if (code == MABY_ERR) goto err_1;
+        if (ret == MABY_TIMEOUT) continue;
+        if (ret == MABY_ERR) goto err_1;
 
-        switch (code) {
+        switch (msg) {
             case MABY_IPC_MSG_CORE0_CAN:
                 {
                     uint64_t t0 = maby_tim_get();
@@ -58,6 +59,9 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
 
             case MABY_IPC_MSG_CORE0EXIT:
                 goto err_1;
+
+            default:
+                break;
         }
     }
 
