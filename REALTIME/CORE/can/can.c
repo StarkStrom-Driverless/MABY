@@ -43,6 +43,10 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     MABY_PRINT(MABY_LOG_DEBUG, "Shared Memory size: %d", sizeof(MABY_SHM_ORGA));
 
 
+    for (int i = 0; i < MABY_CAN_NUM_DECODE; i++) {
+        if (maby_can_ll_init(i, MABY_CAN_LL_DEFAULT_BAUDRATE) == MABY_ERR) goto err_3;
+    }
+
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN);
     if (hdl->perf_mon_hdl == NULL) goto err_3;

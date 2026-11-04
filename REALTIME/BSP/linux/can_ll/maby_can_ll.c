@@ -5,6 +5,29 @@
 #include <unistd.h>
 #include <linux/can.h>
 
+static uint32_t g_baudrate[MABY_CAN_LL_NUM_CHANNELS];
+
+MABY_RET maby_can_ll_start(uint8_t channel) {
+    if (channel >= MABY_CAN_LL_NUM_CHANNELS) return MABY_ERR;
+
+    return MABY_OK;
+}
+
+MABY_RET maby_can_ll_stop(uint8_t channel) {
+    if (channel >= MABY_CAN_LL_NUM_CHANNELS) return MABY_ERR;
+
+    return MABY_OK;
+}
+
+MABY_RET maby_can_ll_init(uint8_t channel, uint32_t baudrate) {
+    if (channel >= MABY_CAN_LL_NUM_CHANNELS || baudrate == 0) return MABY_ERR;
+
+    g_baudrate[channel] = baudrate;
+    MABY_PRINT(MABY_LOG_DEBUG, "can%u: init baudrate %u (not applied on linux)", channel, baudrate);
+
+    return maby_can_ll_stop(channel);
+}
+
 MABY_RET maby_can_ll_read_frame(void* args, MABY_CAN_FRAME* frame) {
     struct can_frame raw;
 
