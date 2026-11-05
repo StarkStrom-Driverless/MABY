@@ -1,0 +1,53 @@
+#include "maby_isr_priv.h"
+#include "maby_can_ll.h"
+#include "maby_tim.h"
+
+#include <poll.h>
+#include <time.h>
+
+#define MABY_ISR_POLL_MS   50
+#define MABY_ISR_DRAIN_US  1000
+
+void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_TYPE type, int fd) {
+    if (fd < 0) return NULL;
+
+    struct pollfd pfd = { .fd = fd, .events = POLLIN };
+
+    while (maby_thread_alive(self)) {
+        if (poll(&pfd, 1, MABY_ISR_POLL_MS) <= 0 || !(pfd.revents & POLLIN)) continue;
+
+        g_maby_isr_ts[type] = maby_tim_get();
+        maby_sem_post(g_maby_isr_sem[type]);
+
+        struct timespec ts = { 0, MABY_ISR_DRAIN_US * 1000L };
+        while (maby_thread_alive(self) && poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
+            nanosleep(&ts, NULL);
+        }
+    }
+
+    return NULL;
+}
+
+void* maby_isr_mcan0_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN0, ((MABY_CAN_LL_HDL*)args)->fd);
+}
+
+void* maby_isr_mcan1_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN1, ((MABY_CAN_LL_HDL*)args)->fd);
+}
+
+void* maby_isr_mcan2_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN2, ((MABY_CAN_LL_HDL*)args)->fd);
+}
+
+void* maby_isr_mcan3_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN3, ((MABY_CAN_LL_HDL*)args)->fd);
+}
+
+void* maby_isr_mcan4_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN4, ((MABY_CAN_LL_HDL*)args)->fd);
+}
+
+void* maby_isr_mcan5_task(MABY_THREAD_HDL* self, void* args) {
+    return maby_isr_poll_fd(self, MABY_ISR_TYPE_MCAN5, ((MABY_CAN_LL_HDL*)args)->fd);
+}

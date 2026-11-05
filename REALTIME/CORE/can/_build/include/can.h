@@ -6,6 +6,7 @@
 #include "maby_ipc.h"
 #include "maby_shm.h"
 #include "maby_isr.h"
+#include "maby_can_ll.h"
 #include "maby_perf_mon.h"
 #include "can_config.h"
 
@@ -15,6 +16,7 @@
 typedef struct {
     MABY_THREAD_HDL* decode_thread[MABY_CAN_NUM_DECODE];
     MABY_SEM_HDL* decode_sem[MABY_CAN_NUM_DECODE];
+    MABY_CAN_LL_HDL* can_ll[MABY_CAN_NUM_DECODE];
     MABY_ISR_HDL* isr[MABY_CAN_NUM_DECODE];
     MABY_THREAD_HDL* encode_thread;
     MABY_IPC_HDL* can_ipc_hdl;

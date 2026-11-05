@@ -33,7 +33,7 @@ static void* maby_can0_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[0], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[0], &frame) == MABY_OK) {
             can0_decode((struct can0_raw_frame_t*)&frame, &shm->can_shm.can0);
         }
 
@@ -64,7 +64,7 @@ static void* maby_can1_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[1], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[1], &frame) == MABY_OK) {
             can1_decode((struct can1_raw_frame_t*)&frame, &shm->can_shm.can1);
         }
 
@@ -95,7 +95,7 @@ static void* maby_can2_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[2], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[2], &frame) == MABY_OK) {
             can2_decode((struct can2_raw_frame_t*)&frame, &shm->can_shm.can2);
         }
 
@@ -126,7 +126,7 @@ static void* maby_can3_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[3], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[3], &frame) == MABY_OK) {
             can3_decode((struct can3_raw_frame_t*)&frame, &shm->can_shm.can3);
         }
 
@@ -157,7 +157,7 @@ static void* maby_can4_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[4], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[4], &frame) == MABY_OK) {
             can4_decode((struct can4_raw_frame_t*)&frame, &shm->can_shm.can4);
         }
 
@@ -188,7 +188,7 @@ static void* maby_can5_decode_task(MABY_THREAD_HDL* self, void* args) {
 
         uint64_t t0 = maby_tim_get();
 
-        while (maby_can_ll_read_frame(hdl->isr[5], &frame) == MABY_OK) {
+        while (maby_can_ll_read_frame(hdl->can_ll[5], &frame) == MABY_OK) {
             can5_decode((struct can5_raw_frame_t*)&frame, &shm->can_shm.can5);
         }
 

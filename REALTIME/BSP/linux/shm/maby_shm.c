@@ -1,5 +1,6 @@
 #include "maby_shm.h"
 #include "maby_mem.h"
+#include "maby_print.h"
 
 #include <stdio.h>
 #include <sys/mman.h>
@@ -85,7 +86,10 @@ MABY_SHM_HDL* maby_shm_create(uint32_t address, size_t len) {
 }
 
 MABY_SHM_HDL* maby_shm_open(uint32_t address, size_t len) {
-    return maby_shm_map(address, len, false);
+    MABY_SHM_HDL* hdl = maby_shm_map(address, len, false);
+    if (hdl == NULL) return hdl;
+    MABY_PRINT(MABY_LOG_DEBUG, "Shared Memory size: %zu", len);
+    return hdl;
 }
 
 void* maby_shm_get(MABY_SHM_HDL* hdl) {

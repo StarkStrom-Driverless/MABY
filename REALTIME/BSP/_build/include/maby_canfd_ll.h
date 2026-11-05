@@ -1,0 +1,21 @@
+#ifndef _MABY_CANFD_LL_H_
+#define _MABY_CANFD_LL_H_
+
+#include "maby_common.h"
+
+typedef struct MABY_CANFD_LL_HDL {
+    int fd;
+    uint8_t channel;
+} MABY_CANFD_LL_HDL;
+
+
+MABY_RET maby_canfd_ll_init(uint8_t channel, uint32_t baudrate);
+MABY_RET maby_canfd_ll_start(uint8_t channel);
+MABY_RET maby_canfd_ll_stop(uint8_t channel);
+
+
+MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CAN_FRAME* frame);
+MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CAN_FRAME* frame);
+int32_t maby_canfd_ll_get_received_frames(MABY_CANFD_LL_HDL* hdl);
+
+#endif

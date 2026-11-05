@@ -71,7 +71,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     hdl->thread_hdl = maby_thread_create(4096, 80, maby_engine_model_task, hdl);
     if (hdl->thread_hdl == NULL) goto err_5;
 
-    hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, (uint32_t)(MABY_STEP_NS / 1000u), hdl->tick_sem);
+    hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, hdl->tick_sem, (void*)(uintptr_t)(MABY_STEP_NS / 1000u));
     if (hdl->tick_isr == NULL) goto err_6;
 
     return MABY_OK;

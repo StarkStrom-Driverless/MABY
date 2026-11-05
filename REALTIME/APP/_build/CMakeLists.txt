@@ -20,7 +20,8 @@ add_executable(can
     ${MABY_CORE_CAN_SOURCES}
     ${MABY_COMMON_RING_SOURCES}
 )
-target_include_directories(can PRIVATE 
+target_include_directories(can PRIVATE
+    ${MABY_ROOT}/APP/_build/include
     ${MABY_BSP_INCLUDES} 
     ${MABY_PLAT_INCLUDES} 
     ${MABY_COMMON_INCLUDES} 
@@ -47,6 +48,7 @@ if(MABY_MODEL_AVAILABLE)
     )
     set_target_properties(model PROPERTIES OUTPUT_NAME ${MDL})
     target_include_directories(model PRIVATE
+        ${MABY_ROOT}/APP/_build/include
         ${MABY_BSP_INCLUDES} 
         ${MABY_PLAT_INCLUDES} 
         ${MABY_COMMON_INCLUDES} 
