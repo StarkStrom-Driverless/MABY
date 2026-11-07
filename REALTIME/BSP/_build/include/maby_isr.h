@@ -3,6 +3,7 @@
 
 #include "maby_common.h"
 #include "maby_sem.h"
+#include "maby_perf_mon.h"
 
 typedef enum {
     MABY_ISR_TYPE_MCAN0 = 0,
@@ -11,7 +12,16 @@ typedef enum {
     MABY_ISR_TYPE_MCAN3,
     MABY_ISR_TYPE_MCAN4,
     MABY_ISR_TYPE_MCAN5,
+    MABY_ISR_TYPE_MCAN6,
+    MABY_ISR_TYPE_MCAN7,
     MABY_ISR_TYPE_MCANFD0,
+    MABY_ISR_TYPE_MCANFD1,
+    MABY_ISR_TYPE_MCANFD2,
+    MABY_ISR_TYPE_MCANFD3,
+    MABY_ISR_TYPE_MCANFD4,
+    MABY_ISR_TYPE_MCANFD5,
+    MABY_ISR_TYPE_MCANFD6,
+    MABY_ISR_TYPE_MCANFD7,
     MABY_ISR_TYPE_TIMER,
 
     // Safty 
@@ -20,8 +30,9 @@ typedef enum {
 
 typedef struct MABY_ISR_HDL MABY_ISR_HDL;
 
-MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* args);
+
+MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* args,
+                              MABY_PERF_MON_HDL* perf);
 MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl);
-uint64_t maby_isr_get_timestamp(MABY_ISR_HDL* hdl);
 
 #endif

@@ -9,12 +9,12 @@
 static int perf_mon_range(MABY_PERF_MON_SOURCE_T src, int* first, int* last) {
     switch (src) {
         case MABY_PERF_MON_CAN:
-            *first = MABY_PERF_MON_C0ITTJ;
+            *first = MABY_PERF_MON_C0IET;
             *last = MABY_PERF_MON_CxEET;
             return 0;
 
         case MABY_PERF_MON_MODEL:
-            *first = MABY_PERF_MON_MCI;
+            *first = MABY_PERF_MON_MIET;
             *last = MABY_PERF_MON_MXET;
             return 0;
 
@@ -31,8 +31,8 @@ typedef struct {
 } PERF_MON_GROUP;
 
 static const PERF_MON_GROUP perf_mon_groups[] = {
-    {"ITTJ",  "Interrupt To Task Jitter",   MABY_PERF_MON_C0ITTJ, 6},
-    {"DET",   "Decode Execution Time",      MABY_PERF_MON_C0DET,  6},
+    {"ITTJ",  "Interrupt To Task Jitter",   MABY_PERF_MON_C0ITTJ, 8},
+    {"DET",   "Decode Execution Time",      MABY_PERF_MON_C0DET,  8},
     {"CTIPC", "CAN Trigger IPC Latency",    MABY_PERF_MON_CTIPC,  1},
     {"CxEET", "CAN Encode Execution Time",  MABY_PERF_MON_CxEET,  1},
     {"MCI",   "Model Cycle Interval",       MABY_PERF_MON_MCI,    1},
@@ -123,6 +123,7 @@ static void perf_mon_reset(MABY_PERF_STATIC* stat) {
     stat->min = UINT64_MAX;
     stat->max = 0;
     stat->last = 0;
+    atomic_store(&stat->ts, 0);
 }
 
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
@@ -184,16 +185,55 @@ err_1:
     return MABY_ERR;
 }
 
-MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t val) {
+MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts) {
     if (hdl == NULL) goto err_1;
 
     int first, last;
     if (perf_mon_range(hdl->src, &first, &last) != 0) goto err_1;
     if ((int)stat < first || (int)stat > last) goto err_1;
 
-    if (maby_mtx_lock(hdl->mtx) != MABY_OK) goto err_1;
+    MABY_PERF_MON* mon = hdl->mon;
+    MABY_PERF_MON_STATICS_T prev;
 
-    MABY_PERF_STATIC* s = &hdl->mon->stat[stat];
+
+    switch (stat) {
+        case MABY_PERF_MON_C0ITTJ: prev = MABY_PERF_MON_C0IET; break;
+        case MABY_PERF_MON_C1ITTJ: prev = MABY_PERF_MON_C1IET; break;
+        case MABY_PERF_MON_C2ITTJ: prev = MABY_PERF_MON_C2IET; break;
+        case MABY_PERF_MON_C3ITTJ: prev = MABY_PERF_MON_C3IET; break;
+        case MABY_PERF_MON_C4ITTJ: prev = MABY_PERF_MON_C4IET; break;
+        case MABY_PERF_MON_C5ITTJ: prev = MABY_PERF_MON_C5IET; break;
+        case MABY_PERF_MON_C6ITTJ: prev = MABY_PERF_MON_C6IET; break;
+        case MABY_PERF_MON_C7ITTJ: prev = MABY_PERF_MON_C7IET; break;
+
+        case MABY_PERF_MON_C0DET: prev = MABY_PERF_MON_C0ITTJ; break;
+        case MABY_PERF_MON_C1DET: prev = MABY_PERF_MON_C1ITTJ; break;
+        case MABY_PERF_MON_C2DET: prev = MABY_PERF_MON_C2ITTJ; break;
+        case MABY_PERF_MON_C3DET: prev = MABY_PERF_MON_C3ITTJ; break;
+        case MABY_PERF_MON_C4DET: prev = MABY_PERF_MON_C4ITTJ; break;
+        case MABY_PERF_MON_C5DET: prev = MABY_PERF_MON_C5ITTJ; break;
+        case MABY_PERF_MON_C6DET: prev = MABY_PERF_MON_C6ITTJ; break;
+        case MABY_PERF_MON_C7DET: prev = MABY_PERF_MON_C7ITTJ; break;
+
+        case MABY_PERF_MON_CxEET: prev = MABY_PERF_MON_CxEST; break;
+
+        case MABY_PERF_MON_MCI:  prev = MABY_PERF_MON_MCI;  break;
+        case MABY_PERF_MON_MTJ:  prev = MABY_PERF_MON_MIET; break;
+        case MABY_PERF_MON_MET:  prev = MABY_PERF_MON_MTJ;  break;
+        case MABY_PERF_MON_MXET: prev = MABY_PERF_MON_MTJ;  break;
+
+        default:
+            atomic_store(&mon->stat[stat].ts, ts);
+            return MABY_OK;
+    }
+
+    uint64_t start = atomic_load(&mon->stat[prev].ts);
+    atomic_store(&mon->stat[stat].ts, ts);
+
+    if (start == 0 || ts < start) return MABY_OK;
+
+    uint64_t val = ts - start;
+    MABY_PERF_STATIC* s = &mon->stat[stat];
 
     uint64_t bucket = val / MABY_PERF_MON_HISTOGRAM_RESOLUTION;
     if (bucket >= MABY_PERF_MON_HISTOGRAM_DEPTH) {
@@ -205,8 +245,6 @@ MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T st
     s->last = val;
     s->histogram[bucket]++;
     s->count++;
-
-    maby_mtx_unlock(hdl->mtx);
 
     return MABY_OK;
 

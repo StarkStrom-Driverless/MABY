@@ -1,11 +1,12 @@
 #include "maby_mem.h"
 #include "maby_isr.h"
 #include "maby_can_ll.h"
+#include "maby_canfd_ll.h"
 
-#include "tgtsys_config.h"
 #include "can.h"
 #include "can_decode.h"
 #include "can_encode.h"
+#include "canfd_flow.h"
 #include "shm_orga.h"
 #include "tgtsys_config.h"
 
@@ -30,6 +31,83 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
 
 /*---------------------------------------------------------------------------*/
 
+#define MABY_CAN_DEFAULT_BAUDRATE 1000000u
+
+
+static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, MABY_THREAD_FUNC func) {
+    MABY_CAN_CHANNEL* ch = &hdl->can[idx];
+    MABY_ISR_TYPE isr_type;
+    void* ll;
+
+
+    if (MABY_CONFIG_CANFD(cfg)) {
+        ch->type = MABY_CAN_CHANNEL_CANFD;
+        ch->can_type.canfd = maby_canfd_ll_init(idx, MABY_CAN_DEFAULT_BAUDRATE);
+        ll = ch->can_type.canfd;
+        isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCANFD0 + idx);
+    }
+    else {
+        ch->type = MABY_CAN_CHANNEL_CAN;
+        ch->can_type.can = maby_can_ll_init(idx, MABY_CAN_DEFAULT_BAUDRATE);
+        ll = ch->can_type.can;
+        isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCAN0 + idx);
+    }
+
+    if (ll == NULL) {
+        MABY_PRINT(MABY_LOG_ERROR, "slot %d: can%d could not be opened", idx, idx);
+        return MABY_ERR;
+    }
+
+    ch->sem = maby_sem_create(0);
+    if (ch->sem == NULL) return MABY_ERR;
+
+
+    ch->isr = maby_isr_attach(isr_type, ch->sem, ll, hdl->perf_mon_hdl);
+    if (ch->isr == NULL) return MABY_ERR;
+
+    ch->thread = maby_thread_create(4096, 10, func, hdl);
+    if (ch->thread == NULL) return MABY_ERR;
+
+    return MABY_OK;
+}
+
+static void maby_can_channel_close(MABY_CAN_CHANNEL* ch) {
+    if (ch->isr != NULL) {
+        maby_isr_detach(ch->isr);
+        ch->isr = NULL;
+    }
+
+    if (ch->thread != NULL) {
+        maby_thread_destroy(ch->thread);
+        ch->thread = NULL;
+    }
+
+    if (ch->sem != NULL) {
+        maby_sem_free(ch->sem);
+        ch->sem = NULL;
+    }
+
+    switch (ch->type) {
+        case MABY_CAN_CHANNEL_CAN:
+            if (ch->can_type.can != NULL) {
+                maby_can_ll_deinit(ch->can_type.can);
+                ch->can_type.can = NULL;
+            }
+            break;
+
+        case MABY_CAN_CHANNEL_CANFD:
+            if (ch->can_type.canfd != NULL) {
+                maby_canfd_ll_deinit(ch->can_type.canfd);
+                ch->can_type.canfd = NULL;
+            }
+            break;
+
+        default:
+            break;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
 
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
@@ -64,47 +142,30 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     /**
      *      initialize all in tgtsys_<>.h activated can-busses
      */
-#ifdef TGTSYS_CONFIG_CAN0
-    if ((hdl->can_ll[0] = maby_can_ll_init(0, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[0] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[0] = maby_isr_attach(MABY_ISR_TYPE_MCAN0, hdl->decode_sem[0], hdl->can_ll[0])) == NULL) goto err_4;
-    if ((hdl->decode_thread[0] = maby_thread_create(4096, 10, decode_cbs[0], hdl)) == NULL) goto err_4;
-#endif
-
-#ifdef TGTSYS_CONFIG_CAN1
-    if ((hdl->can_ll[1] = maby_can_ll_init(1, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[1] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[1] = maby_isr_attach(MABY_ISR_TYPE_MCAN1, hdl->decode_sem[1], hdl->can_ll[1])) == NULL) goto err_4;
-    if ((hdl->decode_thread[1] = maby_thread_create(4096, 10, decode_cbs[1], hdl)) == NULL) goto err_4;
-#endif
-
-#ifdef TGTSYS_CONFIG_CAN2
-    if ((hdl->can_ll[2] = maby_can_ll_init(2, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[2] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[2] = maby_isr_attach(MABY_ISR_TYPE_MCAN2, hdl->decode_sem[2], hdl->can_ll[2])) == NULL) goto err_4;
-    if ((hdl->decode_thread[2] = maby_thread_create(4096, 10, decode_cbs[2], hdl)) == NULL) goto err_4;
-#endif
-
-#ifdef TGTSYS_CONFIG_CAN3
-    if ((hdl->can_ll[3] = maby_can_ll_init(3, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[3] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[3] = maby_isr_attach(MABY_ISR_TYPE_MCAN3, hdl->decode_sem[3], hdl->can_ll[3])) == NULL) goto err_4;
-    if ((hdl->decode_thread[3] = maby_thread_create(4096, 10, decode_cbs[3], hdl)) == NULL) goto err_4;
-#endif
-
-#ifdef TGTSYS_CONFIG_CAN4
-    if ((hdl->can_ll[4] = maby_can_ll_init(4, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[4] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[4] = maby_isr_attach(MABY_ISR_TYPE_MCAN4, hdl->decode_sem[4], hdl->can_ll[4])) == NULL) goto err_4;
-    if ((hdl->decode_thread[4] = maby_thread_create(4096, 10, decode_cbs[4], hdl)) == NULL) goto err_4;
-#endif
-
-#ifdef TGTSYS_CONFIG_CAN5
-    if ((hdl->can_ll[5] = maby_can_ll_init(5, 1000000)) == NULL) goto err_4;
-    if ((hdl->decode_sem[5] = maby_sem_create(0)) == NULL) goto err_4;
-    if ((hdl->isr[5] = maby_isr_attach(MABY_ISR_TYPE_MCAN5, hdl->decode_sem[5], hdl->can_ll[5])) == NULL) goto err_4;
-    if ((hdl->decode_thread[5] = maby_thread_create(4096, 10, decode_cbs[5], hdl)) == NULL) goto err_4;
-#endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0)
+        if (maby_can_channel_open(hdl, 0, TGTSYS_CONFIG_CAN0, maby_can0_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1)
+        if (maby_can_channel_open(hdl, 1, TGTSYS_CONFIG_CAN1, maby_can1_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2)
+        if (maby_can_channel_open(hdl, 2, TGTSYS_CONFIG_CAN2, maby_can2_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3)
+        if (maby_can_channel_open(hdl, 3, TGTSYS_CONFIG_CAN3, maby_can3_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4)
+        if (maby_can_channel_open(hdl, 4, TGTSYS_CONFIG_CAN4, maby_can4_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5)
+        if (maby_can_channel_open(hdl, 5, TGTSYS_CONFIG_CAN5, maby_can5_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6)
+        if (maby_can_channel_open(hdl, 6, TGTSYS_CONFIG_CAN6, maby_can6_decode_task) == MABY_ERR) goto err_4;
+    #endif
+    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7)
+        if (maby_can_channel_open(hdl, 7, TGTSYS_CONFIG_CAN7, maby_can7_decode_task) == MABY_ERR) goto err_4;
+    #endif
 
 
 
@@ -122,8 +183,10 @@ err_4:
     return MABY_ERR;
 err_3:
     maby_shm_destroy(hdl->can_shm_hdl);
+    hdl->can_shm_hdl = NULL;
 err_2:
     maby_ipc_free(hdl->can_ipc_hdl);
+    hdl->can_ipc_hdl = NULL;
 err_1:
     return MABY_ERR;
 }
@@ -131,37 +194,14 @@ err_1:
 MABY_RET maby_engine_can_stop(MABY_CAN* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
-    for (int i = 0; i < MABY_CAN_NUM_DECODE; i++) {
-        if (hdl->isr[i] != NULL) {
-            maby_isr_detach(hdl->isr[i]);
-            hdl->isr[i] = NULL;
-        }
-    }
-
-    for (int i = 0; i < MABY_CAN_NUM_DECODE; i++) {
-        if (hdl->decode_thread[i] != NULL) {
-            maby_thread_destroy(hdl->decode_thread[i]);
-            hdl->decode_thread[i] = NULL;
-        }
-    }
-
+    /* encode zuerst: er benutzt die Kanaele */
     if (hdl->encode_thread != NULL) {
         maby_thread_destroy(hdl->encode_thread);
         hdl->encode_thread = NULL;
     }
 
-    for (int i = 0; i < MABY_CAN_NUM_DECODE; i++) {
-        if (hdl->decode_sem[i] != NULL) {
-            maby_sem_free(hdl->decode_sem[i]);
-            hdl->decode_sem[i] = NULL;
-        }
-    }
-
-    for (int i = 0; i < MABY_CAN_NUM_DECODE; i++) {
-        if (hdl->can_ll[i] != NULL) {
-            maby_can_ll_deinit(hdl->can_ll[i]);
-            hdl->can_ll[i] = NULL;
-        }
+    for (int i = 0; i < MABY_CAN_NUM_CHANNELS; i++) {
+        maby_can_channel_close(&hdl->can[i]);
     }
 
     if (hdl->perf_mon_hdl != NULL) {

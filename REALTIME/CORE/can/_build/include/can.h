@@ -7,22 +7,37 @@
 #include "maby_shm.h"
 #include "maby_isr.h"
 #include "maby_can_ll.h"
+#include "maby_canfd_ll.h"
 #include "maby_perf_mon.h"
 #include "can_config.h"
 
 
-#define MABY_CAN_NUM_DECODE 6
+#define MABY_CAN_NUM_CHANNELS 8   /* Slots in MABY_CAN.can[] */
+
+typedef enum {
+    MABY_CAN_CHANNEL_CAN,
+    MABY_CAN_CHANNEL_CANFD
+}MABY_CAN_CHANNEL_T;
 
 typedef struct {
-    MABY_THREAD_HDL* decode_thread[MABY_CAN_NUM_DECODE];
-    MABY_SEM_HDL* decode_sem[MABY_CAN_NUM_DECODE];
-    MABY_CAN_LL_HDL* can_ll[MABY_CAN_NUM_DECODE];
-    MABY_ISR_HDL* isr[MABY_CAN_NUM_DECODE];
+    union {
+        MABY_CAN_LL_HDL* can;
+        MABY_CANFD_LL_HDL* canfd;
+    }can_type;
+    MABY_ISR_HDL* isr;
+    MABY_THREAD_HDL* thread;
+    MABY_SEM_HDL* sem;
+    MABY_CAN_CHANNEL_T type;
+}MABY_CAN_CHANNEL;
+
+
+typedef struct {
+    MABY_CAN_CHANNEL can[MABY_CAN_NUM_CHANNELS];
     MABY_THREAD_HDL* encode_thread;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
-    uint32_t tx_overrun;                /* verpasste Modellschritte gesamt, nur vom encode_thread benutzt */
+    uint32_t tx_overrun;
 }MABY_CAN;
 
 MABY_CAN* maby_engine_can_create_hdl(void);

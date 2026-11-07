@@ -1,6 +1,8 @@
 #ifndef _TGTSYS_CONFIG_H_
 #define _TGTSYS_CONFIG_H_
 
+#include "tgtsys_common.h"
+
 #if defined(TGTSYS_LINUX)
     #include "tgtsys_linux.h"
 #elif defined(TGTSYS_AM263P4)

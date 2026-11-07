@@ -1,210 +1,276 @@
 #include "maby_mem.h"
 #include "maby_isr.h"
 #include "maby_can_ll.h"
+#include "maby_canfd_ll.h"
 #include "maby_tim.h"
 
 #include "can.h"
 #include "can_decode.h"
 #include "can_config.h"
 #include "shm_orga.h"
+#include "tgtsys_config.h"
 
-#include <stdio.h>
+#include <string.h>
 
 #define MABY_CAN_POLL_MS 50u
 
 
+static MABY_RET maby_can_read(MABY_CAN_CHANNEL* ch, MABY_CANFD_FRAME* frame) {
+    if (ch->type == MABY_CAN_CHANNEL_CANFD) {
+        return maby_canfd_ll_read_frame(ch->can_type.canfd, frame);
+    }
 
-static void* maby_can0_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
+    MABY_CAN_FRAME raw;
+    if (maby_can_ll_read_frame(ch->can_type.can, &raw) != MABY_OK) return MABY_ERR;
+    if (raw.len > sizeof(raw.data)) return MABY_ERR;
 
-#ifdef MABY_CAN0_ENABLED
-    MABY_CAN_FRAME frame;
-#endif
+    frame->id = raw.id;
+    frame->len = raw.len;
+    frame->flags = 0;
+    memcpy(frame->data, raw.data, raw.len);
+    frame->timestamp = raw.timestamp;
+
+    return MABY_OK;
+}
+
+
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0)
+void* maby_can0_decode_task(MABY_THREAD_HDL* self, void* args) {
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
 
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[0], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[0].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C0ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[0]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C0ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN0_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN0)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[0], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[0], &frame) == MABY_OK) {
             can0_decode((struct can0_raw_frame_t*)&frame, &shm->can_shm.can0);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C0DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[0], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C0DET, maby_tim_get());
+    }
 
     return NULL;
 }
-
-static void* maby_can1_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-#ifdef MABY_CAN1_ENABLED
-    MABY_CAN_FRAME frame;
 #endif
 
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1)
+void* maby_can1_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[1], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[1].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C1ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[1]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C1ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN1_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN1)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[1], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[1], &frame) == MABY_OK) {
             can1_decode((struct can1_raw_frame_t*)&frame, &shm->can_shm.can1);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C1DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[1], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C1DET, maby_tim_get());
+    }
 
     return NULL;
 }
-
-static void* maby_can2_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-#ifdef MABY_CAN2_ENABLED
-    MABY_CAN_FRAME frame;
 #endif
 
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2)
+void* maby_can2_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[2], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[2].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C2ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[2]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C2ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN2_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN2)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[2], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[2], &frame) == MABY_OK) {
             can2_decode((struct can2_raw_frame_t*)&frame, &shm->can_shm.can2);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C2DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[2], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C2DET, maby_tim_get());
+    }
 
     return NULL;
 }
-
-static void* maby_can3_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-#ifdef MABY_CAN3_ENABLED
-    MABY_CAN_FRAME frame;
 #endif
 
+
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3)
+void* maby_can3_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[3], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[3].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C3ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[3]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C3ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN3_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN3)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[3], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[3], &frame) == MABY_OK) {
             can3_decode((struct can3_raw_frame_t*)&frame, &shm->can_shm.can3);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C3DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[3], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C3DET, maby_tim_get());
+    }
 
     return NULL;
 }
-
-static void* maby_can4_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-#ifdef MABY_CAN4_ENABLED
-    MABY_CAN_FRAME frame;
 #endif
 
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4)
+void* maby_can4_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[4], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[4].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C4ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[4]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C4ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN4_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN4)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[4], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[4], &frame) == MABY_OK) {
             can4_decode((struct can4_raw_frame_t*)&frame, &shm->can_shm.can4);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C4DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[4], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C4DET, maby_tim_get());
+    }
 
     return NULL;
 }
-
-static void* maby_can5_decode_task(MABY_THREAD_HDL* self, void* args) {
-    MABY_CAN* hdl = args;
-
-#ifdef MABY_CAN5_ENABLED
-    MABY_CAN_FRAME frame;
 #endif
 
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5)
+void* maby_can5_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
     while (maby_thread_alive(self)) {
-        if (maby_sem_timed_wait(hdl->decode_sem[5], MABY_CAN_POLL_MS) != MABY_OK) {
+        if (maby_sem_timed_wait(hdl->can[5].sem, MABY_CAN_POLL_MS) != MABY_OK) {
             continue;
         }
 
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C5ITTJ, maby_tim_get() - maby_isr_get_timestamp(hdl->isr[5]));
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C5ITTJ, maby_tim_get());
 
-#ifdef MABY_CAN5_ENABLED
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN5)
         MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
 
-        uint64_t t0 = maby_tim_get();
-
-        while (maby_can_ll_read_frame(hdl->can_ll[5], &frame) == MABY_OK) {
+        while (maby_can_read(&hdl->can[5], &frame) == MABY_OK) {
             can5_decode((struct can5_raw_frame_t*)&frame, &shm->can_shm.can5);
         }
-
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C5DET, maby_tim_get() - t0);
+#else
+        
+        while (maby_can_read(&hdl->can[5], &frame) == MABY_OK) { }
 #endif
-    }
 
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C5DET, maby_tim_get());
+    }
 
     return NULL;
 }
+#endif
 
-void* (*const decode_cbs[MABY_CAN_NUM_DECODE])(MABY_THREAD_HDL* self, void* args) = {
-    maby_can0_decode_task,
-    maby_can1_decode_task,
-    maby_can2_decode_task,
-    maby_can3_decode_task,
-    maby_can4_decode_task,
-    maby_can5_decode_task
-};
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6)
+void* maby_can6_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
+    while (maby_thread_alive(self)) {
+        if (maby_sem_timed_wait(hdl->can[6].sem, MABY_CAN_POLL_MS) != MABY_OK) {
+            continue;
+        }
+
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C6ITTJ, maby_tim_get());
+
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN6)
+        MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
+
+        while (maby_can_read(&hdl->can[6], &frame) == MABY_OK) {
+            can6_decode((struct can6_raw_frame_t*)&frame, &shm->can_shm.can6);
+        }
+#else
+        
+        while (maby_can_read(&hdl->can[6], &frame) == MABY_OK) { }
+#endif
+
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C6DET, maby_tim_get());
+    }
+
+    return NULL;
+}
+#endif
+
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7)
+void* maby_can7_decode_task(MABY_THREAD_HDL* self, void* args) { 
+    MABY_CAN *hdl = (MABY_CAN*)args;
+    MABY_CANFD_FRAME frame;
+
+    while (maby_thread_alive(self)) {
+        if (maby_sem_timed_wait(hdl->can[7].sem, MABY_CAN_POLL_MS) != MABY_OK) {
+            continue;
+        }
+
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C7ITTJ, maby_tim_get());
+
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN7)
+        MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
+
+        while (maby_can_read(&hdl->can[7], &frame) == MABY_OK) {
+            can7_decode((struct can7_raw_frame_t*)&frame, &shm->can_shm.can7);
+        }
+#else
+        
+        while (maby_can_read(&hdl->can[7], &frame) == MABY_OK) { }
+#endif
+
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_C7DET, maby_tim_get());
+    }
+
+    return NULL; 
+}
+#endif

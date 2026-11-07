@@ -71,7 +71,8 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     hdl->thread_hdl = maby_thread_create(4096, 80, maby_engine_model_task, hdl);
     if (hdl->thread_hdl == NULL) goto err_5;
 
-    hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, hdl->tick_sem, (void*)(uintptr_t)(MABY_STEP_NS / 1000u));
+    hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, hdl->tick_sem, (void*)(uintptr_t)(MABY_STEP_NS / 1000u),
+                                    hdl->perf_mon_hdl);
     if (hdl->tick_isr == NULL) goto err_6;
 
     return MABY_OK;
@@ -142,7 +143,6 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
 
 void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     MABY* hdl = args;
-    uint64_t last = 0;
 
     while (maby_thread_alive(self)) {
         if (maby_sem_timed_wait(hdl->tick_sem, MABY_MODEL_POLL_MS) != MABY_OK) {
@@ -150,18 +150,14 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
         }
 
         uint64_t t0 = maby_tim_get();
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MTJ, t0 - maby_isr_get_timestamp(hdl->tick_isr));
-
-        if (last != 0) {
-            maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, t0 - last);
-        }
-        last = t0;
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MTJ, t0);     /* Delta zu MIET */
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, t0);     /* Delta zum letzten Zyklus */
 
         model_step();
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get() - t0);
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get());     /* Delta zu MTJ */
 
         maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
-        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get() - t0);
+        maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
     }
 
     return NULL;

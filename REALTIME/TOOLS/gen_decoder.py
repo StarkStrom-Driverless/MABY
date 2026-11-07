@@ -16,9 +16,10 @@ Ordner-Modus: gen_decoder.py <ordner> [-o gen] [-c 6]
   Ausgabe: <out>/can_decode/ (C-Code, can_config.h) und <out>/simulink/ (S-Function-Bloecke, siehe gen_simulink.py)
   Der Ordner enthaelt die DBCs can0.dbc, can1.dbc, ... (Name zwingend can<N>.dbc).
   Je DBC entstehen can<N>.[ch] und can<N>_decoded.[ch], zusaetzlich can_config.h mit
-  `#define MABY_CAN<N>_ENABLED 1` fuer vorhandene und `#undef` fuer fehlende Kanaele;
-  die Header can<N>.h und can<N>_decoded.h werden dort fuer aktive Kanaele eingebunden,
-  dazu `struct maby_can_rx_msgs_t` mit einem Member can<N> (struct can<N>_msgs_t) je aktivem Kanal.
+  die Header can<N>.h, can<N>_decoded.h und can<N>_encoded.h werden dort eingebunden, wenn
+  TGTSYS_CONFIG_CAN<N> (APP/_build/include/tgtsys_<system>.h) DECODE oder ENCODE enthaelt,
+  dazu `struct maby_can_rx_msgs_t` (DECODE) und `struct maby_can_tx_msgs_t` (ENCODE) mit einem
+  Member can<N> je Kanal. Kanaele ohne DBC mit DECODE/ENCODE erzeugen einen #error.
 """
 import argparse
 import re
@@ -42,9 +43,13 @@ def load_db(path):
     """DBC laden; Signalnamen aus RESERVED bekommen ein '_' angehaengt (z.B. switch -> switch_)."""
     db = cantools.database.load_file(path)
     for m in db.messages:
+        renamed = False
         for sg in m.signals:
             if sg.name.lower() in RESERVED or sg.name in RESERVED:
                 sg.name += "_"
+                renamed = True
+        if renamed:
+            m.refresh()  # signal_tree / _signal_dict mit den neuen Namen neu aufbauen
     return db
 
 
@@ -101,11 +106,14 @@ def generate_channel(dbc, out_dir, name, node, only=None):
     typedef double {name}_phys_t;
     #endif
 
-    /* Rohframe, so wie er vom CAN-Treiber kommt. */
+    /* Rohframe fuer CAN und CAN FD: klassische Frames haben len <= 8 und flags = 0.
+     * Layout identisch zu MABY_CANFD_FRAME (maby_common_can.h). */
+    #define {NAME}_RAW_MAX_LEN  (64u)
     struct {name}_raw_frame_t {{
         uint32_t id;        /* CAN-ID (ohne Extended-Flag) */
-        uint8_t len;        /* DLC in Bytes */
-        uint8_t data[8];
+        uint8_t len;        /* Laenge der Nutzdaten in Bytes */
+        uint8_t flags;      /* CAN FD: BRS (0x01), ESI (0x02) */
+        uint8_t data[{NAME}_RAW_MAX_LEN];
         uint32_t timestamp; /* Empfangszeitpunkt, Einheit bestimmt der Aufrufer (z.B. ms) */
     }};
 
@@ -254,7 +262,18 @@ def generate_channel(dbc, out_dir, name, node, only=None):
     /* Sendet einen Frame ueber den CAN-Treiber (ctx = Treiber-Handle). Rueckgabe 0 = gesendet. */
     static int {name}_send(const struct {name}_raw_frame_t *frame, void *ctx)
     {{
-        return maby_can_ll_write_frame(ctx, (const MABY_CAN_FRAME *)frame) == MABY_OK ? 0 : -1;
+        MABY_CAN_FRAME out;
+
+        if (frame->len > sizeof(out.data)) {{
+            return -1;
+        }}
+
+        out.id = frame->id;
+        out.len = frame->len;
+        memcpy(out.data, frame->data, frame->len);
+        out.timestamp = frame->timestamp;
+
+        return maby_can_ll_write_frame(ctx, &out) == MABY_OK ? 0 : -1;
     }}
     """]
     for m in tx_msgs:
@@ -324,25 +343,32 @@ def generate_channel(dbc, out_dir, name, node, only=None):
 
 
 def write_can_config(dec_dir, enabled, channels):
-    """can_config.h: ENABLED-Defines, Includes und die Shared-Memory-Structs aller aktiven Kanaele."""
+    """can_config.h: Includes und Shared-Memory-Structs aller Kanaele, gesteuert ueber tgtsys_config.h.
+
+    Welcher Kanal verwendet wird, steht nicht hier, sondern in APP/_build/include/tgtsys_<system>.h
+    (TGTSYS_CONFIG_CAN<N> CONFIG(ENABLE | DECODE | ENCODE | PASS)). Fuer Kanaele ohne DBC (nicht in
+    `enabled`) bricht der Compiler mit #error ab, falls dort DECODE oder ENCODE gesetzt ist."""
     dec_dir = Path(dec_dir)
+
+    def used(n):
+        return f"MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN{n}) || MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN{n})"
+
     cfg = ["/* AUTOMATISCH ERZEUGT von gen_decoder.py - nicht von Hand aendern. */",
-           "#ifndef CAN_CONFIG_H", "#define CAN_CONFIG_H", ""]
+           "#ifndef CAN_CONFIG_H", "#define CAN_CONFIG_H", "", '#include "tgtsys_config.h"', ""]
     for n in range(channels):
-        cfg.append(f"#define MABY_CAN{n}_ENABLED 1" if n in enabled else f"#undef MABY_CAN{n}_ENABLED")
-    cfg.append("")
-    for n in sorted(enabled):
-        cfg += [f"#ifdef MABY_CAN{n}_ENABLED", f'#include "can{n}.h"', f'#include "can{n}_decoded.h"',
-                f'#include "can{n}_encoded.h"', "#endif", ""]
-    for title, struct, member in (
-            ("RX-Nachrichten aller aktiven Kanaele (can-Prozess schreibt, Modell liest).", "maby_can_rx_msgs_t", "msgs_t"),
-            ("TX-Nachrichten aller aktiven Kanaele (Modell schreibt, can-Prozess sendet).", "maby_can_tx_msgs_t", "tx_msgs_t")):
+        if n in enabled:
+            cfg += [f"#if {used(n)}", f'#include "can{n}.h"', f'#include "can{n}_decoded.h"',
+                    f'#include "can{n}_encoded.h"', "#endif", ""]
+        else:
+            cfg += [f"#if {used(n)}", f'#error "can{n}: keine DBC vorhanden, in tgtsys_<system>.h darf nur ENABLE/PASS gesetzt sein"',
+                    "#endif", ""]
+    for title, struct, member, flag in (
+            ("RX-Nachrichten aller dekodierten Kanaele (can-Prozess schreibt, Modell liest).", "maby_can_rx_msgs_t", "msgs_t", "DECODE"),
+            ("TX-Nachrichten aller kodierten Kanaele (Modell schreibt, can-Prozess sendet).", "maby_can_tx_msgs_t", "tx_msgs_t", "ENCODE")):
         cfg += [f"/* {title} */", f"struct {struct} {{"]
         for n in sorted(enabled):
-            cfg += [f"#ifdef MABY_CAN{n}_ENABLED", f"    struct can{n}_{member} can{n};", "#endif"]
-        if not enabled:
-            cfg.append("    char reserved;  /* kein Kanal aktiv */")
-        cfg += ["};", ""]
+            cfg += [f"#if MABY_CONFIG_{flag}(TGTSYS_CONFIG_CAN{n})", f"    struct can{n}_{member} can{n};", "#endif"]
+        cfg += ["    char reserved;  /* verhindert leeres struct, wenn kein Kanal aktiv */", "};", ""]
     cfg += ["#endif /* CAN_CONFIG_H */", ""]
     dec_dir.mkdir(parents=True, exist_ok=True)
     (dec_dir / "can_config.h").write_text("\n".join(cfg))
@@ -351,7 +377,7 @@ def write_can_config(dec_dir, enabled, channels):
 def generate_c(channel_dbcs, out_dir, node, channels=6, only=None):
     """C-Schicht fuer {kanalnummer: dbc-pfad} nach <out_dir>/can_decode/ inkl. can_config.h.
     only: {kanalnummer: Nachrichtennamen} - nur diese Nachrichten (None: alle). Kanaele ohne
-    Nachricht werden nicht erzeugt (MABY_CAN<N>_ENABLED undefiniert)."""
+    Nachricht werden nicht erzeugt (in can_config.h dann #error bei DECODE/ENCODE)."""
     dec_dir = Path(out_dir) / "can_decode"
     dec_dir.mkdir(parents=True, exist_ok=True)
     for old in dec_dir.glob("can*"):  # Reste frueherer Laeufe (z.B. nicht mehr zugeordnete Kanaele)

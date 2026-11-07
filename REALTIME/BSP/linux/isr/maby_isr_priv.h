@@ -9,11 +9,17 @@
 #define MABY_ISR_STACK      4096
 
 
-extern MABY_SEM_HDL* g_maby_isr_sem[MABY_ISR_TYPE_COUNT];
-extern volatile uint64_t g_maby_isr_ts[MABY_ISR_TYPE_COUNT];
+struct MABY_ISR_HDL {
+    MABY_ISR_TYPE type;
+    MABY_THREAD_HDL* thread;
+    MABY_SEM_HDL* sem;
+    void* args;
+    MABY_PERF_MON_HDL* perf;
+    MABY_PERF_MON_STATICS_T stat;
+};
 
 
-void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_TYPE type, int fd);
+void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_HDL* hdl, int fd);
 
 
 void* maby_isr_mcan0_task(MABY_THREAD_HDL* self, void* args);
@@ -22,8 +28,20 @@ void* maby_isr_mcan2_task(MABY_THREAD_HDL* self, void* args);
 void* maby_isr_mcan3_task(MABY_THREAD_HDL* self, void* args);
 void* maby_isr_mcan4_task(MABY_THREAD_HDL* self, void* args);
 void* maby_isr_mcan5_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcan6_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcan7_task(MABY_THREAD_HDL* self, void* args);
 
 
 void* maby_isr_mcanfd0_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd1_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd2_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd3_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd4_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd5_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd6_task(MABY_THREAD_HDL* self, void* args);
+void* maby_isr_mcanfd7_task(MABY_THREAD_HDL* self, void* args);
+
+void* maby_isr_timer_task(MABY_THREAD_HDL* self, void* args);
+
 
 #endif

@@ -1,14 +1,10 @@
 #include "can_encode.h"
 #include "maby_can_ll.h"
+#include "maby_canfd_ll.h"
 #include "maby_tim.h"
 #include "can.h"
 #include "can_config.h"
 #include "shm_orga.h"
-
-#define MABY_CAN_ENCODE(n)                                                              \
-    if (hdl->can_ll[n] != NULL) {                                                          \
-        can##n##_encode_pending(&shm->can_tx_shm.can##n, hdl->can_ll[n], &lost);           \
-    }
 
 static void maby_can_encode_all(MABY_CAN* hdl) {
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
@@ -17,23 +13,29 @@ static void maby_can_encode_all(MABY_CAN* hdl) {
 
     (void)shm;
 
-#ifdef MABY_CAN0_ENABLED
-    MABY_CAN_ENCODE(0)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN0)
+    can0_encode_pending(&shm->can_tx_shm.can0, hdl->can[0].can_type.can, &lost);
 #endif
-#ifdef MABY_CAN1_ENABLED
-    MABY_CAN_ENCODE(1)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN1)
+    can1_encode_pending(&shm->can_tx_shm.can1, hdl->can[1].can_type.can, &lost);
 #endif
-#ifdef MABY_CAN2_ENABLED
-    MABY_CAN_ENCODE(2)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN2)
+    can2_encode_pending(&shm->can_tx_shm.can2, hdl->can[2].can_type.can, &lost);
 #endif
-#ifdef MABY_CAN3_ENABLED
-    MABY_CAN_ENCODE(3)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN3)
+    can3_encode_pending(&shm->can_tx_shm.can3, hdl->can[3].can_type.can, &lost);
 #endif
-#ifdef MABY_CAN4_ENABLED
-    MABY_CAN_ENCODE(4)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN4)
+    can4_encode_pending(&shm->can_tx_shm.can4, hdl->can[4].can_type.can, &lost);
 #endif
-#ifdef MABY_CAN5_ENABLED
-    MABY_CAN_ENCODE(5)
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN5)
+    can5_encode_pending(&shm->can_tx_shm.can5, hdl->can[5].can_type.can, &lost);
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN6)
+    can6_encode_pending(&shm->can_tx_shm.can6, hdl->can[6].can_type.can, &lost);
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN7)
+    can7_encode_pending(&shm->can_tx_shm.can7, hdl->can[7].can_type.can, &lost);
 #endif
 
 }
@@ -51,44 +53,118 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
         switch (msg) {
             case MABY_IPC_MSG_CORE0_CAN:
                 {
-                    uint64_t t0 = maby_tim_get();
+                    maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEST, maby_tim_get());
                     maby_can_encode_all(hdl);
-                    maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEET, maby_tim_get() - t0);
+                    maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEET, maby_tim_get());
                 }
                 break;
 
             case MABY_IPC_MSG_CORE0EXIT:
                 goto err_1;
 
-            case MABY_IPC_MSG_CAN0_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[0], 500000); break;
-            case MABY_IPC_MSG_CAN0_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[0], 1000000); break;
-            case MABY_IPC_MSG_CAN0_START:     maby_can_ll_start(hdl->can_ll[0]); break;
-            case MABY_IPC_MSG_CAN0_STOP:      maby_can_ll_stop(hdl->can_ll[0]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN0)
+            case MABY_IPC_MSG_CAN0_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[0].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN0_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[0].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN0_START:     maby_can_ll_start(hdl->can[0].can_type.can); break;
+            case MABY_IPC_MSG_CAN0_STOP:      maby_can_ll_stop(hdl->can[0].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN0_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[0].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN0_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[0].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN0_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[0].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN0_START:     maby_canfd_ll_start(hdl->can[0].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN0_STOP:      maby_canfd_ll_stop(hdl->can[0].can_type.canfd); break;
+#endif
 
-            case MABY_IPC_MSG_CAN1_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[1], 500000); break;
-            case MABY_IPC_MSG_CAN1_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[1], 1000000); break;
-            case MABY_IPC_MSG_CAN1_START:     maby_can_ll_start(hdl->can_ll[1]); break;
-            case MABY_IPC_MSG_CAN1_STOP:      maby_can_ll_stop(hdl->can_ll[1]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN1)
+            case MABY_IPC_MSG_CAN1_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[1].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN1_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[1].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN1_START:     maby_can_ll_start(hdl->can[1].can_type.can); break;
+            case MABY_IPC_MSG_CAN1_STOP:      maby_can_ll_stop(hdl->can[1].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN1_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[1].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN1_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[1].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN1_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[1].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN1_START:     maby_canfd_ll_start(hdl->can[1].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN1_STOP:      maby_canfd_ll_stop(hdl->can[1].can_type.canfd); break;
+#endif
 
-            case MABY_IPC_MSG_CAN2_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[2], 500000); break;
-            case MABY_IPC_MSG_CAN2_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[2], 1000000); break;
-            case MABY_IPC_MSG_CAN2_START:     maby_can_ll_start(hdl->can_ll[2]); break;
-            case MABY_IPC_MSG_CAN2_STOP:      maby_can_ll_stop(hdl->can_ll[2]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN2)
+            case MABY_IPC_MSG_CAN2_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[2].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN2_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[2].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN2_START:     maby_can_ll_start(hdl->can[2].can_type.can); break;
+            case MABY_IPC_MSG_CAN2_STOP:      maby_can_ll_stop(hdl->can[2].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN2_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[2].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN2_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[2].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN2_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[2].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN2_START:     maby_canfd_ll_start(hdl->can[2].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN2_STOP:      maby_canfd_ll_stop(hdl->can[2].can_type.canfd); break;
+#endif
 
-            case MABY_IPC_MSG_CAN3_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[3], 500000); break;
-            case MABY_IPC_MSG_CAN3_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[3], 1000000); break;
-            case MABY_IPC_MSG_CAN3_START:     maby_can_ll_start(hdl->can_ll[3]); break;
-            case MABY_IPC_MSG_CAN3_STOP:      maby_can_ll_stop(hdl->can_ll[3]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN3)
+            case MABY_IPC_MSG_CAN3_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[3].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN3_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[3].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN3_START:     maby_can_ll_start(hdl->can[3].can_type.can); break;
+            case MABY_IPC_MSG_CAN3_STOP:      maby_can_ll_stop(hdl->can[3].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN3_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[3].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN3_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[3].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN3_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[3].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN3_START:     maby_canfd_ll_start(hdl->can[3].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN3_STOP:      maby_canfd_ll_stop(hdl->can[3].can_type.canfd); break;
+#endif
 
-            case MABY_IPC_MSG_CAN4_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[4], 500000); break;
-            case MABY_IPC_MSG_CAN4_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[4], 1000000); break;
-            case MABY_IPC_MSG_CAN4_START:     maby_can_ll_start(hdl->can_ll[4]); break;
-            case MABY_IPC_MSG_CAN4_STOP:      maby_can_ll_stop(hdl->can_ll[4]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN4)
+            case MABY_IPC_MSG_CAN4_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[4].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN4_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[4].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN4_START:     maby_can_ll_start(hdl->can[4].can_type.can); break;
+            case MABY_IPC_MSG_CAN4_STOP:      maby_can_ll_stop(hdl->can[4].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN4_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[4].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN4_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[4].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN4_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[4].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN4_START:     maby_canfd_ll_start(hdl->can[4].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN4_STOP:      maby_canfd_ll_stop(hdl->can[4].can_type.canfd); break;
+#endif
 
-            case MABY_IPC_MSG_CAN5_BAUD_500:  maby_can_ll_set_baudrate(hdl->can_ll[5], 500000); break;
-            case MABY_IPC_MSG_CAN5_BAUD_1000: maby_can_ll_set_baudrate(hdl->can_ll[5], 1000000); break;
-            case MABY_IPC_MSG_CAN5_START:     maby_can_ll_start(hdl->can_ll[5]); break;
-            case MABY_IPC_MSG_CAN5_STOP:      maby_can_ll_stop(hdl->can_ll[5]); break;
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN5)
+            case MABY_IPC_MSG_CAN5_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[5].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN5_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[5].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN5_START:     maby_can_ll_start(hdl->can[5].can_type.can); break;
+            case MABY_IPC_MSG_CAN5_STOP:      maby_can_ll_stop(hdl->can[5].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN5_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[5].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN5_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[5].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN5_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[5].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN5_START:     maby_canfd_ll_start(hdl->can[5].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN5_STOP:      maby_canfd_ll_stop(hdl->can[5].can_type.canfd); break;
+#endif
+
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN6)
+            case MABY_IPC_MSG_CAN6_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[6].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN6_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[6].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN6_START:     maby_can_ll_start(hdl->can[6].can_type.can); break;
+            case MABY_IPC_MSG_CAN6_STOP:      maby_can_ll_stop(hdl->can[6].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN6_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[6].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN6_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[6].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN6_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[6].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN6_START:     maby_canfd_ll_start(hdl->can[6].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN6_STOP:      maby_canfd_ll_stop(hdl->can[6].can_type.canfd); break;
+#endif
+
+#if MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN7)
+            case MABY_IPC_MSG_CAN7_BAUD_500:  maby_can_ll_set_baudrate(hdl->can[7].can_type.can, 500000); break;
+            case MABY_IPC_MSG_CAN7_BAUD_1000: maby_can_ll_set_baudrate(hdl->can[7].can_type.can, 1000000); break;
+            case MABY_IPC_MSG_CAN7_START:     maby_can_ll_start(hdl->can[7].can_type.can); break;
+            case MABY_IPC_MSG_CAN7_STOP:      maby_can_ll_stop(hdl->can[7].can_type.can); break;
+#else
+            case MABY_IPC_MSG_CAN7_BAUD_500:  maby_canfd_ll_set_baudrate(hdl->can[7].can_type.canfd, 500000); break;
+            case MABY_IPC_MSG_CAN7_BAUD_1000: maby_canfd_ll_set_baudrate(hdl->can[7].can_type.canfd, 1000000); break;
+            case MABY_IPC_MSG_CAN7_BAUD_5000: maby_canfd_ll_set_baudrate(hdl->can[7].can_type.canfd, 5000000); break;
+            case MABY_IPC_MSG_CAN7_START:     maby_canfd_ll_start(hdl->can[7].can_type.canfd); break;
+            case MABY_IPC_MSG_CAN7_STOP:      maby_canfd_ll_stop(hdl->can[7].can_type.canfd); break;
+#endif
 
             default:
                 break;

@@ -202,7 +202,7 @@ function build_maby_can_lib()
     prtDir = fullfile(root, 'COMMON', 'maby_print');
     uarDir = fullfile(bspDir, 'linux', 'uart');
     cmnInc = {{fullfile(platDir, '_build', 'include'), fullfile(cmnDir, '_build', 'include'), ...
-              fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include'), fullfile(root, 'COMMON', 'maby_ring', '_build', 'include')}};
+              fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include'), fullfile(root, 'COMMON', 'maby_ring', '_build', 'include'), fullfile(root, 'APP', '_build', 'include')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
     canDir = fullfile(root, 'COMMON', 'maby_can');
 
@@ -249,7 +249,7 @@ function build_maby_can_lib()
 
     all = [defs, core];
     legacy_code('sfcn_cmex_generate', all);
-    legacy_code('compile',            all, {{'-DMABY_PLATFORM_LINUX'}}); % host simulation -> linux
+    legacy_code('compile',            all, {{'-DMABY_PLATFORM_LINUX', '-DTGTSYS_LINUX'}}); % host simulation -> linux
     legacy_code('sfcn_tlc_generate',  all);
     legacy_code('rtwmakecfg_generate', all);
 
