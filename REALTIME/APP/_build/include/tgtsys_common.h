@@ -10,6 +10,7 @@
 #define CANFD       0x20u   /* CANFD */
 #define BAUD_1M     0x40u
 #define BAUD_500K   0x80u
+#define BAUD_5M     0x100u
 
 #define CONFIG(flags)                   (flags)
 
@@ -21,7 +22,8 @@
 #define MABY_CONFIG_PASS(cfg)           MABY_CONFIG_HAS(cfg, PASS)
 #define MABY_CONFIG_CAN(cfg)            MABY_CONFIG_HAS(cfg, CAN)
 #define MABY_CONFIG_CANFD(cfg)          MABY_CONFIG_HAS(cfg, CANFD)
-#define MABY_CONFIG_BAUD(cfg)           (MABY_CONFIG_HAS(cfg, BAUD_1M)   ? 1000000u : \
+#define MABY_CONFIG_BAUD(cfg)           (MABY_CONFIG_HAS(cfg, BAUD_5M)   ? 5000000u : \
+                                         MABY_CONFIG_HAS(cfg, BAUD_1M)   ? 1000000u : \
                                          MABY_CONFIG_HAS(cfg, BAUD_500K) ?  500000u : 0u)
 
 #endif
