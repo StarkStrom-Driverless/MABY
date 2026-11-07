@@ -74,35 +74,35 @@ static MABY_RET maby_engine_model_can_open(MABY* hdl) {
     if (hdl->can[7] == NULL) return MABY_ERR;
 #endif
 
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN0)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN0) && (MABY_MODEL_XCP_CHANNEL != 0)
     hdl->canfd[0] = maby_canfd_create(0, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN0));
     if (hdl->canfd[0] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN1)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN1) && (MABY_MODEL_XCP_CHANNEL != 1)
     hdl->canfd[1] = maby_canfd_create(1, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN1));
     if (hdl->canfd[1] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN2)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN2) && (MABY_MODEL_XCP_CHANNEL != 2)
     hdl->canfd[2] = maby_canfd_create(2, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN2));
     if (hdl->canfd[2] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN3)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN3) && (MABY_MODEL_XCP_CHANNEL != 3)
     hdl->canfd[3] = maby_canfd_create(3, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN3));
     if (hdl->canfd[3] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN4)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN4) && (MABY_MODEL_XCP_CHANNEL != 4)
     hdl->canfd[4] = maby_canfd_create(4, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN4));
     if (hdl->canfd[4] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN5)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN5) && (MABY_MODEL_XCP_CHANNEL != 5)
     hdl->canfd[5] = maby_canfd_create(5, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN5));
     if (hdl->canfd[5] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN6)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN6) && (MABY_MODEL_XCP_CHANNEL != 6)
     hdl->canfd[6] = maby_canfd_create(6, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN6));
     if (hdl->canfd[6] == NULL) return MABY_ERR;
 #endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN7)
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN7) && (MABY_MODEL_XCP_CHANNEL != 7)
     hdl->canfd[7] = maby_canfd_create(7, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN7));
     if (hdl->canfd[7] == NULL) return MABY_ERR;
 #endif
@@ -138,6 +138,9 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     if (maby_engine_model_can_open(hdl) == MABY_ERR) goto err_can;
 
+    hdl->xcp = maby_xcp_create(MABY_MODEL_XCP_CHANNEL, hdl);
+    if (hdl->xcp == NULL) goto err_can;
+
     model_initialize();
 
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL);
@@ -166,6 +169,8 @@ err_4:
     hdl->perf_mon_hdl = NULL;
 err_3:
     model_terminate();
+    maby_xcp_free(hdl->xcp);
+    hdl->xcp = NULL;
 err_can:
     maby_engine_model_can_close(hdl);
     maby_ipc_free(hdl->can_ipc_hdl);
@@ -190,6 +195,12 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     hdl->thread_hdl = NULL;
 
     model_terminate();
+
+    if (hdl->xcp != NULL) {
+        maby_xcp_free(hdl->xcp);
+        hdl->xcp = NULL;
+    }
+
     maby_engine_model_can_close(hdl);
 
     if (hdl->tick_sem != NULL) {
@@ -233,18 +244,11 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, t0);     /* Delta zum letzten Zyklus */
 
         model_step();
+        maby_xcp_event(hdl->xcp);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get());     /* Delta zu MTJ */
 
         maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
-
-        uint8_t count = 0;
-        MABY_CANFD_FRAME frame;
-        maby_canfd_received_frames(hdl->canfd[6], &count);
-        if (count > 0) {
-            maby_canfd_read(hdl->canfd[6], &frame);
-            maby_canfd_write(hdl->canfd[6], &frame);
-        }
 
     }
 

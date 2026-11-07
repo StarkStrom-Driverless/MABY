@@ -10,9 +10,11 @@
 #include "maby_perf_mon.h"
 #include "maby_can.h"
 #include "maby_canfd.h"
+#include "maby_xcp.h"
 
 #define MABY_STEP_NS 2000000ull
 #define MABY_MODEL_CAN_CHANNELS 8u
+#define MABY_MODEL_XCP_CHANNEL 6u
 
 typedef struct MABY {
     MABY_THREAD_HDL* thread_hdl;
@@ -23,6 +25,7 @@ typedef struct MABY {
     MABY_PERF_MON_HDL* perf_mon_hdl;
     MABY_CAN_HDL* can[MABY_MODEL_CAN_CHANNELS];
     MABY_CANFD_HDL* canfd[MABY_MODEL_CAN_CHANNELS];
+    MABY_XCP_HDL* xcp;
 }MABY;
 
 MABY* maby_engine_model_create_hdl(void);

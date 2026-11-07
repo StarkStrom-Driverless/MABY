@@ -144,6 +144,8 @@ MABY_CANFD_HDL* maby_canfd_create(uint8_t channel, MABY* model, uint32_t baudrat
             goto err_2;
     }
 
+    if (baudrate == 0u) baudrate = cfg_baud;
+
     MABY_IPC_MSG baud = MABY_IPC_MSG_NONE;
     if (baudrate != cfg_baud) {
         switch (baudrate) {
@@ -192,7 +194,9 @@ MABY_RET maby_canfd_write(MABY_CANFD_HDL* hdl, MABY_CANFD_FRAME* frame) {
 
     if (maby_ring_copy_push(hdl->ring, (uint8_t*)frame, sizeof(MABY_CANFD_FRAME)) != MABY_OK) return MABY_ERR;
 
-    maby_ipc_notify(hdl->ipc, hdl->tx_raw);
+    if (maby_ring_push_notify_request(hdl->ring)) {
+        if (maby_ipc_notify(hdl->ipc, hdl->tx_raw) != MABY_OK) maby_ring_push_notify_cancel(hdl->ring);
+    }
 
     return MABY_OK;
 }

@@ -43,6 +43,8 @@ static void maby_can_encode_all(MABY_CAN* hdl) {
 static void maby_can_tx_raw(MABY_CAN_CHANNEL* ch) {
     if (ch->ring == NULL) return;
 
+    maby_ring_pop_notify_clear(ch->ring);
+
     if (ch->type == MABY_CAN_CHANNEL_CANFD) {
         MABY_CANFD_FRAME frame;
         while (maby_ring_copy_pop(ch->ring, (uint8_t*)&frame, sizeof(MABY_CANFD_FRAME)) == MABY_OK) {
@@ -72,6 +74,9 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
                 {
                     maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEST, maby_tim_get());
                     maby_can_encode_all(hdl);
+                    for (int i = 0; i < MABY_CAN_NUM_CHANNELS; i++) {
+                        maby_can_tx_raw(&hdl->can[i]);
+                    }
                     maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEET, maby_tim_get());
                 }
                 break;

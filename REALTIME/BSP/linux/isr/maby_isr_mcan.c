@@ -20,10 +20,12 @@ void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_HDL* hdl, int fd) {
             maby_perf_mon_update(hdl->perf, hdl->stat, maby_tim_get());
         }
         maby_sem_post(hdl->sem);
-
         struct timespec ts = { 0, MABY_ISR_DRAIN_US * 1000L };
         while (maby_thread_alive(self) && poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
             nanosleep(&ts, NULL);
+            if (poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
+                maby_sem_post(hdl->sem);
+            }
         }
     }
 

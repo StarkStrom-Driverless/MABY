@@ -8,6 +8,7 @@ static void ring_init(MABY_RING* ring) {
     atomic_store(&ring->head, 0);
     atomic_store(&ring->tail, 0);
     atomic_store(&ring->failed, 0);
+    atomic_store(&ring->notify, 0);
 }
 
 MABY_RING_HDL* maby_ring_create(MABY_RING_TPYE type, MABY_RING_HOST host) {
@@ -145,4 +146,22 @@ MABY_RET maby_ring_get_used(MABY_RING_HDL* hdl, uint32_t* used) {
     *used = head - tail;
 
     return MABY_OK;
+}
+
+bool maby_ring_push_notify_request(MABY_RING_HDL* hdl) {
+    if (hdl == NULL || hdl->push_ring == NULL) return false;
+
+    return atomic_exchange_explicit(&hdl->push_ring->notify, 1u, memory_order_acq_rel) == 0u;
+}
+
+void maby_ring_push_notify_cancel(MABY_RING_HDL* hdl) {
+    if (hdl == NULL || hdl->push_ring == NULL) return;
+
+    atomic_store_explicit(&hdl->push_ring->notify, 0u, memory_order_release);
+}
+
+void maby_ring_pop_notify_clear(MABY_RING_HDL* hdl) {
+    if (hdl == NULL || hdl->pop_ring == NULL) return;
+
+    atomic_store_explicit(&hdl->pop_ring->notify, 0u, memory_order_release);
 }
