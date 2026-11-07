@@ -1,6 +1,6 @@
 node     = "MABY"
 output   = "../_BUILD/gen"
-channels = 6
+channels = 8
 
 [dbc]
 can0 = "../../../Git/fse_datenbasen_2713/can1.dbc"

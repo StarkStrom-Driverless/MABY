@@ -9,6 +9,7 @@
 #include "maby_can_ll.h"
 #include "maby_canfd_ll.h"
 #include "maby_perf_mon.h"
+#include "maby_ring.h"
 #include "can_config.h"
 
 
@@ -27,6 +28,7 @@ typedef struct {
     MABY_ISR_HDL* isr;
     MABY_THREAD_HDL* thread;
     MABY_SEM_HDL* sem;
+    MABY_RING_HDL* ring;
     MABY_CAN_CHANNEL_T type;
 }MABY_CAN_CHANNEL;
 

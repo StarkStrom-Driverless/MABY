@@ -3,7 +3,7 @@
 Konfiguration (TOML, Pfade relativ zur Konfigurationsdatei):
     node     = "MABY"            # eigener Knoten: dessen Nachrichten sind TX, alle anderen RX
     output   = "../_BUILD/gen"   # Ausgabeordner (can_decode/ und simulink/)
-    channels = 6                 # Anzahl CAN-Kanaele (can0..can5)
+    channels = 8                 # Anzahl CAN-Kanaele (can0..can7)
 
     [dbc]                        # Zuordnung CANx -> DBC
     can3 = "../APP/dbc/can3.dbc"
@@ -34,7 +34,7 @@ class Config:
     path: Path
     node: str = "MABY"
     output: str = "../_BUILD/gen"
-    channels: int = 6
+    channels: int = 8
     dbc: dict = field(default_factory=dict)     # {kanal: pfad wie in der Datei}
     matlab: dict = field(default_factory=dict)  # {kanal: [nachrichtenname, ...]}
 

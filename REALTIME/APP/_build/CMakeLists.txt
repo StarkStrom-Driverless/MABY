@@ -8,6 +8,7 @@ include(${MABY_ROOT}/CORE/can/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_ring/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_can/_build/sources.cmake)
+include(${MABY_ROOT}/COMMON/maby_canfd/_build/sources.cmake)
 
 # ---- can ---------------------------------------------------------------
 add_executable(can
@@ -45,6 +46,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_CORE_MODEL_SOURCES}
         ${MABY_COMMON_RING_SOURCES}
         ${MABY_COMMON_CAN_SOURCES}
+        ${MABY_COMMON_CANFD_SOURCES}
     )
     set_target_properties(model PROPERTIES OUTPUT_NAME ${MDL})
     target_include_directories(model PRIVATE
@@ -56,6 +58,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_COMMON_PERF_MON_INCLUDES} 
         ${MABY_COMMON_RING_INCLUDES} 
         ${MABY_COMMON_CAN_INCLUDES}
+        ${MABY_COMMON_CANFD_INCLUDES}
         ${MABY_SL_INCLUDES} 
         ${MABY_CORE_MODEL_INCLUDES}
     )

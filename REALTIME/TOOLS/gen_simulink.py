@@ -5,11 +5,10 @@ zugreift und timestamp + alle Signale als Ausgangsports bereitstellt.
 Pro eigener (TX-)Nachricht ein Block `CAN<N>_<MSG>_TX`, der alle Signale als Eingangsports
 entgegennimmt und in MABY_SHM_ORGA schreibt; der can-Prozess kodiert und sendet sie.
 TX sind die Nachrichten, deren Sender der Knoten `node` ist (siehe gen_decoder.py --node).
-Ein Block `maby_can_core` (Dropdown can0..., Baudrate) fuer alle Kanaele.
 In der Library maby_can liegen die Nachrichten-Bloecke je Kanal in einem Unterordner `can<N>`.
 
 Wird von gen_decoder.py im Ordner-Modus aufgerufen. Ausgabe in <out>/:
-  sl_can<N>_<msg>.[ch], sl_can_core.[ch]       C-Wrapper
+  sl_can<N>_<msg>.[ch]                         C-Wrapper
   build_maby_can_lib.m, slblocks.m               MATLAB: erzeugt die Library maby_can
 """
 from pathlib import Path
@@ -60,7 +59,7 @@ def _tx_message_files(ch, m):
          "    if (shm == NULL) {  /* z.B. Simulation in MATLAB: keine Shared Memory */",
          "        return;",
          "    }", "",
-         f"    struct {ch}_{mn}_encoded_t* msg = &shm->can_tx_shm.{ch}.{mn};", "",
+         f"    struct {ch}_{mn}_encoded_t* msg = &shm->simulink_can_tx.{ch}.{mn};", "",
          "    /* Seqlock: ungerade waehrend des Schreibens, gerade danach. Einziger Schreiber ist das Modell. */",
          "    uint32_t seq = msg->seq;",
          "    __atomic_store_n(&msg->seq, seq + 1u, __ATOMIC_RELAXED);",
@@ -94,29 +93,13 @@ def _message_files(ch, m):
          "        *out_timestamp = 0;"]
     c += [f"        *out_{sn} = 0;" for sn, _, _, _ in sigs]
     c += ["        return;", "    }", "",
-          f"    const struct {ch}_{mn}_decoded_t* msg = &shm->can_shm.{ch}.{mn};", "",
+          f"    const struct {ch}_{mn}_decoded_t* msg = &shm->simulink_can_rx.{ch}.{mn};", "",
           "    *out_timestamp = msg->timestamp;"]
     for sn, s, ct, _ in sigs:
         cast = "(double) " if ct == "double" else ""
         c.append(f"    *out_{sn} = {cast}msg->{sn};")
     c.append("}")
     return h, "\n".join(c) + "\n", fn, sigs
-
-
-def _core_files():
-    h = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
-         "#ifndef SL_CAN_CORE_H\n#define SL_CAN_CORE_H\n\n#include <stdint.h>\n\n"
-         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result);\n"
-         "void sl_can_core_term(uint8_t channel);\n\n#endif\n")
-    c = ("/* AUTOMATISCH ERZEUGT von gen_simulink.py - nicht von Hand aendern. */\n"
-         '#include "sl_can_core.h"\n#include "maby_can.h"\n\n'
-         "void sl_can_core_init(uint8_t channel, uint32_t baudrate, uint8_t* result) {\n"
-         "    MABY_RET ret = maby_can_baudrate(channel, baudrate);\n"
-         "    if (ret == MABY_OK) ret = maby_can_start(channel);\n"
-         "    *result = (ret == MABY_OK) ? 1 : 0;\n}\n\n"
-         "void sl_can_core_term(uint8_t channel) {\n"
-         "    maby_can_stop(channel);\n}\n")
-    return h, c
 
 
 def _q(s):
@@ -150,7 +133,7 @@ def message_artifacts(ch, m, node):
             "h_name": f"sl_{ch}_{mn}.h", "c_name": f"sl_{ch}_{mn}.c"}
 
 
-def generate_simulink(channels, out_dir, root, num_channels=6, node="MABY", only=None):
+def generate_simulink(channels, out_dir, root, num_channels=8, node="MABY", only=None):
     """channels: {'can3': cantools-Database, ...}; root: Pfad nach REALTIME/; node: eigener Knoten (TX).
     only: {'can3': {Nachrichtenname, ...}} - nur diese Nachrichten bekommen einen Block (None: alle)."""
     out_dir = Path(out_dir)
@@ -172,11 +155,7 @@ def generate_simulink(channels, out_dir, root, num_channels=6, node="MABY", only
     count = len(rows)
 
 
-    h, c = _core_files()
-    (out_dir / "sl_can_core.h").write_text(h)
-    (out_dir / "sl_can_core.c").write_text(c)
     chans = ", ".join(f"'{ch}'" for ch in sorted(channels, key=lambda c: int(c[3:])))
-    options = ", ".join(f"'can{i}'" for i in range(max(num_channels, 1 + max((int(c[3:]) for c in channels), default=-1))))
 
     (out_dir / "slblocks.m").write_text(
         "function blkStruct = slblocks\n\n    Browser.Library = 'maby_can';\n"
@@ -184,8 +163,7 @@ def generate_simulink(channels, out_dir, root, num_channels=6, node="MABY", only
 
     (out_dir / "build_maby_can_lib.m").write_text(_MATLAB.format(
         root=_q(str(root)), dec_dir=_q(str(dec_dir)),
-        msgs=";\n".join(rows), chans=chans, options=options,
-        optlist=options.replace("'", "''")))
+        msgs=";\n".join(rows), chans=chans))
     return count
 
 
@@ -200,11 +178,9 @@ function build_maby_can_lib()
     platDir = fullfile(root, 'PLAT');
     cmnDir = fullfile(root, 'COMMON', 'maby_common');
     prtDir = fullfile(root, 'COMMON', 'maby_print');
-    uarDir = fullfile(bspDir, 'linux', 'uart');
     cmnInc = {{fullfile(platDir, '_build', 'include'), fullfile(cmnDir, '_build', 'include'), ...
               fullfile(prtDir, '_build', 'include'), fullfile(root, 'COMMON', 'maby_assert', '_build', 'include'), fullfile(root, 'COMMON', 'maby_perf_mon', '_build', 'include'), fullfile(root, 'COMMON', 'maby_ring', '_build', 'include'), fullfile(root, 'APP', '_build', 'include')}};
     shmDir = fullfile(root, 'COMMON', 'shm_orga');
-    canDir = fullfile(root, 'COMMON', 'maby_can');
 
     old   = pwd;
     guard = onCleanup(@() cd(old));
@@ -215,7 +191,6 @@ function build_maby_can_lib()
     setenv('PATH', strjoin(p, ':'));
 
     chans   = {{{chans}}};      % channels with a DBC
-    options = {{{options}}};    % channels selectable in maby_can_core
 
     % {{sfcn, header, source, outputSpec, blockName, portLabels, isTx}}
     msgs = {{
@@ -236,18 +211,7 @@ function build_maby_can_lib()
         defs = [defs, d]; %#ok<AGROW>
     end
 
-    core = legacy_code('initialize');
-    core.SFunctionName    = 'maby_can_core_sfcn';
-    core.StartFcnSpec     = 'void sl_can_core_init(uint8 p1, uint32 p2, uint8 work1[1])';
-    core.HeaderFiles      = {{'sl_can_core.h'}};
-    core.SourceFiles      = {{'sl_can_core.c', 'maby_can.c', 'maby_print.c', 'maby_uart.c'}};
-    core.TerminateFcnSpec = 'void sl_can_core_term(uint8 p1)';
-    core.IncPaths         = [{{here, incDir, fullfile(canDir, '_build', 'include')}}, cmnInc];
-    core.SrcPaths         = {{here, canDir, prtDir, uarDir}}; % host simulation: no IPC attached -> calls return an error
-    core.SampleTime       = 'inherited';
-    core.Options.language = 'C';
-
-    all = [defs, core];
+    all = defs;
     legacy_code('sfcn_cmex_generate', all);
     legacy_code('compile',            all, {{'-DMABY_PLATFORM_LINUX', '-DTGTSYS_LINUX'}}); % host simulation -> linux
     legacy_code('sfcn_tlc_generate',  all);
@@ -258,37 +222,6 @@ function build_maby_can_lib()
         close_system(lib, 0);
     end
     new_system(lib, 'Library');
-
-    % maby_can_core: channel (dropdown) + baudrate
-    legacy_code('slblock_generate', core, lib);
-    blk = [lib '/' core.SFunctionName];
-    m = new_mask(blk, 'disp(''maby_can_core'');');
-    names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
-    pt = find_param(m, names{{1}});
-    pt.Name        = 'channel';
-    pt.Prompt      = 'CAN channel';
-    pt.Type        = 'popup';
-    pt.TypeOptions = options;
-    pt.Evaluate    = 'off';
-    pt.Tunable     = 'off';
-    pt.Value       = options{{1}};
-    pt = find_param(m, names{{2}});
-    pt.Name     = 'baudrate';
-    pt.Prompt   = 'Baudrate [bit/s]';
-    pt.Type     = 'edit';
-    pt.Evaluate = 'on';
-    pt.Tunable  = 'off';
-    pt.Value    = '500000';
-    m.Initialization = strjoin({{ ...
-        'if ~isscalar(baudrate) || baudrate < 1 || baudrate ~= fix(baudrate)'
-        '    error(''baudrate must be a positive integer'');'
-        'end'
-        'channel_u8   = uint8(find(strcmp(channel, {{{optlist}}})) - 1);'
-        'baudrate_u32 = uint32(baudrate);'
-        }}, newline);
-    set_param(blk, 'Parameters', 'channel_u8, baudrate_u32');
-    set_param(blk, 'Name', 'maby_can_core');
-    set_param([lib '/maby_can_core'], 'Position', [30, 30, 230, 80]);
 
     % one sub folder per channel with the message blocks
     ycol = 30 * ones(1, numel(chans));

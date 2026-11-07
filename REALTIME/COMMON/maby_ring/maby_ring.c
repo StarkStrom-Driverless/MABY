@@ -14,32 +14,48 @@ MABY_RING_HDL* maby_ring_create(MABY_RING_TPYE type, MABY_RING_HOST host) {
     MABY_RING_HDL* hdl = (MABY_RING_HDL*)maby_mem_calloc(sizeof(MABY_RING_HDL));
     if (hdl == NULL) goto err_1;
 
-    if (type == MABY_RING_SHM) {
-        MABY_SHM_ORGA* shm = shm_orga_get();
-        if (shm == NULL) goto err_2;
+    switch (type) {
+        case MABY_RING_SHM_CH0:
+        case MABY_RING_SHM_CH1:
+        case MABY_RING_SHM_CH2:
+        case MABY_RING_SHM_CH3:
+        case MABY_RING_SHM_CH4:
+        case MABY_RING_SHM_CH5:
+        case MABY_RING_SHM_CH6:
+        case MABY_RING_SHM_CH7: {
+            uint8_t channel = (uint8_t)(type - MABY_RING_SHM_CH0);
 
-        if (host == MABY_RING_HOST_MODEL) {
-            hdl->push_ring = &shm->canfd_ring_tx;
-            hdl->pop_ring = &shm->canfd_ring_rx;
-            ring_init(&shm->canfd_ring_tx);
-            ring_init(&shm->canfd_ring_rx);
+            MABY_SHM_ORGA* shm = shm_orga_get();
+            if (shm == NULL) goto err_2;
+
+            MABY_RING* rx = shm_orga_get_ring_rx(shm, channel);
+            MABY_RING* tx = shm_orga_get_ring_tx(shm, channel);
+            if (rx == NULL || tx == NULL) goto err_2;
+
+            if (host == MABY_RING_HOST_MODEL) {
+                hdl->push_ring = tx;
+                hdl->pop_ring = rx;
+                ring_init(tx);
+                ring_init(rx);
+            }
+            else if (host == MABY_RING_HOST_CAN) {
+                hdl->push_ring = rx;
+                hdl->pop_ring = tx;
+            }
+            else {
+                goto err_2;
+            }
+            break;
         }
-        else if (host == MABY_RING_HOST_CAN) {
-            hdl->push_ring = &shm->canfd_ring_rx;
-            hdl->pop_ring = &shm->canfd_ring_tx;
-        }
-        else {
-            goto err_2;
-        }
-    }
-    else if (type == MABY_RING_LOCAL) {
-        hdl->push_ring = (MABY_RING*)maby_mem_calloc(sizeof(MABY_RING));
-        if (hdl->push_ring == NULL) goto err_2;
-        hdl->pop_ring = hdl->push_ring;
-        ring_init(hdl->push_ring);
-    }
-    else {
-        goto err_2;
+
+        case MABY_RING_LOCAL:
+            hdl->push_ring = (MABY_RING*)maby_mem_calloc(sizeof(MABY_RING));
+            if (hdl->push_ring == NULL) goto err_2;
+            hdl->pop_ring = hdl->push_ring;
+            ring_init(hdl->push_ring);
+            break;
+
+        default: goto err_2;
     }
 
     hdl->type = type;
@@ -114,6 +130,19 @@ MABY_RET maby_ring_copy_push(MABY_RING_HDL* hdl, uint8_t* data, uint32_t len) {
     }
 
     atomic_store_explicit(&ring->head, head + len, memory_order_release);
+
+    return MABY_OK;
+}
+
+MABY_RET maby_ring_get_used(MABY_RING_HDL* hdl, uint32_t* used) {
+    if (hdl == NULL || hdl->pop_ring == NULL || used == NULL) return MABY_ERR;
+
+    MABY_RING* ring = hdl->pop_ring;
+
+    uint32_t tail = atomic_load_explicit(&ring->tail, memory_order_relaxed);
+    uint32_t head = atomic_load_explicit(&ring->head, memory_order_acquire);
+
+    *used = head - tail;
 
     return MABY_OK;
 }

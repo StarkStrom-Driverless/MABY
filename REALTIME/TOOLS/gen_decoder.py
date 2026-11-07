@@ -16,10 +16,11 @@ Ordner-Modus: gen_decoder.py <ordner> [-o gen] [-c 6]
   Ausgabe: <out>/can_decode/ (C-Code, can_config.h) und <out>/simulink/ (S-Function-Bloecke, siehe gen_simulink.py)
   Der Ordner enthaelt die DBCs can0.dbc, can1.dbc, ... (Name zwingend can<N>.dbc).
   Je DBC entstehen can<N>.[ch] und can<N>_decoded.[ch], zusaetzlich can_config.h mit
-  die Header can<N>.h, can<N>_decoded.h und can<N>_encoded.h werden dort eingebunden, wenn
-  TGTSYS_CONFIG_CAN<N> (APP/_build/include/tgtsys_<system>.h) DECODE oder ENCODE enthaelt,
-  dazu `struct maby_can_rx_msgs_t` (DECODE) und `struct maby_can_tx_msgs_t` (ENCODE) mit einem
-  Member can<N> je Kanal. Kanaele ohne DBC mit DECODE/ENCODE erzeugen einen #error.
+  den Headern aller Kanaele can0..can<channels-1>. Kanaele ohne DBC bekommen can<N>_decoded.h /
+  can<N>_encoded.h mit leeren Structs (struct can<N>_msgs_t / can<N>_tx_msgs_t), damit es die Typen
+  immer gibt. Welche davon im Shared Memory liegen, entscheidet COMMON/shm_orga/shm_orga.h ueber
+  TGTSYS_CONFIG_CAN<N> (APP/_build/include/tgtsys_<system>.h). Kanaele ohne DBC mit DECODE/ENCODE
+  erzeugen einen #error.
 """
 import argparse
 import re
@@ -49,7 +50,7 @@ def load_db(path):
                 sg.name += "_"
                 renamed = True
         if renamed:
-            m.refresh()  # signal_tree / _signal_dict mit den neuen Namen neu aufbauen
+            m.refresh()
     return db
 
 
@@ -342,13 +343,28 @@ def generate_channel(dbc, out_dir, name, node, only=None):
     return len(msgs), len(tx_msgs)
 
 
+def write_empty_channel(dec_dir, name):
+    """<name>_decoded.h / <name>_encoded.h fuer einen Kanal ohne DBC: nur die (leeren) Container-Structs."""
+    dec_dir, NAME = Path(dec_dir), name.upper()
+    for suffix, struct in (("decoded", "msgs_t"), ("encoded", "tx_msgs_t")):
+        guard = f"{NAME}_{suffix.upper()}_H"
+        (dec_dir / f"{name}_{suffix}.h").write_text("\n".join([
+            "/* AUTOMATISCH ERZEUGT von gen_decoder.py - nicht von Hand aendern. */",
+            f"/* {name}: keine DBC zugeordnet -> leerer Container. */",
+            f"#ifndef {guard}", f"#define {guard}", "", "#include <stdint.h>", "",
+            f"struct {name}_{struct} {{", "    uint8_t reserved;  /* keine Nachrichten */", "};", "",
+            f"#endif /* {guard} */", ""]))
+
+
 def write_can_config(dec_dir, enabled, channels):
-    """can_config.h: Includes und Shared-Memory-Structs aller Kanaele, gesteuert ueber tgtsys_config.h.
+    """can_config.h: Header aller Kanaele 0..channels-1 (Kanaele ohne DBC mit leeren Structs).
 
     Welcher Kanal verwendet wird, steht nicht hier, sondern in APP/_build/include/tgtsys_<system>.h
-    (TGTSYS_CONFIG_CAN<N> CONFIG(ENABLE | DECODE | ENCODE | PASS)). Fuer Kanaele ohne DBC (nicht in
-    `enabled`) bricht der Compiler mit #error ab, falls dort DECODE oder ENCODE gesetzt ist."""
+    (TGTSYS_CONFIG_CAN<N> CONFIG(ENABLE | DECODE | ENCODE | PASS)); die Shared-Memory-Structs dazu
+    stehen in COMMON/shm_orga/_build/include/shm_orga.h. Fuer Kanaele ohne DBC (nicht in `enabled`)
+    bricht der Compiler mit #error ab, falls dort DECODE oder ENCODE gesetzt ist."""
     dec_dir = Path(dec_dir)
+    dec_dir.mkdir(parents=True, exist_ok=True)
 
     def used(n):
         return f"MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN{n}) || MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN{n})"
@@ -357,24 +373,18 @@ def write_can_config(dec_dir, enabled, channels):
            "#ifndef CAN_CONFIG_H", "#define CAN_CONFIG_H", "", '#include "tgtsys_config.h"', ""]
     for n in range(channels):
         if n in enabled:
-            cfg += [f"#if {used(n)}", f'#include "can{n}.h"', f'#include "can{n}_decoded.h"',
-                    f'#include "can{n}_encoded.h"', "#endif", ""]
+            cfg += [f'#include "can{n}.h"', f'#include "can{n}_decoded.h"', f'#include "can{n}_encoded.h"', ""]
         else:
-            cfg += [f"#if {used(n)}", f'#error "can{n}: keine DBC vorhanden, in tgtsys_<system>.h darf nur ENABLE/PASS gesetzt sein"',
+            write_empty_channel(dec_dir, f"can{n}")
+            cfg += [f'#include "can{n}_decoded.h"', f'#include "can{n}_encoded.h"',
+                    f"#if {used(n)}",
+                    f'#error "can{n}: keine DBC vorhanden, in tgtsys_<system>.h darf nur ENABLE/PASS gesetzt sein"',
                     "#endif", ""]
-    for title, struct, member, flag in (
-            ("RX-Nachrichten aller dekodierten Kanaele (can-Prozess schreibt, Modell liest).", "maby_can_rx_msgs_t", "msgs_t", "DECODE"),
-            ("TX-Nachrichten aller kodierten Kanaele (Modell schreibt, can-Prozess sendet).", "maby_can_tx_msgs_t", "tx_msgs_t", "ENCODE")):
-        cfg += [f"/* {title} */", f"struct {struct} {{"]
-        for n in sorted(enabled):
-            cfg += [f"#if MABY_CONFIG_{flag}(TGTSYS_CONFIG_CAN{n})", f"    struct can{n}_{member} can{n};", "#endif"]
-        cfg += ["    char reserved;  /* verhindert leeres struct, wenn kein Kanal aktiv */", "};", ""]
     cfg += ["#endif /* CAN_CONFIG_H */", ""]
-    dec_dir.mkdir(parents=True, exist_ok=True)
     (dec_dir / "can_config.h").write_text("\n".join(cfg))
 
 
-def generate_c(channel_dbcs, out_dir, node, channels=6, only=None):
+def generate_c(channel_dbcs, out_dir, node, channels=8, only=None):
     """C-Schicht fuer {kanalnummer: dbc-pfad} nach <out_dir>/can_decode/ inkl. can_config.h.
     only: {kanalnummer: Nachrichtennamen} - nur diese Nachrichten (None: alle). Kanaele ohne
     Nachricht werden nicht erzeugt (in can_config.h dann #error bei DECODE/ENCODE)."""
@@ -399,8 +409,8 @@ def main():
                         help="Praefix fuer Dateien und C-Namen (Standard: snake_case des DBC-Dateinamens)")
     parser.add_argument("--node", default="MABY",
                         help="Name des eigenen Knotens in der DBC: dessen Nachrichten werden TX, alle anderen RX (Standard: MABY)")
-    parser.add_argument("-c", "--channels", type=int, default=6,
-                        help="Ordner-Modus: Anzahl CAN-Kanaele in can_config.h (Standard: 6 -> can0..can5)")
+    parser.add_argument("-c", "--channels", type=int, default=8,
+                        help="Ordner-Modus: Anzahl CAN-Kanaele in can_config.h (Standard: 8 -> can0..can7)")
     args = parser.parse_args()
 
     if Path(args.dbc).is_dir():

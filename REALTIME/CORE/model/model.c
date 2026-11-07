@@ -4,6 +4,7 @@
 #include "maby_isr.h"
 #include "maby_tim.h"
 #include "maby_can.h"
+#include "maby_canfd.h"
 
 #include "can_config.h"
 #include "shm_orga.h"
@@ -44,6 +45,52 @@ void maby_engine_model_destroy_hdl(MABY* hdl) {
 /*---------------------------------------------------------------------------*/
 
 
+static MABY_RET maby_engine_model_can_open(MABY* hdl) {
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN0)
+    hdl->can[0] = maby_can_create(0, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN0));
+    if (hdl->can[0] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN1)
+    hdl->can[1] = maby_can_create(1, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN1));
+    if (hdl->can[1] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN2)
+    hdl->can[2] = maby_can_create(2, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN2));
+    if (hdl->can[2] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN3)
+    hdl->can[3] = maby_can_create(3, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN3));
+    if (hdl->can[3] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN4)
+    hdl->can[4] = maby_can_create(4, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN4));
+    if (hdl->can[4] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN5)
+    hdl->can[5] = maby_can_create(5, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN5));
+    if (hdl->can[5] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN6)
+    hdl->can[6] = maby_can_create(6, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN6));
+    if (hdl->can[6] == NULL) return MABY_ERR;
+#endif
+#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN7)
+    hdl->can[7] = maby_can_create(7, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN7));
+    if (hdl->can[7] == NULL) return MABY_ERR;
+#endif
+
+    return MABY_OK;
+}
+
+static void maby_engine_model_can_close(MABY* hdl) {
+    for (unsigned int i = 0; i < MABY_MODEL_CAN_CHANNELS; i++) {
+        if (hdl->can[i] != NULL) {
+            maby_can_free(hdl->can[i]);
+            hdl->can[i] = NULL;
+        }
+    }
+}
+
 MABY_RET maby_engine_model_start(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl != NULL) goto err_1;
 
@@ -58,7 +105,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
 
-    maby_can_attach(maby_model_can_send, hdl->can_ipc_hdl);
+    if (maby_engine_model_can_open(hdl) == MABY_ERR) goto err_can;
 
     model_initialize();
 
@@ -88,7 +135,9 @@ err_4:
     hdl->perf_mon_hdl = NULL;
 err_3:
     model_terminate();
-    maby_can_detach();
+    maby_canfd_detach();
+err_can:
+    maby_engine_model_can_close(hdl);
     maby_ipc_free(hdl->can_ipc_hdl);
 err_2:
     shm_orga_set(NULL);
@@ -111,7 +160,8 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     hdl->thread_hdl = NULL;
 
     model_terminate();
-    maby_can_detach();
+    maby_canfd_detach();
+    maby_engine_model_can_close(hdl);
 
     if (hdl->tick_sem != NULL) {
         maby_sem_free(hdl->tick_sem);
@@ -158,6 +208,16 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
 
         maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
+
+        uint8_t count = 0;
+        MABY_CAN_FRAME frame;
+        maby_can_received_frames(hdl->can[3], &count);
+        if (count > 0) {
+            MABY_PRINT(MABY_LOG_ERROR, "HALOOLOLSDFJLSDFJLSDJFKLSJDFJSDLJSDLFJSKDLFJLSDJLSDJFL \n");
+            maby_can_read(hdl->can[3], &frame);
+            maby_can_write(hdl->can[3], &frame);
+        }
+
     }
 
     return NULL;

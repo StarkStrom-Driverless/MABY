@@ -31,7 +31,6 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
 
 /*---------------------------------------------------------------------------*/
 
-#define MABY_CAN_DEFAULT_BAUDRATE 1000000u
 
 
 static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, MABY_THREAD_FUNC func) {
@@ -42,13 +41,13 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, 
 
     if (MABY_CONFIG_CANFD(cfg)) {
         ch->type = MABY_CAN_CHANNEL_CANFD;
-        ch->can_type.canfd = maby_canfd_ll_init(idx, MABY_CAN_DEFAULT_BAUDRATE);
+        ch->can_type.canfd = maby_canfd_ll_init(idx, MABY_CONFIG_BAUD(cfg));
         ll = ch->can_type.canfd;
         isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCANFD0 + idx);
     }
     else {
         ch->type = MABY_CAN_CHANNEL_CAN;
-        ch->can_type.can = maby_can_ll_init(idx, MABY_CAN_DEFAULT_BAUDRATE);
+        ch->can_type.can = maby_can_ll_init(idx, MABY_CONFIG_BAUD(cfg));
         ll = ch->can_type.can;
         isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCAN0 + idx);
     }
@@ -56,6 +55,11 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, 
     if (ll == NULL) {
         MABY_PRINT(MABY_LOG_ERROR, "slot %d: can%d could not be opened", idx, idx);
         return MABY_ERR;
+    }
+
+    if (MABY_CONFIG_PASS(cfg)) {
+        ch->ring = maby_ring_create((MABY_RING_TPYE)(MABY_RING_SHM_CH0 + idx), MABY_RING_HOST_CAN);
+        if (ch->ring == NULL) return MABY_ERR;
     }
 
     ch->sem = maby_sem_create(0);
@@ -85,6 +89,11 @@ static void maby_can_channel_close(MABY_CAN_CHANNEL* ch) {
     if (ch->sem != NULL) {
         maby_sem_free(ch->sem);
         ch->sem = NULL;
+    }
+
+    if (ch->ring != NULL) {
+        maby_ring_free(ch->ring);
+        ch->ring = NULL;
     }
 
     switch (ch->type) {
@@ -128,6 +137,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      */
     hdl->can_shm_hdl = maby_shm_open(1, sizeof(MABY_SHM_ORGA));
     if (hdl->can_shm_hdl == NULL) goto err_2;
+    shm_orga_set(maby_shm_get(hdl->can_shm_hdl));
     
 
 
@@ -182,6 +192,7 @@ err_4:
     maby_engine_can_stop(hdl);
     return MABY_ERR;
 err_3:
+    shm_orga_set(NULL);
     maby_shm_destroy(hdl->can_shm_hdl);
     hdl->can_shm_hdl = NULL;
 err_2:
@@ -210,6 +221,7 @@ MABY_RET maby_engine_can_stop(MABY_CAN* hdl) {
     }
 
     if (hdl->can_shm_hdl != NULL) {
+        shm_orga_set(NULL);
         maby_shm_destroy(hdl->can_shm_hdl);
         hdl->can_shm_hdl = NULL;
     }

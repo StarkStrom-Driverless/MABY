@@ -14,30 +14,47 @@ static void maby_can_encode_all(MABY_CAN* hdl) {
     (void)shm;
 
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN0)
-    can0_encode_pending(&shm->can_tx_shm.can0, hdl->can[0].can_type.can, &lost);
+    can0_encode_pending(&shm->simulink_can_tx.can0, hdl->can[0].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN1)
-    can1_encode_pending(&shm->can_tx_shm.can1, hdl->can[1].can_type.can, &lost);
+    can1_encode_pending(&shm->simulink_can_tx.can1, hdl->can[1].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN2)
-    can2_encode_pending(&shm->can_tx_shm.can2, hdl->can[2].can_type.can, &lost);
+    can2_encode_pending(&shm->simulink_can_tx.can2, hdl->can[2].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN3)
-    can3_encode_pending(&shm->can_tx_shm.can3, hdl->can[3].can_type.can, &lost);
+    can3_encode_pending(&shm->simulink_can_tx.can3, hdl->can[3].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN4)
-    can4_encode_pending(&shm->can_tx_shm.can4, hdl->can[4].can_type.can, &lost);
+    can4_encode_pending(&shm->simulink_can_tx.can4, hdl->can[4].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN5)
-    can5_encode_pending(&shm->can_tx_shm.can5, hdl->can[5].can_type.can, &lost);
+    can5_encode_pending(&shm->simulink_can_tx.can5, hdl->can[5].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN6)
-    can6_encode_pending(&shm->can_tx_shm.can6, hdl->can[6].can_type.can, &lost);
+    can6_encode_pending(&shm->simulink_can_tx.can6, hdl->can[6].can_type.can, &lost);
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN7)
-    can7_encode_pending(&shm->can_tx_shm.can7, hdl->can[7].can_type.can, &lost);
+    can7_encode_pending(&shm->simulink_can_tx.can7, hdl->can[7].can_type.can, &lost);
 #endif
 
+}
+
+static void maby_can_tx_raw(MABY_CAN_CHANNEL* ch) {
+    if (ch->ring == NULL) return;
+
+    if (ch->type == MABY_CAN_CHANNEL_CANFD) {
+        MABY_CANFD_FRAME frame;
+        while (maby_ring_copy_pop(ch->ring, (uint8_t*)&frame, sizeof(MABY_CANFD_FRAME)) == MABY_OK) {
+            maby_canfd_ll_write_frame(ch->can_type.canfd, &frame);
+        }
+        return;
+    }
+
+    MABY_CAN_FRAME frame;
+    while (maby_ring_copy_pop(ch->ring, (uint8_t*)&frame, sizeof(MABY_CAN_FRAME)) == MABY_OK) {
+        maby_can_ll_write_frame(ch->can_type.can, &frame);
+    }
 }
 
 void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
@@ -58,6 +75,17 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
                     maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEET, maby_tim_get());
                 }
                 break;
+
+                case MABY_IPC_MSG_CAN0_TX_RAW: 
+                case MABY_IPC_MSG_CAN1_TX_RAW: 
+                case MABY_IPC_MSG_CAN2_TX_RAW: 
+                case MABY_IPC_MSG_CAN3_TX_RAW: 
+                case MABY_IPC_MSG_CAN4_TX_RAW: 
+                case MABY_IPC_MSG_CAN5_TX_RAW: 
+                case MABY_IPC_MSG_CAN6_TX_RAW: 
+                case MABY_IPC_MSG_CAN7_TX_RAW:
+                    maby_can_tx_raw(&hdl->can[msg - MABY_IPC_MSG_CAN0_TX_RAW]);
+                    break;
 
             case MABY_IPC_MSG_CORE0EXIT:
                 goto err_1;

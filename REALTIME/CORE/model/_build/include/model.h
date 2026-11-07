@@ -8,16 +8,19 @@
 #include "maby_ipc.h"
 #include "maby_shm.h"
 #include "maby_perf_mon.h"
+#include "maby_can.h"
 
 #define MABY_STEP_NS 2000000ull
+#define MABY_MODEL_CAN_CHANNELS 8u
 
-typedef struct {
+typedef struct MABY {
     MABY_THREAD_HDL* thread_hdl;
     MABY_ISR_HDL* tick_isr;
     MABY_SEM_HDL* tick_sem;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
+    MABY_CAN_HDL* can[MABY_MODEL_CAN_CHANNELS];
 }MABY;
 
 MABY* maby_engine_model_create_hdl(void);

@@ -16,7 +16,14 @@ typedef struct {
 }MABY_RING;
 
 typedef enum {
-    MABY_RING_SHM,
+    MABY_RING_SHM_CH0,
+    MABY_RING_SHM_CH1,
+    MABY_RING_SHM_CH2,
+    MABY_RING_SHM_CH3,
+    MABY_RING_SHM_CH4,
+    MABY_RING_SHM_CH5,
+    MABY_RING_SHM_CH6,
+    MABY_RING_SHM_CH7,
     MABY_RING_LOCAL
 }MABY_RING_TPYE;
 
@@ -32,9 +39,11 @@ typedef struct {
     MABY_RING_HOST host;
 }MABY_RING_HDL;
 
+
 MABY_RING_HDL* maby_ring_create(MABY_RING_TPYE type, MABY_RING_HOST host);
 MABY_RET maby_ring_free(MABY_RING_HDL* hdl);
 MABY_RET maby_ring_copy_pop(MABY_RING_HDL* hdl, uint8_t* data, uint32_t len);
 MABY_RET maby_ring_copy_push(MABY_RING_HDL* hdl, uint8_t* data, uint32_t len);
+MABY_RET maby_ring_get_used(MABY_RING_HDL* hdl, uint32_t* used);
 
 #endif
