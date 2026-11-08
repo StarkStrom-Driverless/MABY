@@ -1,6 +1,19 @@
-function model_build(mdl)
+function model_build(mdl, elf)
+% model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
+%
+%   model_build              builds 'model'
+%   model_build(mdl)         builds another model
+%   model_build(mdl, elf)    also fills the A2L ECU addresses from that ELF
+%
+% Output: _BUILD/<mdl>_ert_rtw/ (C code) and _BUILD/<mdl>_ert_rtw/<mdl>.a2l.
+% Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
+% addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<mdl>.
+%
+% Calibration / measurement settings are applied to the loaded model only (the .slx is not saved):
+%   - DefaultParameterBehavior = Tunable  -> block parameters live in <mdl>_P and can be edited over XCP
+%   - OptimizeBlockIOStorage   = off      -> every block output is a global <mdl>_B member and can be measured
 
-    if nargin < 1
+    if nargin < 1 || isempty(mdl)
         mdl = 'model';
     end
 
@@ -9,6 +22,9 @@ function model_build(mdl)
     outDir = fullfile(root, '_BUILD');
     if ~exist(outDir, 'dir')
         mkdir(outDir);
+    end
+    if nargin < 2 || isempty(elf)
+        elf = fullfile(outDir, 'linux', mdl);
     end
 
     altCode  = Simulink.fileGenControl('get', 'CodeGenFolder');
@@ -28,6 +44,107 @@ function model_build(mdl)
         addpath(canDir);
     end
     load_system(mdl);
+
+    % XCP: tunable parameters, measurable block outputs. Only for this build: the previous values and
+    % the dirty flag are restored afterwards, so the .slx stays unchanged.
+    xcpSettings = {'DefaultParameterBehavior', 'Tunable'; 'OptimizeBlockIOStorage', 'off'};
+    wasDirty = get_param(mdl, 'Dirty');
+    oldValues = cellfun(@(k) get_param(mdl, k), xcpSettings(:, 1), 'UniformOutput', false);
+    restore = onCleanup(@() restore_settings(mdl, xcpSettings(:, 1), oldValues, wasDirty));
+    for i = 1:size(xcpSettings, 1)
+        set_param(mdl, xcpSettings{i, 1}, xcpSettings{i, 2});
+    end
+
     slbuild(mdl);
 
+    model_export_a2l(mdl, elf, outDir);
+
+end
+
+function restore_settings(mdl, keys, values, wasDirty)
+    if ~bdIsLoaded(mdl), return; end
+    for i = 1:numel(keys)
+        set_param(mdl, keys{i}, values{i});
+    end
+    set_param(mdl, 'Dirty', wasDirty);
+end
+
+function model_export_a2l(mdl, elf, outDir)
+    rtwDir = fullfile(outDir, [mdl '_ert_rtw']);
+    opts   = {'Folder', rtwDir, 'FileName', mdl, 'IndentFile', true};
+    if isfile(elf)
+        fprintf('A2L: ECU addresses from %s\n', elf);
+        try
+            coder.asap2.export(mdl, 'CustomEcuDescriptions', simulink_paths(mdl, rtwDir, [opts, {'MapFile', elf}]));
+            fprintf('A2L: %s\n', fullfile(rtwDir, [mdl '.a2l']));
+            return;
+        catch err
+            % An ELF without matching debug info (old build, no -g) must not fail the code generation.
+            warning('model_build:a2l', 'A2L with MapFile failed (%s) - exporting without addresses', err.message);
+        end
+    else
+        fprintf('A2L: no ELF at %s -> no ECU addresses (caneo resolves them from the ELF)\n', elf);
+    end
+    coder.asap2.export(mdl, 'CustomEcuDescriptions', simulink_paths(mdl, rtwDir, opts));
+    fprintf('A2L: %s\n', fullfile(rtwDir, [mdl '.a2l']));
+end
+
+% ECU descriptions with the Simulink path as LONG_IDENTIFIER of every measurement / characteristic:
+%   parameter     model/Sine Wave/Amplitude
+%   block output  model/Saturation/out1   (named signal line: model/Saturation/<signal name>)
+%   block state   model/Pulse Generator/clockTickCounter
+% caneo shows the variable tree by this path; the A2L name stays the C expression (model_B.Saturation).
+function ecu = simulink_paths(mdl, rtwDir, opts)
+    ecu   = coder.asap2.getEcuDescriptions(mdl, opts{:});
+    cdesc = coder.getCodeDescriptor(rtwDir);
+    kinds = {'Parameters', 'Characteristic'; 'InternalData', 'Measurement'};
+    for k = 1:size(kinds, 1)
+        names = find(ecu, kinds{k, 2});
+        data  = getDataInterfaces(cdesc, kinds{k, 1});
+        for i = 1:numel(data)
+            d    = data(i);
+            expr = d.Implementation.getExpression();
+            if ~any(strcmp(names, expr)), continue; end
+            try
+                blk = Simulink.ID.getFullName(d.SID);
+            catch
+                continue;
+            end
+            leaf = leaf_name(d, expr, blk);
+            path = clean([blk '/' leaf]);
+            try
+                set(ecu, kinds{k, 2}, expr, 'LongIdentifier', path);
+            catch err
+                warning('model_build:a2l', '%s: %s', expr, err.message);
+            end
+        end
+    end
+end
+
+function leaf = leaf_name(d, expr, blk)
+    g    = char(d.GraphicalName);
+    memb = regexprep(expr, '^.*\.', '');                 % model_B.Sum_o2 -> Sum_o2
+    if contains(g, ':')                                   % Dialog:Amplitude, SFunction:p1
+        leaf = regexprep(g, '^.*:', '');
+        return;
+    end
+    ports = get_param(blk, 'PortHandles');
+    if contains(expr, '_B.')                              % block output
+        n   = 1;
+        tok = regexp(memb, '_o(\d+)$', 'tokens', 'once');
+        if ~isempty(tok), n = str2double(tok{1}); end
+        leaf = sprintf('out%d', n);
+        if n <= numel(ports.Outport)
+            sig = get_param(ports.Outport(n), 'Name');
+            if ~isempty(sig), leaf = sig; end
+        end
+    else                                                  % states: drop the block name prefix
+        bname = regexprep(get_param(blk, 'Name'), '[^A-Za-z0-9_]', '');
+        leaf  = regexprep(memb, ['^' bname '_'], '');
+    end
+end
+
+function s = clean(s)
+    s = regexprep(s, '\s+', ' ');                         % newlines in block names
+    s = strrep(s, '"', '''');
 end
