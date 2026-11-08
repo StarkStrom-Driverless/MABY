@@ -56,9 +56,6 @@ _Embedded Coder_ zu targetunabhängigem Code kompiliert wird. Alle Arbeitspakete
 dienen dazu, dieses Modell mit der jeweiligen Plattform (Hardware, Betriebssystem,
 Kommunikation) zu verbinden.
 
-Der Zeitplan (@gantt) ist aus `zeitplan.yaml` generiert; die Balken verlinken auf
-die jeweilige Beschreibung der Arbeitspakete.
-
 = Arbeitspakete
 
 #let ap(id, body) = {
@@ -70,79 +67,157 @@ die jeweilige Beschreibung der Arbeitspakete.
 }
 
 #ap("target")[
-  // TODO: Beschreibung folgt
+  Im ersten Schritt wird die Plattform ausgewählt, auf der später die
+  Echtzeitapplikation laufen soll. Zum Zeitpunkt der Erstellung dieses
+  Dokuments ist dieser Schritt bereits abgeschlossen: Die Wahl fiel auf
+  den Mikrocontroller TI AM263P4. Dieser zeichnet sich durch seine acht
+  MCAN-Instanzen und vier Cortex-R5F-Kerne aus, was für unser Projekt von
+  Vorteil sein wird. Zudem konnte ich durch meine Tätigkeit als
+  Werkstudent bereits Erfahrungen mit der TI-AM26x-Plattform sammeln.
 ]
 
 #ap("simabs")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket wird zunächst evaluiert, wie sich die
+  Hardwarefunktionalität in Simulink über Funktionsblöcke abbilden lässt.
+  Für grundlegende Hardwarefunktionen wie IO, ADC und PWM sollen unter
+  Linux bereits erste Funktionalitäten mit der MATLAB-API erprobt werden.
 ]
 
 #ap("dbc")[
-  // TODO: Beschreibung folgt
+  In diesem Schritt sollen aus DBC-Dateien automatisiert
+  Simulink-Funktionsblöcke generiert werden.
 ]
 
 #ap("bsplinux")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket wird die Hardwarefunktionalität unter Linux
+  hinter einer einheitlichen API implementiert. Die Core-Applikation soll
+  später plattformunabhängig auf die Hardware zugreifen können. Diese
+  Zwischenschicht soll daher den Hardwareteil für die Plattform Linux
+  möglichst sinnvoll abstrahieren. Konkret bedeutet das, dass für IO, ADC
+  und PWM Zugriffe ähnlich wie bei Linux-Device-Files mit `cat` und `echo`
+  möglich sein sollen. Für CAN wird unter Linux auf SocketCAN gesetzt.
 ]
 
 #ap("bsptgt")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket erfolgt dieselbe Arbeit wie für das BSP unter
+  Linux, jedoch auf der realen Hardware.
 ]
 
 #ap("platlinux")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket werden Plattformfunktionalitäten wie Threads,
+  Semaphoren und Mutexe hinter einer einheitlichen API abstrahiert.
+  Dadurch ist die Core-Applikation unabhängig davon, ob sie unter Linux
+  oder FreeRTOS läuft, und kann Threads und ähnliche Ressourcen generisch
+  erzeugen.
 ]
 
 #ap("platrtos")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket wird – analog zu Linux – die Plattform FreeRTOS
+  abstrahiert. Der einzige Unterschied besteht darin, dass Tasks bzw.
+  Threads unter FreeRTOS nicht direkt nach dem Anlegen laufen, sondern
+  erst gemeinsam gestartet werden müssen. Dies wird durch eine kleine
+  Abstraktionsschicht ermöglicht, die die Core-Applikation startet und
+  für jede Plattform unterschiedlich ausfällt.
 ]
 
 #ap("netlinux")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket wird eine API zum Erstellen von UDP-Servern und
+  -Clients entwickelt, damit später das Senden und Empfangen von
+  UDP-Nachrichten plattformunabhängig möglich ist.
 ]
 
 #ap("netlwip")[
-  // TODO: Beschreibung folgt
+  Wie bei der Network-Abstrahierung unter Linux soll in diesem
+  Arbeitspaket die lwIP-API, die später auf dem AM263P4 zum Einsatz kommt,
+  an die gemeinsame Abstraktion angepasst werden.
 ]
 
 #ap("xcp")[
-  // TODO: Beschreibung folgt
+  Um zur Laufzeit live auf Variablen im Modell zugreifen zu können, wird
+  auf das im Automotive-Bereich etablierte Protokoll XCP gesetzt. In
+  unserem Fall soll die XCPlite-Implementierung von Vector als
+  niederpriorer Task neben dem Simulink-Modell laufen und über CAN auf
+  Stream-Befehle reagieren.
 ]
 
 #ap("appmodel")[
-  // TODO: Beschreibung folgt
+  Die Core-Applikation ist vollständig unabhängig von der jeweiligen
+  Plattform. Sie nutzt ausschließlich die verallgemeinerten APIs der
+  Platform- und BSP-Abstraktion. In ihr läuft das Simulink-Modell
+  zyklisch und wird dabei von einem Hardware-Timer geweckt. In einem
+  zweiten, niederprioren Task läuft die XCP-Applikation und reagiert auf
+  CAN-Nachrichten.
+
+  Die gesamte Core-Applikation soll lediglich eine einzige
+  Interruptquelle besitzen: den Timer-Interrupt, der den Modell-Task
+  weckt. Der Hardwarezugriff erfolgt direkt über Register. CAN und
+  Ethernet sind über Shared Memory an die beiden anderen Kerne
+  angebunden, sodass das Modell ohne Interrupts und ohne den Aufwand für
+  das Decodieren und Encodieren von CAN- und Ethernet-Nachrichten laufen
+  kann. Zusätzlich soll optional ein Performance Monitor in einer TUI
+  laufen.
 ]
 
 #ap("appcan")[
-  // TODO: Beschreibung folgt
+  Die CAN-Applikation läuft auf einem eigenen Kern und verarbeitet
+  eingehende und ausgehende CAN-Nachrichten. Eingehende Nachrichten
+  werden dabei mittels generiertem Code direkt in ein aus den DBC-Dateien
+  abgeleitetes C-Struct im Shared Memory decodiert. Analog dazu werden
+  ausgehende Nachrichten encodiert; ihr Versand wird vom Modell über
+  einen IPC-Aufruf ausgelöst. Durch mehrere Tasks und die automatische
+  Generierung lässt sich die Verarbeitung wichtiger CAN-Busse und
+  -Nachrichten direkt priorisieren. Das sehr aufwendige Decodieren und
+  Encodieren der CAN-Nachrichten wird so vollständig vom Modell getrennt,
+  wodurch das Modell deutlich schlanker und schneller wird.
 ]
 
 #ap("appeth")[
-  // TODO: Beschreibung folgt
+  Im Arbeitspaket für Ethernet geschieht im Endeffekt etwas sehr
+  Ähnliches für eingehende und ausgehende UDP-Frames wie bei der
+  CAN-Applikation. Die UDP-Frames enthalten hierbei Protobuf-codierte
+  Nachrichten, die über Codegenerierung automatisch umgewandelt werden
+  müssen. Auch hier erfolgt der Datenaustausch zwischen Modell und
+  Ethernet-Applikation über den Shared Memory.
 ]
 
 #ap("proto")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket sollen aus Protobuf-Dateien automatisiert
+  Simulink-Blöcke generiert werden.
 ]
 
 #ap("boot")[
-  // TODO: Beschreibung folgt
+  In diesem Arbeitspaket wird ein Bootloader implementiert, der auf der
+  Plattform AM263P4 die Software für alle vier Kerne aus dem Flash
+  startet. Zudem soll er als A/B-Bootloader ausgelegt sein, sodass
+  Software-Updates während der Laufzeit der Applikation durchgeführt
+  werden können.
 ]
 
 #ap("perfm")[
-  // TODO: Beschreibung folgt
+  Es soll ein Performance Monitor erstellt werden, der das zeitliche
+  Ausführungsverhalten der einzelnen Softwarekomponenten überwacht.
+  Konkret sollen beispielsweise die Latenz zwischen dem Timer-Interrupt
+  und der tatsächlichen Ausführung des Modells sowie die
+  Ausführungszeiten der einzelnen Module gemessen werden.
 ]
 
 #ap("som")[
-  // TODO: Beschreibung folgt
+  Sobald das selbst entwickelte SOM auf Basis des AM263P4 fertiggestellt
+  ist, soll die Software darauf getestet werden. Bis dahin wird auf einem
+  AM263P4-LP-Evaluationsboard von TI getestet.
 ]
 
 #ap("cli")[
-  // TODO: Beschreibung folgt
+  Modell, CAN und ETH sind eigenständige Applikationen. Auf der Plattform
+  AM263P4 handelt es sich um separate Software-Applikationen für die
+  einzelnen CPU-Kerne, unter Linux um eigene Prozesse. Diese
+  Applikationen sollen ein Command-Line-Interface erhalten, um z. B. den
+  Performance Monitor oder XCP beim Start optional mitzustarten.
 ]
 
 #ap("canflash")[
-  // TODO: Beschreibung folgt
+  Wie bereits beim Bootloader beschrieben, sollen Software-Updates über
+  CAN möglich sein. Diese sollen direkt über XCP abgewickelt werden.
 ]
 
 // ---------------------------------------------------------------- Gantt
