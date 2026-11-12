@@ -87,7 +87,7 @@
 
 // Buffer acquired from the queue with `queueAcquire` (producer) or from queuePeek` (consumer)
 typedef struct QueueBuffer {
-#if defined(PLATFORM_32BIT) || defined(_WIN) || defined(OPTION_ATOMIC_EMULATION) || (!defined(OPTION_QUEUE_64_FIX_SIZE) && !defined(OPTION_QUEUE_64_VAR_SIZE))
+#if (defined(PLATFORM_32BIT) && !defined(OPTION_QUEUE_64_ON_32BIT)) || defined(_WIN) || defined(OPTION_ATOMIC_EMULATION) || (!defined(OPTION_QUEUE_64_FIX_SIZE) && !defined(OPTION_QUEUE_64_VAR_SIZE))
     void *handle;
 #endif
     uint8_t *buffer; // Pointer to the buffer to the message payload

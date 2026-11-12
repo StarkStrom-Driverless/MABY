@@ -37,7 +37,7 @@ use or benchmark against the fixed-size queue implementation.
 #include "xcplib_cfg.h" // for OPTION_QUEUE_64_VAR_SIZE and OPTION_ENABLE_DBG_PRINTS
 
 // Only for 64 Bit platforms, no Windows, requires Atomics
-#if defined(PLATFORM_64BIT) && !defined(_WIN) && !defined(OPTION_ATOMIC_EMULATION)
+#if (defined(PLATFORM_64BIT) || defined(OPTION_QUEUE_64_ON_32BIT)) && !defined(_WIN) && !defined(OPTION_ATOMIC_EMULATION)
 #ifdef OPTION_QUEUE_64_VAR_SIZE
 
 #include "queue.h"
@@ -77,10 +77,14 @@ use or benchmark against the fixed-size queue implementation.
 #define CACHE_LINE_SIZE 64u // Cache line size, used to align the queue header
 
 // Check for 64 Bit non Windows platform
+#if defined(OPTION_QUEUE_64_ON_32BIT)
+static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "OPTION_QUEUE_64_ON_32BIT requires lock-free 64 bit atomics");
+#else
 #if !defined(PLATFORM_64BIT) || defined(_WIN)
 #error "This implementation requires a 64 Bit Posix platform"
 #endif
 static_assert(sizeof(void *) == 8, "This implementation requires a 64 Bit platform");
+#endif
 
 // Check for atomic support and atomic_uint_least32_t availability
 #ifdef __STDC_NO_ATOMICS__
