@@ -7,6 +7,7 @@ set(MABY_MODEL_AVAILABLE FALSE)
 if(MABY_RTW_SOURCES)
     set(MABY_MODEL_AVAILABLE TRUE)
     set(MABY_CORE_MODEL_SOURCES 
+        ${MABY_ROOT}/CORE/model/main_model.c
         ${MABY_ROOT}/CORE/model/model.c 
         
         ${MABY_CAN_GEN_SOURCES}
