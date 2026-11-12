@@ -31,7 +31,7 @@ function build_maby_input_lib()
     def.HeaderFiles   = {'sl_maby_input.h'};
     def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     def.IncPaths      = [{here, incDir}, cmnInc];
-    def.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
+    def.SrcPaths      = {here, drvDir, memDir, fullfile(bspDir, 'linux', 'common'), prtDir, uarDir};
     def.SampleTime    = 'inherited';
     def.Options.language = 'C';
 
