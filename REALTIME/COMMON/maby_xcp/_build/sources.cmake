@@ -11,6 +11,12 @@ set(MABY_COMMON_XCP_SOURCES
     ${MABY_ROOT}/COMMON/maby_xcp/xcplite/platform.c
 )
 
+if(MABY_PLAT STREQUAL "freertos")
+    set(MABY_COMMON_XCP_PLATFORM _FREE_RTOS)
+else()
+    set(MABY_COMMON_XCP_PLATFORM _GNU_SOURCE)
+endif()
+
 set_source_files_properties(${MABY_COMMON_XCP_SOURCES} PROPERTIES
-    COMPILE_DEFINITIONS "_GNU_SOURCE;XCPLIB_CFG_OVERRIDE=\"maby_xcp_cfg.h\""
+    COMPILE_DEFINITIONS "${MABY_COMMON_XCP_PLATFORM};XCPLIB_CFG_OVERRIDE=\"maby_xcp_cfg.h\""
 )
