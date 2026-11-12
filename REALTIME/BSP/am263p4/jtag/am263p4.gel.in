@@ -1,0 +1,34 @@
+StartUp()
+{
+    GEL_LoadGel("@MABY_TI_GEL_DIR@/AM263Px_common/AM263Px_common.gel");
+    GEL_LoadGel("@MABY_TI_GEL_DIR@/AM263Px_PLL/AM263Px_PLL.gel");
+}
+
+OnTargetConnect()
+{
+    MSS_CTRL_unlock();
+    MSS_TOPRCM_unlock();
+    MSS_RCM_unlock();
+    MSS_IOMUX_Unlock();
+    TOP_CTRL_unlock();
+
+    R5F_SS0_Reset_Lockstep();
+    R5F_SS1_Reset_Dualcore();
+    R5F_ROM_eclipse();
+
+    R5F_SS0_CoreA_unhalt();
+    R5F_SS0_CoreB_unhalt();
+    R5F_SS1_CoreA_unhalt();
+    R5F_SS1_CoreB_unhalt();
+
+    MSS_L2_Mem_Init();
+    MailBox_MEM_Init();
+
+    Program_Core_PLL();
+    Program_Per_PLL();
+    Program_SYS_CLK_DIVBY2();
+    Program_R5F_SYS_CLK_SRC();
+
+    GEL_Reset();
+    GEL_TextOut("MABY: R5FSS0 lockstep, R5FSS1 dual core, R5F 400 MHz\n");
+}
