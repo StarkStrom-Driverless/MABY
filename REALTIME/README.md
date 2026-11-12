@@ -9,8 +9,10 @@ REALTIME/
   BSP/                  hardware (can, adc, pwm, input, output, isr, ipc, shm, tim, uart, bsp)
     _build/include/     driver API headers (maby_*.h, maby_bsp.h)
     linux/ am263p4/     implementations per target (linux = emulation, am263p4 = real hardware)
+    am263p4/common/     drivers shared by all cores
+    am263p4/<core>/     per core (r5fss0_0 lockstep: model, r5fss1_0: can)
     _build/tgtsys/      tgtsys_<tgt>.cmake  compiler / toolchain / flags per target
-    _build/bsp/         bsp_<tgt>.cmake     BSP sources per target
+    _build/bsp/         bsp_<tgt>.cmake     BSP sources per target and program
   PLAT/                 software / operating system (sem, mtx, thread, mem)
     _build/include/     API headers
     linux/              implementations (later: freertos/)
@@ -19,8 +21,8 @@ REALTIME/
   COMMON/maby_print/    MABY_PRINT (formats a line, writes it via maby_uart_write)
   COMMON/maby_assert/   MABY_ASSERT (prints, then maby_bsp_halt())
   COMMON/simulink/      S-function wrappers (+ build_libs.m, clean.m)
-  CORE/                 engines: model/ can/ eth/ (platform independent)
-  APP/                  programs: model/main.c, can/main.c
+  CORE/                 engines: model/ can/ eth/ (platform independent), entry points main_model() / main_can()
+  APP/                  programs: <tgt>/model/main.c, <tgt>/can/main.c (target specific startup, then main_model() / main_can())
     _build/CMakeLists.txt   collects the sources of all layers, defines the programs
   tools/vcan.sh         virtual CAN interfaces (linux)
   _BUILD/               generated, not tracked (see below)
@@ -78,6 +80,6 @@ Stop with Ctrl+C (SIGINT/SIGTERM).
 
 ## Add a new target
 1. `BSP/_build/tgtsys/tgtsys_<tgt>.cmake` – compiler, flags, `MABY_COMPILE_DEFINITIONS`, `MABY_LINK_LIBRARIES`
-2. `BSP/_build/bsp/bsp_<tgt>.cmake` – `MABY_BSP_SOURCES`
+2. `BSP/_build/bsp/bsp_<tgt>.cmake` – `MABY_BSP_SOURCES_<prog>` per program (optional `MABY_BSP_INCLUDES_<prog>`)
 3. `BSP/<tgt>/...` – driver implementations incl. `maby_bsp_init()` / `maby_bsp_wait_exit()` / `maby_bsp_halt()` / `maby_uart_write()`
 4. `set(MABY_PLAT <plat>)` in the tgtsys file and `PLAT/_build/plat_<plat>.cmake` – `MABY_PLAT_SOURCES`

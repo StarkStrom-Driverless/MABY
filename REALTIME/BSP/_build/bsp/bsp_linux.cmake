@@ -1,4 +1,5 @@
-set(MABY_BSP_SOURCES
+set(MABY_BSP_SOURCES_COMMON
+    ${MABY_ROOT}/BSP/linux/common/maby_common_io.c
     ${MABY_ROOT}/BSP/linux/bsp/maby_bsp.c
     ${MABY_ROOT}/BSP/linux/ipc/maby_ipc.c
     ${MABY_ROOT}/BSP/linux/shm/maby_shm.c
@@ -16,3 +17,11 @@ set(MABY_BSP_SOURCES
     ${MABY_ROOT}/BSP/linux/adc/maby_adc.c
     ${MABY_ROOT}/BSP/linux/pwm/maby_pwm.c
 )
+
+set(MABY_BSP_SOURCES_model ${MABY_BSP_SOURCES_COMMON})
+set(MABY_BSP_SOURCES_can   ${MABY_BSP_SOURCES_COMMON})
+
+function(maby_bsp_add_image_targets)
+endfunction()
+
+set(MABY_BSP_HELP)
