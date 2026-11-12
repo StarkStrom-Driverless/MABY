@@ -1,6 +1,7 @@
 file(GLOB MABY_CAN_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/can_decode/can*.c)
 
 set(MABY_CORE_CAN_SOURCES
+    ${MABY_ROOT}/CORE/can/main_can.c
     ${MABY_ROOT}/CORE/can/can.c
     ${MABY_ROOT}/CORE/can/can_decode.c
     ${MABY_ROOT}/CORE/can/can_encode.c
