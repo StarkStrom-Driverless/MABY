@@ -31,7 +31,7 @@ function build_maby_adc_lib()
     core.HeaderFiles   = {'sl_maby_adc_core.h'};
     core.SourceFiles   = {'sl_maby_adc_core.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     core.IncPaths      = [{here, incDir}, cmnInc];
-    core.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
+    core.SrcPaths      = {here, drvDir, memDir, fullfile(bspDir, 'linux', 'common'), prtDir, uarDir};
     core.SampleTime    = 'inherited';
     core.Options.language = 'C';
 
@@ -43,7 +43,7 @@ function build_maby_adc_lib()
     chn.HeaderFiles   = {'sl_maby_adc_channel.h'};
     chn.SourceFiles   = {'sl_maby_adc_channel.c', 'maby_adc.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     chn.IncPaths      = [{here, incDir}, cmnInc];
-    chn.SrcPaths      = {here, drvDir, memDir, fullfile(cmnDir, 'io'), prtDir, uarDir};
+    chn.SrcPaths      = {here, drvDir, memDir, fullfile(bspDir, 'linux', 'common'), prtDir, uarDir};
     chn.SampleTime    = 'inherited';
     chn.Options.language = 'C';
 

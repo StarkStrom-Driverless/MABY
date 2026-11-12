@@ -13,8 +13,8 @@ include(${MABY_ROOT}/COMMON/maby_xcp/_build/sources.cmake)
 
 # ---- can ---------------------------------------------------------------
 add_executable(can
-    ${MABY_ROOT}/APP/can/main.c
-    ${MABY_BSP_SOURCES}
+    ${MABY_ROOT}/APP/${TGTSYS}/can/main.c
+    ${MABY_BSP_SOURCES_can}
     ${MABY_PLAT_SOURCES}
     ${MABY_COMMON_SOURCES}
     ${MABY_COMMON_SHM_SOURCES}
@@ -24,21 +24,23 @@ add_executable(can
 )
 target_include_directories(can PRIVATE
     ${MABY_ROOT}/APP/_build/include
-    ${MABY_BSP_INCLUDES} 
-    ${MABY_PLAT_INCLUDES} 
-    ${MABY_COMMON_INCLUDES} 
-    ${MABY_COMMON_SHM_INCLUDES} 
-    ${MABY_COMMON_PERF_MON_INCLUDES} 
+    ${MABY_BSP_INCLUDES}
+    ${MABY_BSP_INCLUDES_can}
+    ${MABY_PLAT_INCLUDES}
+    ${MABY_COMMON_INCLUDES}
+    ${MABY_COMMON_SHM_INCLUDES}
+    ${MABY_COMMON_PERF_MON_INCLUDES}
     ${MABY_CORE_CAN_INCLUDES}
     ${MABY_COMMON_RING_INCLUDES}
 )
-target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES})
+target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_can})
+set_target_properties(can PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_can}")
 
 # ---- model -------------------------------------------------------------
 if(MABY_MODEL_AVAILABLE)
     add_executable(model
-        ${MABY_ROOT}/APP/model/main.c
-        ${MABY_BSP_SOURCES}
+        ${MABY_ROOT}/APP/${TGTSYS}/model/main.c
+        ${MABY_BSP_SOURCES_model}
         ${MABY_PLAT_SOURCES}
         ${MABY_COMMON_SOURCES}
         ${MABY_COMMON_SHM_SOURCES}
@@ -53,8 +55,9 @@ if(MABY_MODEL_AVAILABLE)
     set_target_properties(model PROPERTIES OUTPUT_NAME ${MDL})
     target_include_directories(model PRIVATE
         ${MABY_ROOT}/APP/_build/include
-        ${MABY_BSP_INCLUDES} 
-        ${MABY_PLAT_INCLUDES} 
+        ${MABY_BSP_INCLUDES}
+        ${MABY_BSP_INCLUDES_model}
+        ${MABY_PLAT_INCLUDES}
         ${MABY_COMMON_INCLUDES} 
         ${MABY_COMMON_SHM_INCLUDES} 
         ${MABY_COMMON_PERF_MON_INCLUDES} 
@@ -65,5 +68,26 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_SL_INCLUDES} 
         ${MABY_CORE_MODEL_INCLUDES}
     )
-    target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES})
+    target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_model})
+    set_target_properties(model PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_model}")
 endif()
+
+maby_bsp_add_image_targets()
+
+set(MABY_HELP_FILE ${CMAKE_BINARY_DIR}/maby-help.txt)
+string(JOIN "\n" MABY_HELP_TEXT
+    "MABY ${TGTSYS} (${CMAKE_BINARY_DIR}), model ${MDL}"
+    ""
+    "Usage: cmake --build ${CMAKE_BINARY_DIR} [-j] [--target <target>]"
+    ""
+    "Targets:"
+    "  all                   build all programs (default)"
+    "  can                   build can"
+    "  model                 build model (needs generated model code)"
+    "  clean                 remove objects and binaries"
+    "  maby-help             this help"
+    ${MABY_BSP_HELP}
+    ""
+)
+file(WRITE ${MABY_HELP_FILE} "${MABY_HELP_TEXT}")
+add_custom_target(maby-help COMMAND ${CMAKE_COMMAND} -E cat ${MABY_HELP_FILE})
