@@ -25,7 +25,9 @@ static void main_task(void* args) {
     Board_driversClose();
     Drivers_close();
 
-    vTaskDelete(NULL);
+    for (;;) {
+        vTaskDelay(portMAX_DELAY);
+    }
 }
 
 int main(void) {

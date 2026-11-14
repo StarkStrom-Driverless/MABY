@@ -6,7 +6,7 @@ MABY_RET maby_uart_write(const char* buf, size_t len) {
     (void)buf;
     (void)len;
 
-    DebugP_log("%.*s \n\r", (int)len, buf);
+    DebugP_log("%.*s\r", (int)len, buf);
 
     return MABY_OK;
 }
