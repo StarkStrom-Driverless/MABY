@@ -23,10 +23,6 @@ static void main_task(void* args) {
     Board_driversOpen();
 
     int i = 0;
-    while(1) {
-        DebugP_log("MABY model: start on r5fss0-0 %d\r\n", i++);
-        ClockP_sleep(1);
-    }
     main_model(0, NULL);
 
     Board_driversClose();
@@ -39,8 +35,15 @@ int main(void) {
     System_init();
     Board_init();
 
-    TaskHandle_t task = xTaskCreateStatic(main_task, "main_model", MAIN_TASK_SIZE, NULL, MAIN_TASK_PRI,
-                                          g_main_task_stack, &g_main_task_obj);
+    TaskHandle_t task = xTaskCreateStatic(
+        main_task, 
+        "main_model", 
+        MAIN_TASK_SIZE, 
+        NULL, 
+        MAIN_TASK_PRI,
+        g_main_task_stack, &g_main_task_obj
+    );
+
     if (task == NULL) {
         return 1;
     }

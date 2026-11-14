@@ -25,6 +25,7 @@ tmux new-session -d -s "$SESSION" -c "$DIR"
 tmux new-window -t "$SESSION" -c "$DIR"
 tmux new-window -t "$SESSION" -c "$DIR"
 tmux new-window -t "$SESSION" -c "$DIR"
+tmux new-window -t "$SESSION" -c "$DIR"
 
 for win in $(tmux list-windows -t "$SESSION" -F '#{window_index}'); do
     split_four "$SESSION:$win"
@@ -60,6 +61,12 @@ prefill 3 0 "cmake -S . -B _BUILD/linux   -DTGTSYS=linux"
 prefill 3 1 "cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4"
 prefill 3 2 ""
 prefill 3 3 ""
+
+# --- Fenster 3 ---
+prefill 4 0 "cmake -S . -B _BUILD/am263p4   -DTGTSYS=am263p4"
+prefill 4 1 "cmake --build _BUILD/am263p4"
+prefill 4 2 "cmake --build _BUILD/am263p4 --target am263p4-jtag"
+prefill 4 3 "tio -b 115200 /dev/ttyACM0"
 
 
 tmux select-window -t "$SESSION:$(tmux list-windows -t "$SESSION" -F '#{window_index}' | head -n1)"
