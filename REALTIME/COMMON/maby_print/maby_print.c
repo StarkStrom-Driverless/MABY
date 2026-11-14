@@ -72,7 +72,7 @@ void maby_print_write(int level, const char* file, int line, const char* fmt, ..
 
     va_list args;
     va_start(args, fmt);
-    print_out(head, MABY_PRINT_RESET "\n", fmt, args);
+    print_out(head, MABY_PRINT_RESET "\n\r", fmt, args);
     va_end(args);
 }
 

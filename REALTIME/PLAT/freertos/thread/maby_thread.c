@@ -47,7 +47,9 @@ MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
     if (hdl->task_handle == NULL) return MABY_ERR;
 
-    vTaskDelete(hdl->task_handle);
+    vTaskDelete(*hdl->task_handle);
+
+    maby_mem_free(hdl);
 
     return MABY_OK;
 }
