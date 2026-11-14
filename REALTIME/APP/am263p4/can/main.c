@@ -22,12 +22,12 @@ static void main_task(void* args) {
 
     main_can(0, NULL);
 
-    Board_driversClose();
-    Drivers_close();
-
     for (;;) {
         vTaskDelay(portMAX_DELAY);
     }
+
+    Board_driversClose();
+    Drivers_close();
 }
 
 int main(void) {
