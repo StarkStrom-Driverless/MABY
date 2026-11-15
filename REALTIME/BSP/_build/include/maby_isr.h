@@ -35,4 +35,8 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* a
                               MABY_PERF_MON_HDL* perf);
 MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl);
 
+
+void maby_isr_timer_stop(MABY_ISR_HDL* hdl);
+MABY_RET maby_isr_timer_start(MABY_ISR_HDL* hdl);
+
 #endif

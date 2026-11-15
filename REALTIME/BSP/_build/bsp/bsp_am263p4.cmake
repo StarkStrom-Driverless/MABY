@@ -11,6 +11,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/ipc/maby_ipc.c
     ${MABY_ROOT}/BSP/am263p4/common/shm/maby_shm.c
     ${MABY_ROOT}/BSP/am263p4/common/isr/maby_isr.c
+    ${MABY_ROOT}/BSP/am263p4/common/isr/maby_isr_timer.c
     ${MABY_ROOT}/BSP/am263p4/common/can_ll/maby_can_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/canfd_ll/maby_canfd_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/tim/maby_tim.c

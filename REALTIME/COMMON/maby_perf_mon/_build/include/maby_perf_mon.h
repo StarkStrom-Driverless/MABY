@@ -13,6 +13,8 @@
 #define MABY_PERF_MON_HISTOGRAM_DEPTH 30u
 #define MABY_PERF_MON_PRINT_MS 1000u
 #define MABY_PERF_MON_STACK 16384
+#define MABY_PERF_MON_FLUSH_DIV 50u
+#define MABY_PERF_MON_WARMUP 100u
 
 typedef enum {
     MABY_PERF_MON_MODEL,
@@ -77,7 +79,11 @@ typedef struct {
 typedef struct {
     MABY_MTX_HDL* mtx;
     MABY_PERF_MON* mon;
+    MABY_PERF_MON* local;
     MABY_PERF_MON_SOURCE_T src;
+    int first;
+    int last;
+    uint32_t flush_cnt;
     MABY_THREAD_HDL* thread;
     MABY_SEM_HDL* sem;
     volatile bool running;
