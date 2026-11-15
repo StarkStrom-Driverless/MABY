@@ -2,7 +2,9 @@
 #include "can.h"
 #include "maby_bsp.h"
 
-int main_can(int argc, char** argv) {
+static MABY_CAN* g_maby = NULL;
+
+int main_can_start(int argc, char** argv) {
     (void)argc;
     (void)argv;
 
@@ -12,21 +14,31 @@ int main_can(int argc, char** argv) {
 
     MABY_PRINT(MABY_LOG_INFO, "STARTING CAN_DECODE");
 
-    MABY_CAN* maby = maby_engine_can_create_hdl();
-    if (maby == NULL) goto err_1;
-
-    MABY_RET ret = maby_engine_can_start(maby);
-    if (ret == MABY_ERR) {
-        MABY_PRINT(MABY_LOG_ERROR, "maby_engine_can_start failed (model running? can0..can5 up?)");
-        goto err_2;
+    g_maby = maby_engine_can_create_hdl();
+    if (g_maby == NULL) {
+        return 1;
     }
 
-    maby_bsp_wait_exit();
+    if (maby_engine_can_start(g_maby) != MABY_OK) {
+        MABY_PRINT(MABY_LOG_ERROR, "maby_engine_can_start failed (model running? can0..can5 up?)");
+        maby_engine_can_destroy_hdl(g_maby);
+        g_maby = NULL;
+        return 1;
+    }
 
-    maby_engine_can_stop(maby);
-err_2:
-    maby_engine_can_destroy_hdl(maby);
-err_1:
+    return 0;
+}
+
+int main_can_stop(void) {
+    if (g_maby == NULL) {
+        return 1;
+    }
+
+    maby_engine_can_stop(g_maby);
+    maby_engine_can_destroy_hdl(g_maby);
+    g_maby = NULL;
+
     MABY_PRINT(MABY_LOG_INFO, "STOPED CAN_DECODE");
+
     return 0;
 }

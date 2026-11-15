@@ -5,8 +5,6 @@
 #include "ti_board_config.h"
 #include "ti_board_open_close.h"
 
-#include <kernel/dpl/DebugP.h>
-
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -22,31 +20,19 @@ static void main_task(void* args) {
     Drivers_open();
     Board_driversOpen();
 
-    int i = 0;
-    main_model(0, NULL);
+    main_model_start(0, NULL);
 
-    for (;;) {
-        vTaskDelay(portMAX_DELAY);
-    }
-    
-    Board_driversClose();
-    Drivers_close();
-
+for (;;) {
+    vTaskDelay(portMAX_DELAY);
+}
 }
 
 int main(void) {
     System_init();
     Board_init();
 
-    TaskHandle_t task = xTaskCreateStatic(
-        main_task, 
-        "main_model", 
-        MAIN_TASK_SIZE, 
-        NULL, 
-        MAIN_TASK_PRI,
-        g_main_task_stack, &g_main_task_obj
-    );
-
+    TaskHandle_t task = xTaskCreateStatic(main_task, "main_model", MAIN_TASK_SIZE, NULL, MAIN_TASK_PRI,
+                                          g_main_task_stack, &g_main_task_obj);
     if (task == NULL) {
         return 1;
     }

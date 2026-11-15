@@ -2,7 +2,9 @@
 #include "model.h"
 #include "maby_bsp.h"
 
-int main_model(int argc, char** argv) {
+static MABY* g_maby = NULL;
+
+int main_model_start(int argc, char** argv) {
     (void)argc;
     (void)argv;
 
@@ -12,21 +14,29 @@ int main_model(int argc, char** argv) {
 
     MABY_PRINT(MABY_LOG_INFO, "STARTING MODEL");
 
-    MABY* maby = maby_engine_model_create_hdl();
-    if (maby == NULL) {
+    g_maby = maby_engine_model_create_hdl();
+    if (g_maby == NULL) {
         return 1;
     }
 
-    if (maby_engine_model_start(maby) != MABY_OK) {
+    if (maby_engine_model_start(g_maby) != MABY_OK) {
         MABY_PRINT(MABY_LOG_ERROR, "maby_engine_model_start failed");
-        maby_engine_model_destroy_hdl(maby);
+        maby_engine_model_destroy_hdl(g_maby);
+        g_maby = NULL;
         return 1;
     }
 
-    maby_bsp_wait_exit();
+    return 0;
+}
 
-    maby_engine_model_stop(maby);
-    maby_engine_model_destroy_hdl(maby);
+int main_model_stop(void) {
+    if (g_maby == NULL) {
+        return 1;
+    }
+
+    maby_engine_model_stop(g_maby);
+    maby_engine_model_destroy_hdl(g_maby);
+    g_maby = NULL;
 
     MABY_PRINT(MABY_LOG_INFO, "STOPED MODEL");
 
