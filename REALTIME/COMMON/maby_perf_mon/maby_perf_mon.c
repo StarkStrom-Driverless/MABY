@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 static int perf_mon_range(MABY_PERF_MON_SOURCE_T src, int* first, int* last) {
     switch (src) {
@@ -52,7 +53,7 @@ static unsigned long long perf_mon_scale(uint64_t ticks) {
 static void perf_mon_print_row(uint16_t row, const char* label, const MABY_PERF_STATIC* s) {
     if (s == NULL) {
         maby_print_at_bg(row, 1, MABY_COLOR_WHITE, MABY_COLOR_BLUE, PERF_MON_FMT, label, "", "", "", "");
-    } else if (s->count == 0) {
+    } else if (s->count <= MABY_PERF_MON_WARMUP) {
         maby_print_at_bg(row, 1, MABY_COLOR_WHITE, MABY_COLOR_BLUE, PERF_MON_FMT, label, "-", "-", "-", "-");
     } else {
         maby_print_at_bg(row, 1, MABY_COLOR_WHITE, MABY_COLOR_BLUE, PERF_MON_FMT_VAL, label,
@@ -126,6 +127,13 @@ static void perf_mon_reset(MABY_PERF_STATIC* stat) {
     atomic_store(&stat->ts, 0);
 }
 
+static void perf_mon_flush(MABY_PERF_MON_HDL* hdl) {
+    if (hdl->first < 0) return;
+
+    memcpy(&hdl->mon->stat[hdl->first], &hdl->local->stat[hdl->first],
+           (size_t)(hdl->last - hdl->first + 1) * sizeof(MABY_PERF_STATIC));
+}
+
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
     if (shm == NULL) goto err_1;
 
@@ -135,29 +143,36 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
     hdl->mtx = maby_mtx_create();
     if (hdl->mtx == NULL) goto err_2;
 
+    hdl->local = maby_mem_calloc(sizeof(MABY_PERF_MON));
+    if (hdl->local == NULL) goto err_3;
+
     hdl->src = src;
     hdl->mon = (MABY_PERF_MON*)shm;
+    hdl->first = -1;
+    hdl->last = -1;
 
-    int first, last;
-    if (perf_mon_range(src, &first, &last) == 0) {
-        for (int i = first; i <= last; i++) {
-            perf_mon_reset(&hdl->mon->stat[i]);
+    if (perf_mon_range(src, &hdl->first, &hdl->last) == 0) {
+        for (int i = hdl->first; i <= hdl->last; i++) {
+            perf_mon_reset(&hdl->local->stat[i]);
         }
+        perf_mon_flush(hdl);
     }
 
     if (src == MABY_PERF_MON_MODEL) {
         hdl->sem = maby_sem_create(0);
-        if (hdl->sem == NULL) goto err_3;
+        if (hdl->sem == NULL) goto err_4;
 
         hdl->running = true;
         hdl->thread = maby_thread_create(MABY_PERF_MON_STACK, 0, perf_mon_task, hdl);
-        if (hdl->thread == NULL) goto err_4;
+        if (hdl->thread == NULL) goto err_5;
     }
 
     return hdl;
 
-err_4:
+err_5:
     maby_sem_free(hdl->sem);
+err_4:
+    maby_mem_free(hdl->local);
 err_3:
     maby_mtx_free(hdl->mtx);
 err_2:
@@ -177,6 +192,7 @@ MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl) {
     }
 
     if (maby_mtx_free(hdl->mtx) != MABY_OK) goto err_1;
+    maby_mem_free(hdl->local);
     maby_mem_free(hdl);
 
     return MABY_OK;
@@ -188,11 +204,10 @@ err_1:
 MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts) {
     if (hdl == NULL) goto err_1;
 
-    int first, last;
-    if (perf_mon_range(hdl->src, &first, &last) != 0) goto err_1;
-    if ((int)stat < first || (int)stat > last) goto err_1;
+    if (hdl->first < 0) goto err_1;
+    if ((int)stat < hdl->first || (int)stat > hdl->last) goto err_1;
 
-    MABY_PERF_MON* mon = hdl->mon;
+    MABY_PERF_MON* mon = hdl->local;
     MABY_PERF_MON_STATICS_T prev;
 
 
@@ -240,11 +255,19 @@ MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T st
         bucket = MABY_PERF_MON_HISTOGRAM_DEPTH - 1;
     }
 
-    if (val < s->min) s->min = val;
-    if (val > s->max) s->max = val;
     s->last = val;
-    s->histogram[bucket]++;
     s->count++;
+
+    if (s->count > MABY_PERF_MON_WARMUP) {
+        if (val < s->min) s->min = val;
+        if (val > s->max) s->max = val;
+        s->histogram[bucket]++;
+    }
+
+    if ((int)stat == hdl->last && ++hdl->flush_cnt >= MABY_PERF_MON_FLUSH_DIV) {
+        hdl->flush_cnt = 0;
+        perf_mon_flush(hdl);
+    }
 
     return MABY_OK;
 

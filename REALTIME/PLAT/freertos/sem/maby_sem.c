@@ -4,6 +4,8 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 
+#include <kernel/dpl/HwiP.h>
+
 struct MABY_SEM_HDL {
     SemaphoreHandle_t sem;
 };
@@ -29,7 +31,13 @@ MABY_RET maby_sem_post(MABY_SEM_HDL* hdl) {
     if (hdl == NULL) goto err_1;
     if (hdl->sem == NULL) goto err_1;
 
-    xSemaphoreGive(hdl->sem);
+    if (HwiP_inISR()) {
+        BaseType_t woken = pdFALSE;
+        xSemaphoreGiveFromISR(hdl->sem, &woken);
+        portYIELD_FROM_ISR(woken);
+    } else {
+        xSemaphoreGive(hdl->sem);
+    }
 
     return MABY_OK;
 

@@ -122,7 +122,7 @@ static void maby_can_channel_close(MABY_CAN_CHANNEL* ch) {
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
 
-     if (maby_tim_init(10) == MABY_ERR) goto err_1;
+     if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_1;
 
     /**
      *      create interprocess communication interface with model and sync to it 

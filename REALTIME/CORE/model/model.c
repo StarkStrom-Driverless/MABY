@@ -125,7 +125,7 @@ static void maby_engine_model_can_close(MABY* hdl) {
 MABY_RET maby_engine_model_start(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl != NULL) goto err_1;
 
-    if (maby_tim_init(10) == MABY_ERR) goto err_1;
+    if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_1;
 
     hdl->can_shm_hdl = maby_shm_create(1, shm_orga_get_size());
     MABY_PRINT(MABY_LOG_DEBUG, "Shared Memory size: %ld", shm_orga_get_size());
