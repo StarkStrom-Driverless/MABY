@@ -1,5 +1,5 @@
 --stack_size=16384
---heap_size=32768
+--heap_size=131072
 -e_vectors
 
 __IRQ_STACK_SIZE       = 256;
