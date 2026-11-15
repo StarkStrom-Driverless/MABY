@@ -69,7 +69,7 @@ MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, MABY_IPC_MSG msg) {
     if (hdl->mode != MABY_IPC_MASTER) goto err_1;
     if (msg < MABY_IPC_MSG_NONE || msg >= MABY_IPC_MSG_COUNT) goto err_1;
 
-    if (IpcNotify_sendMsg(hdl->remote_core, MABY_IPC_CLIENT_ID, (uint32_t)msg, 0) != SystemP_SUCCESS) goto err_1;
+    if (IpcNotify_sendMsg(hdl->remote_core, MABY_IPC_CLIENT_ID, (uint32_t)msg, 1) != SystemP_SUCCESS) goto err_1;
 
     return MABY_OK;
 
