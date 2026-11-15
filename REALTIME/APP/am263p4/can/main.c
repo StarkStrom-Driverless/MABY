@@ -20,14 +20,9 @@ static void main_task(void* args) {
     Drivers_open();
     Board_driversOpen();
 
-    main_can(0, NULL);
+    main_can_start(0, NULL);
 
-    for (;;) {
-        vTaskDelay(portMAX_DELAY);
-    }
-
-    Board_driversClose();
-    Drivers_close();
+    vTaskDelete(NULL);
 }
 
 int main(void) {
