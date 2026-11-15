@@ -21,8 +21,8 @@ REALTIME/
   COMMON/maby_print/    MABY_PRINT (formats a line, writes it via maby_uart_write)
   COMMON/maby_assert/   MABY_ASSERT (prints, then maby_bsp_halt())
   COMMON/simulink/      S-function wrappers (+ build_libs.m, clean.m)
-  CORE/                 engines: model/ can/ eth/ (platform independent), entry points main_model() / main_can()
-  APP/                  programs: <tgt>/model/main.c, <tgt>/can/main.c (target specific startup, then main_model() / main_can())
+  CORE/                 engines: model/ can/ eth/ (platform independent), entry points main_<prog>_start() / main_<prog>_stop()
+  APP/                  programs: <tgt>/model/main.c, <tgt>/can/main.c (target specific startup, calls main_<prog>_start(), linux: waits and calls main_<prog>_stop())
     _build/CMakeLists.txt   collects the sources of all layers, defines the programs
   tools/vcan.sh         virtual CAN interfaces (linux)
   _BUILD/               generated, not tracked (see below)
