@@ -1,16 +1,16 @@
 # LINUX_RT
 
-Yocto projects that build real-time Linux images for the Raspberry Pi. Each
+Yocto projects that build real-time Linux images for the Raspberry Pi 4. Each
 subfolder is a self-contained [kas](https://kas.readthedocs.io) project with
 its own layers and build directory.
 
-| Folder | Board | Real-time approach | Image | Static IP |
-|---|---|---|---|---|
-| `LINUX_RT_PI5` | Raspberry Pi 5 | PREEMPT_RT (kernel 6.12) | `maby-image-rt` | `192.168.10.67` |
-| `LINUX_RT_PI4` | Raspberry Pi 4 | PREEMPT_RT (kernel 6.12) | `maby-image-rt` | `192.168.10.68` |
-| `LINUX_XENO_PI4` | Raspberry Pi 4 | Xenomai 3.3.3 (Dovetail/Cobalt, kernel 6.12) | `maby-image-xeno` | `192.168.10.69` |
+| Folder | Real-time approach | Image | Static IP |
+|---|---|---|---|
+| `LINUX_RT_PI4` | PREEMPT_RT (kernel 6.12) | `maby-image-rt` | `192.168.10.68` |
+| `LINUX_XENO_PI4` | Xenomai 3.3.3 (Dovetail/Cobalt, kernel 6.12) | `maby-image-xeno` | `192.168.10.69` |
+| `LINUX_STD_PI4` | none (standard kernel 6.12, reference) | `maby-image-std` | `192.168.10.71` |
 
-All three: netmask `255.255.255.0`, gateway `192.168.10.1`, login `root` /
+All images: netmask `255.255.255.0`, gateway `192.168.10.1`, login `root` /
 `maby2026` on the serial console and over SSH. This is a development login;
 change it in `meta-maby/recipes-core/images/` before an image leaves an
 isolated network.
@@ -20,13 +20,14 @@ isolated network.
 Only the project files are tracked:
 
 ```
-LINUX_RT_PI5/
+LINUX_RT_PI4/
   build.sh               wrapper: creates a venv with kas, keeps everything in this folder
-  kas/maby-rpi5-rt.yml   machine, layers (pinned to fixed commits) and local.conf settings
+  kas/maby-rpi4-rt.yml   machine, layers (pinned to fixed commits) and local.conf settings
   meta-maby/             our layer: kernel config fragment, image recipe, network config
 ```
 
-`LINUX_RT_PI4` has the same layout. `LINUX_XENO_PI4` additionally has
+`LINUX_STD_PI4` has the same layout.
+`LINUX_XENO_PI4` additionally has
 `meta-xenomai/` (Dovetail kernel recipe and Xenomai userspace) and two
 U-Boot fixes under `meta-maby/recipes-bsp/`.
 
@@ -62,27 +63,30 @@ sudo sysctl --system
 Run from the repository root:
 
 ```bash
-LINUX_RT/LINUX_RT_PI5/build.sh   build LINUX_RT/LINUX_RT_PI5/kas/maby-rpi5-rt.yml
-LINUX_RT/LINUX_RT_PI4/build.sh   build LINUX_RT/LINUX_RT_PI4/kas/maby-rpi4-rt.yml
+LINUX_RT/LINUX_RT_PI4/build.sh build LINUX_RT/LINUX_RT_PI4/kas/maby-rpi4-rt.yml
 LINUX_RT/LINUX_XENO_PI4/build.sh build LINUX_RT/LINUX_XENO_PI4/kas/maby-xeno-pi4.yml
+LINUX_RT/LINUX_STD_PI4/build.sh build LINUX_RT/LINUX_STD_PI4/kas/maby-rpi4-std.yml
 ```
 
 The first run of each project downloads the layers and all sources and
 compiles everything, which takes several hours and roughly 50 GB of disk per
 project. Later runs only rebuild what changed.
 
-The layers are pinned to fixed commits in the kas files, so a clone builds
-the same sources that were tested. To move to newer upstream revisions,
-change the `commit:` lines.
+`LINUX_STD_PI4` is the non-real-time reference: same kernel version, timer
+settings, core isolation and tools as the PREEMPT_RT image, but with the
+Raspberry Pi default preemption model (`CONFIG_PREEMPT`). It reuses the
+downloads and build cache of `LINUX_RT_PI4` if that one was built first,
+which cuts the build to about half an hour and 8 GB; otherwise it builds
+from scratch like the others.
 
 ### 3. Flash
 
 The image is `build/tmp/deploy/images/<machine>/<image>-<machine>.rootfs.wic.bz2`
-inside the project folder, where `<machine>` is `raspberrypi5` or
-`raspberrypi4-64`. Find the SD card with `lsblk`, then:
+inside the project folder, where `<machine>` is `raspberrypi4-64`. Find the
+SD card with `lsblk`, then:
 
 ```bash
-bzcat LINUX_RT/LINUX_RT_PI5/build/tmp/deploy/images/raspberrypi5/maby-image-rt-raspberrypi5.rootfs.wic.bz2 \
+bzcat LINUX_RT/LINUX_RT_PI4/build/tmp/deploy/images/raspberrypi4-64/maby-image-rt-raspberrypi4-64.rootfs.wic.bz2 \
     | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
@@ -91,7 +95,7 @@ bzcat LINUX_RT/LINUX_RT_PI5/build/tmp/deploy/images/raspberrypi5/maby-image-rt-r
 ### 4. SDK (cross toolchain)
 
 ```bash
-LINUX_RT/LINUX_RT_PI5/build.sh shell LINUX_RT/LINUX_RT_PI5/kas/maby-rpi5-rt.yml \
+LINUX_RT/LINUX_RT_PI4/build.sh shell LINUX_RT/LINUX_RT_PI4/kas/maby-rpi4-rt.yml \
     -c "bitbake maby-image-rt -c populate_sdk"
 ```
 
@@ -129,7 +133,7 @@ terminal and measure in another:
 ```bash
 stress-ng --cpu 4 --io 2 --vm 2 --vm-bytes 128M --timeout 120s
 
-# PREEMPT_RT images
+# PREEMPT_RT and standard images
 taskset -c 2 cyclictest -m -p 90 -i 1000 -D 120
 
 # Xenomai image
@@ -165,5 +169,5 @@ are easy to break:
 - **HDMI** shows no kernel console (the graphics driver is built as a module
   and no simple framebuffer is configured). Use the serial console or SSH.
 
-There is no Xenomai project for the Raspberry Pi 5: Dovetail has no support
-for its SoC (BCM2712).
+The Raspberry Pi 5 is not covered: the Xenomai project has no Dovetail
+kernel for its SoC (BCM2712).

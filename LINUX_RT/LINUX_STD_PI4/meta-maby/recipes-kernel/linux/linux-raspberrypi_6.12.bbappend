@@ -1,3 +1,3 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-SRC_URI += "file://maby-rt.cfg"
+SRC_URI += "file://maby-std.cfg"

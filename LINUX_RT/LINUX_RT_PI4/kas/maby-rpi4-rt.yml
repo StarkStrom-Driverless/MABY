@@ -38,10 +38,8 @@ local_conf_header:
     # name, otherwise meta-raspberrypi's own default silently wins)
     PREFERRED_VERSION_linux-raspberrypi = "6.12%"
 
-    # Direct firmware->kernel boot (no U-Boot) - see LINUX_RT_PI5's note on
-    # why: U-Boot's MMC driver couldn't talk to the SD controller on our
-    # hardware at all, and core isolation doesn't need U-Boot anyway (the
-    # firmware patches CMDLINE into /chosen/bootargs regardless).
+    # Direct firmware->kernel boot, no U-Boot. Core isolation does not need
+    # a bootloader: the firmware writes CMDLINE into /chosen/bootargs itself.
     RPI_USE_U_BOOT = "0"
     ENABLE_UART = "1"
 

@@ -1,4 +1,4 @@
-SUMMARY = "MABY real-time image for the Raspberry Pi 5 (PREEMPT_RT kernel, CAN + RT diagnostic tools)"
+SUMMARY = "MABY reference image for the Raspberry Pi 4 (standard non-RT kernel, same tools as the RT image)"
 
 require recipes-core/images/core-image-minimal.bb
 

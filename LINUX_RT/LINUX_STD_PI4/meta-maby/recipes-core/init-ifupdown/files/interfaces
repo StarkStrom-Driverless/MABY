@@ -14,11 +14,12 @@ iface wlan0 inet dhcp
 iface atml0 inet dhcp
 
 # Wired or wireless interfaces including predictable names.
-# MABY: static IP for the onboard ethernet (RPi5 shows up as eth0; the
+# MABY: static IP for the onboard ethernet (RPi4 shows up as eth0; the
 # wildcard "eth" target below covers it too if udev renames it to end0/enX).
+# Every image has its own address, see LINUX_RT/README.md.
 auto eth0
 iface eth0 inet static
-	address 192.168.10.67
+	address 192.168.10.71
 	netmask 255.255.255.0
 	gateway 192.168.10.1
 
@@ -27,7 +28,7 @@ iface eth1 inet dhcp
 # Busybox ifupdown won't process /en* correctly
 auto /en*=eth
 iface eth inet static
-	address 192.168.10.67
+	address 192.168.10.71
 	netmask 255.255.255.0
 	gateway 192.168.10.1
 

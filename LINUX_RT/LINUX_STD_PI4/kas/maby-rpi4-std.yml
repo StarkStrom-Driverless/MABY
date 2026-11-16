@@ -1,0 +1,57 @@
+header:
+  version: 14
+
+machine: raspberrypi4-64
+distro: poky
+
+target:
+  - maby-image-std
+
+repos:
+  meta-maby:
+    path: meta-maby
+
+  poky:
+    url: https://git.yoctoproject.org/poky
+    branch: scarthgap
+    commit: 9517df0a9af21f1e0f9d6ba5a78c5ae1d7c83184
+    layers:
+      meta:
+      meta-poky:
+
+  meta-openembedded:
+    url: https://git.openembedded.org/meta-openembedded
+    branch: scarthgap
+    commit: 2db6aece32c7f8ebf6015b468e1b4e21de072e3b
+    layers:
+      meta-oe:
+
+  meta-raspberrypi:
+    url: https://git.yoctoproject.org/meta-raspberrypi
+    branch: scarthgap
+    commit: 018d44467c4f09eb63f8ea5e86e85d755250cf89
+
+local_conf_header:
+  maby-std: |
+    # Same kernel version as the RT image (underscore, not ":" - see the
+    # note in the RT project's kas file).
+    PREFERRED_VERSION_linux-raspberrypi = "6.12%"
+
+    # Direct firmware->kernel boot, no U-Boot. Core isolation does not need
+    # a bootloader: the firmware writes CMDLINE into /chosen/bootargs itself.
+    RPI_USE_U_BOOT = "0"
+    ENABLE_UART = "1"
+
+    # same isolated cores as the RT image, for a like-for-like comparison.
+    MABY_RT_ISOLCPUS ??= "2,3"
+    CMDLINE:append = " isolcpus=${MABY_RT_ISOLCPUS} nohz_full=${MABY_RT_ISOLCPUS} rcu_nocbs=${MABY_RT_ISOLCPUS}"
+
+    # Reuse the sibling RT project's downloads and build cache when they
+    # exist (only the kernel differs). Without them this builds from scratch.
+    DL_DIR = "${TOPDIR}/../../LINUX_RT_PI4/build/downloads"
+    SSTATE_MIRRORS = "file://.* file://${TOPDIR}/../../LINUX_RT_PI4/build/sstate-cache/PATH"
+
+    IMAGE_FSTYPES = "wic.bz2 wic.bmap"
+
+    BB_NUMBER_THREADS ?= "8"
+    PARALLEL_MAKE ?= "-j 8"

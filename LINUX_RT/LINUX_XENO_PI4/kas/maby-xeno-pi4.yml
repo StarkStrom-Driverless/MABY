@@ -39,7 +39,7 @@ local_conf_header:
     # Experimental: replace meta-raspberrypi's own kernel with our
     # Dovetail/Cobalt kernel (meta-xenomai/recipes-kernel/linux). This is
     # one of the few variables that is never a ":"-override, see
-    # LINUX_RT_PI5's note on PREFERRED_VERSION for why.
+    # LINUX_RT_PI4's note on PREFERRED_VERSION for why.
     PREFERRED_PROVIDER_virtual/kernel = "linux-xenomai-rpi4"
 
     # meta-raspberrypi's machine default lists devicetrees for the downstream
