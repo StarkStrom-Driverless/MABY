@@ -1,0 +1,33 @@
+# 00:10:00 (periodic user-mode task, 1000 us period, priority 99)
+# ----lat min|----lat avg|----lat max|-overrun|---msw|
+#       1.189|      3.496|     22.760|       0|     0|
+# Xenomai version: Xenomai/cobalt v3.3.3
+# Linux raspberrypi4-64 6.12.96-cip28-yocto-standard-g826e7b4d0c27-dirty #1 SMP DOVETAIL Sun Oct 18 07:47:24 UTC 2026 aarch64 GNU/Linux
+# Kernel parameters:  dma.dmachans=0x37f5 bcm2709.boardrev=0xc03114 bcm2709.serial=0x5e8cc4d0 bcm2709.uart_clock=48000000 bcm2709.disk_led_gpio=42 bcm2709.disk_led_active_low=0 smsc95xx.macaddr=DC:A6:32:D4:33:C0 vc_mem.mem_base=0x3ec00000 vc_mem.mem_size=0x40000000  dwc_otg.lpm_enable=0 console=ttyS1,115200 root=PARTUUID=076c4a2a-02 rootfstype=ext4 rootwait  net.ifnames=0 isolcpus=2,3 nohz_full=2,3 rcu_nocbs=2,3 irqaffinity=0,1 earlycon=uart8250,mmio32,0xfe215040
+# Cobalt core 3.3.3 detected
+# Compiler: gcc version 13.5.0 (GCC) 
+# Build args: --build=x86_64-linux --host=aarch64-poky-linux --target=aarch64-poky-linux --prefix=/usr --exec_prefix=/usr --bindir=/usr/bin --sbindir=/usr/sbin --libexecdir=/usr/libexec --datadir=/usr/share --sysconfdir=/etc --sharedstatedir=/com --localstatedir=/var --libdir=/usr/lib --includedir=/usr/include/xenomai --oldincludedir=/usr/include/xenomai --infodir=/usr/share/info --mandir=/usr/share/man --disable-silent-rules --disable-dependency-tracking --with-libtool-sysroot=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot --enable-smp --with-core=cobalt --disable-static build_alias=x86_64-linux host_alias=aarch64-poky-linux target_alias=aarch64-poky-linux CC=aarch64-poky-linux-gcc  -mcpu=cortex-a72+crc -mbranch-protection=standard -fstack-protector-strong  -O2 -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security -Werror=format-security --sysroot=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot CFLAGS= -O2 -pipe -g -feliminate-unused-debug-types -fcanon-prefix-map  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fdebug-prefix-map=FIXMESTAGINGDIRHOST=  LDFLAGS=-Wl,-O1 -Wl,--hash-style=gnu -Wl,--as-needed -fcanon-prefix-map  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fdebug-prefix-map=FIXMESTAGINGDIRHOST=  -Wl,-z,relro,-z,now CPPFLAGS= CXX=aarch64-poky-linux-g++  -mcpu=cortex-a72+crc -mbranch-protection=standard -fstack-protector-strong  -O2 -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security -Werror=format-security --sysroot=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot CXXFLAGS= -O2 -pipe -g -feliminate-unused-debug-types -fcanon-prefix-map  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/xenomai-v3.3.3=/usr/src/debug/xenomai/3.3.3  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/build=/usr/src/debug/xenomai/3.3.3  -fdebug-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fmacro-prefix-map=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot=  -fdebug-prefix-map=FIXMESTAGINGDIRHOST=  -fvisibility-inlines-hidden PKG_CONFIG_PATH=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot/usr/lib/pkgconfig:/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot/usr/share/pkgconfig PKG_CONFIG_LIBDIR=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot/usr/lib/pkgconfig CPP=aarch64-poky-linux-gcc -E --sysroot=/home/maximilian/Git/MABY/LINUX_RT/LINUX_XENO_PI4/build/tmp/work/cortexa72-poky-linux/xenomai/3.3.3/recipe-sysroot  -mcpu=cortex-a72+crc -mbranch-protection=standard -fstack-protector-strong  -O2 -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security -Werror=format-security
+1 1
+1.5 210206
+2.5 70652
+3.5 126445
+4.5 64921
+5.5 40043
+6.5 47276
+7.5 24380
+8.5 12725
+9.5 3207
+10.5 143
+11.5 3
+12.5 1
+13.5 2
+14.5 1
+15.5 2
+16.5 1
+17.5 1
+18.5 1
+19.5 1
+20.5 1
+21.5 1
+22.5 2
+23 1
