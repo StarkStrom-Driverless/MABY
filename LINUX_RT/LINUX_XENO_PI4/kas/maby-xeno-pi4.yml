@@ -11,6 +11,10 @@ repos:
   meta-maby:
     path: meta-maby
 
+  # benchmark tools shared by all LINUX_RT projects
+  meta-maby-bench:
+    path: ../meta-maby-bench
+
   meta-xenomai:
     path: meta-xenomai
 
@@ -56,8 +60,11 @@ local_conf_header:
     ENABLE_UART = "1"
 
     # cores reserved for MABY's real-time app; the rest stays general purpose.
+    # Interrupts go to the remaining (housekeeping) cores. maby-isolation
+    # switches this set off and on at runtime (edits cmdline.txt).
     MABY_RT_ISOLCPUS ??= "2,3"
-    CMDLINE:append = " isolcpus=${MABY_RT_ISOLCPUS} nohz_full=${MABY_RT_ISOLCPUS} rcu_nocbs=${MABY_RT_ISOLCPUS}"
+    MABY_RT_HOUSEKEEPING ??= "0,1"
+    CMDLINE:append = " isolcpus=${MABY_RT_ISOLCPUS} nohz_full=${MABY_RT_ISOLCPUS} rcu_nocbs=${MABY_RT_ISOLCPUS} irqaffinity=${MABY_RT_HOUSEKEEPING}"
 
     # Console: with enable_uart=1 and no disable-bt, the Pi 4 firmware puts
     # the mini UART (not the PL011) on GPIO14/15. The mainline devicetree

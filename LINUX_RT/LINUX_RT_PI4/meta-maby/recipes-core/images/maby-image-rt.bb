@@ -11,6 +11,7 @@ IMAGE_INSTALL += " \
     util-linux-taskset \
     util-linux-chrt \
     stress-ng \
+    maby-bench \
 "
 
 # dev-network login: root/maby2026, works over UART and SSH. Change/remove

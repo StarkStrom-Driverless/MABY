@@ -11,6 +11,10 @@ repos:
   meta-maby:
     path: meta-maby
 
+  # benchmark tools shared by all LINUX_RT projects
+  meta-maby-bench:
+    path: ../meta-maby-bench
+
   poky:
     url: https://git.yoctoproject.org/poky
     branch: scarthgap
@@ -43,8 +47,11 @@ local_conf_header:
     ENABLE_UART = "1"
 
     # same isolated cores as the RT image, for a like-for-like comparison.
+    # Interrupts go to the remaining (housekeeping) cores. maby-isolation
+    # switches this set off and on at runtime (edits cmdline.txt).
     MABY_RT_ISOLCPUS ??= "2,3"
-    CMDLINE:append = " isolcpus=${MABY_RT_ISOLCPUS} nohz_full=${MABY_RT_ISOLCPUS} rcu_nocbs=${MABY_RT_ISOLCPUS}"
+    MABY_RT_HOUSEKEEPING ??= "0,1"
+    CMDLINE:append = " isolcpus=${MABY_RT_ISOLCPUS} nohz_full=${MABY_RT_ISOLCPUS} rcu_nocbs=${MABY_RT_ISOLCPUS} irqaffinity=${MABY_RT_HOUSEKEEPING}"
 
     # Reuse the sibling RT project's downloads and build cache when they
     # exist (only the kernel differs). Without them this builds from scratch.

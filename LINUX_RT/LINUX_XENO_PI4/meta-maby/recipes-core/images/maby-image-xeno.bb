@@ -10,6 +10,7 @@ IMAGE_INSTALL += " \
     util-linux-taskset \
     util-linux-chrt \
     stress-ng \
+    maby-bench \
     xenomai \
     xenomai-demos \
 "

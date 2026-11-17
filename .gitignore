@@ -23,6 +23,8 @@ changelog/
 # fetches or builds (poky, meta-*, build/, .venv/) stays untracked.
 LINUX_RT/*
 !LINUX_RT/README.md
+!LINUX_RT/bench
+!LINUX_RT/meta-maby-bench
 !LINUX_RT/LINUX_RT_PI4
 !LINUX_RT/LINUX_XENO_PI4
 !LINUX_RT/LINUX_STD_PI4
