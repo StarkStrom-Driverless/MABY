@@ -9,6 +9,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/isr/maby_isr_timer.c
     ${MABY_ROOT}/BSP/linux/can_ll/maby_can_ll.c
     ${MABY_ROOT}/BSP/linux/canfd_ll/maby_canfd_ll.c
+    ${MABY_ROOT}/BSP/linux/can_stb/maby_can_stb.c
     ${MABY_ROOT}/BSP/linux/tim/maby_tim.c
     ${MABY_ROOT}/BSP/linux/uart/maby_uart.c
 
