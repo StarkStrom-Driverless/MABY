@@ -1,5 +1,7 @@
 include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
+set(MABY_BSP_BOARD lp CACHE STRING "Board folder below BSP/am263p4 (lp)")
+
 set(MABY_BSP_CORE_model r5fss0_0)
 set(MABY_BSP_CORE_can   r5fss1_0)
 
@@ -12,11 +14,13 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/shm/maby_shm.c
     ${MABY_ROOT}/BSP/am263p4/common/isr/maby_isr.c
     ${MABY_ROOT}/BSP/am263p4/common/isr/maby_isr_timer.c
+    ${MABY_ROOT}/BSP/am263p4/common/isr/maby_isr_mcan.c
     ${MABY_ROOT}/BSP/am263p4/common/can_ll/maby_can_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/canfd_ll/maby_canfd_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/tim/maby_tim.c
     ${MABY_ROOT}/BSP/am263p4/common/adc/maby_adc.c
     ${MABY_ROOT}/BSP/am263p4/common/pwm/maby_pwm.c
+    ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/can_stb/maby_can_stb.c
 )
 
 set(MABY_BSP_INCLUDES_COMMON
@@ -160,6 +164,7 @@ set(MABY_BSP_HELP
     "  SYSCONFIG_CLI         ${SYSCONFIG_CLI}"
     "  MABY_SYSCFG_PACKAGE   ${MABY_SYSCFG_PACKAGE}"
     "  MABY_SDK_PROFILE      ${MABY_SDK_PROFILE}"
+    "  MABY_BSP_BOARD        ${MABY_BSP_BOARD}"
     "  MABY_SDK_BOARD        ${MABY_SDK_BOARD}"
     "  MABY_FLASH_PORT       ${MABY_FLASH_PORT}"
     "  MABY_PYTHON           ${MABY_PYTHON}"
