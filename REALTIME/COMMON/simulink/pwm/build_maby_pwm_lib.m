@@ -23,6 +23,10 @@ function build_maby_pwm_lib()
     setenv('PATH', strjoin(p, ':'));
 
 
+    addpath(fileparts(here));
+    [pwmNames, pwmVals] = maby_pin_map(fullfile(bspDir, 'am263p4', 'lp', 'simulink', 'pwm.json'), {'core', 'channel'});
+
+
     core = legacy_code('initialize');
     core.SFunctionName = 'maby_pwm_core_sfcn';
     core.StartFcnSpec  = 'void sl_maby_pwm_core_init(uint8 p1, uint16 p2, uint32 p3, uint8 work1[1])';
@@ -65,7 +69,6 @@ function build_maby_pwm_lib()
     legacy_code('slblock_generate', chn,  lib);
 
     cores    = {'PWM0', 'PWM1', 'PWM2', 'PWM3', 'PWM4', 'PWM5', 'PWM6', 'PWM7'};
-    channels = {'Channel0', 'Channel1', 'Channel2', 'Channel3'};
     prescs   = {'1', '2', '4', '8', '16', '32', '64', '128', '256', '512'};
 
 
@@ -96,11 +99,13 @@ function build_maby_pwm_lib()
     blk = [lib '/' chn.SFunctionName];
     m = new_mask(blk, ['disp(''MABY_PWM_CHANNEL'');' newline 'port_label(''input'', 1, ''value'');']);
     names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
-    set_popup(m, names{1}, 'core',    'PWM Core', cores,     'off', 'PWM0');
-    set_popup(m, names{2}, 'channel', 'Channel',  channels, 'off', 'Channel0');
+    set_popup(m, names{1}, 'channel', 'Channel', pwmNames, 'on', pwmNames{1});
+    m.removeParameter(names{2});
     m.Initialization = strjoin({ ...
-        'core_u8    = uint8(find(strcmp(core, {''PWM0'',''PWM1'',''PWM2'',''PWM3'',''PWM4'',''PWM5'',''PWM6'',''PWM7''})) - 1);'
-        'channel_u8 = uint8(find(strcmp(channel, {''Channel0'',''Channel1'',''Channel2'',''Channel3''})) - 1);'
+        ['pwm_cores    = uint8([' sprintf('%d ', pwmVals(:, 1)) ']);']
+        ['pwm_channels = uint8([' sprintf('%d ', pwmVals(:, 2)) ']);']
+        'core_u8    = pwm_cores(channel);'
+        'channel_u8 = pwm_channels(channel);'
         }, newline);
     set_param(blk, 'Parameters', 'core_u8, channel_u8');
     set_param(blk, 'Name', 'MABY_PWM_CHANNEL');

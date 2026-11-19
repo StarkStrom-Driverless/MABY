@@ -1,0 +1,4 @@
+[
+    { "name": "GPIO0_91", "bank": 0, "pin_num": 91 },
+    { "name": "GPIO0_71", "bank": 0, "pin_num": 71 }
+]

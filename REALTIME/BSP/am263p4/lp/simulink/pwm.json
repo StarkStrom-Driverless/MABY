@@ -1,0 +1,4 @@
+[
+    { "name": "EPWM0_A", "core": 0, "channel": 0 },
+    { "name": "EPWM0_B", "core": 0, "channel": 1 }
+]

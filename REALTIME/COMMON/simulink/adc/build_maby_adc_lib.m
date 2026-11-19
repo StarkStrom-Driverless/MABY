@@ -23,6 +23,10 @@ function build_maby_adc_lib()
     setenv('PATH', strjoin(p, ':'));
 
 
+    addpath(fileparts(here));
+    [adcNames, adcVals] = maby_pin_map(fullfile(bspDir, 'am263p4', 'lp', 'simulink', 'adc.json'), {'core', 'channel'});
+
+
     core = legacy_code('initialize');
     core.SFunctionName = 'maby_adc_core_sfcn';
     core.StartFcnSpec  = 'void sl_maby_adc_core_init(uint8 p1, uint16 p2, uint8 work1[1])';
@@ -65,7 +69,6 @@ function build_maby_adc_lib()
     legacy_code('slblock_generate', chn,  lib);
 
     adcs     = {'ADC0', 'ADC1', 'ADC2', 'ADC3', 'ADC4', 'ADC5'};
-    channels = {'Channel0', 'Channel1', 'Channel2', 'Channel3', 'Channel4', 'Channel5'};
     prescs   = {'1', '2', '4', '8', '16', '32', '64', '128', '256', '512'};
 
 
@@ -85,11 +88,13 @@ function build_maby_adc_lib()
     blk = [lib '/' chn.SFunctionName];
     m = new_mask(blk, ['disp(''MABY_ADC_CHANNEL'');' newline 'port_label(''output'', 1, ''value'');']);
     names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
-    set_popup(m, names{1}, 'core',    'ADC Core', adcs,     'off', 'ADC0');
-    set_popup(m, names{2}, 'channel', 'Channel',  channels, 'off', 'Channel0');
+    set_popup(m, names{1}, 'channel', 'Channel', adcNames, 'on', adcNames{1});
+    m.removeParameter(names{2});
     m.Initialization = strjoin({ ...
-        'core_u8    = uint8(find(strcmp(core, {''ADC0'',''ADC1'',''ADC2'',''ADC3'',''ADC4'',''ADC5''})) - 1);'
-        'channel_u8 = uint8(find(strcmp(channel, {''Channel0'',''Channel1'',''Channel2'',''Channel3'',''Channel4'',''Channel5''})) - 1);'
+        ['adc_cores    = uint8([' sprintf('%d ', adcVals(:, 1)) ']);']
+        ['adc_channels = uint8([' sprintf('%d ', adcVals(:, 2)) ']);']
+        'core_u8    = adc_cores(channel);'
+        'channel_u8 = adc_channels(channel);'
         }, newline);
     set_param(blk, 'Parameters', 'core_u8, channel_u8');
     set_param(blk, 'Name', 'MABY_ADC_CHANNEL');
