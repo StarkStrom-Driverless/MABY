@@ -1,18 +1,5 @@
-#include "maby_isr.h"
+#include "maby_isr_priv.h"
 #include "maby_mem.h"
-#include "maby_tim.h"
-
-#include <kernel/dpl/HwiP.h>
-
-
-struct MABY_ISR_HDL {
-    MABY_ISR_TYPE type;
-    MABY_SEM_HDL* sem;
-    void* args;
-    MABY_PERF_MON_HDL* perf;
-    HwiP_Object hwi;
-    bool hwi_active;
-};
 
 
 MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* args,
@@ -28,15 +15,26 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* a
     hdl->perf = perf;
 
     switch(isr_type) {
-        case MABY_ISR_TYPE_TIMER: 
-            if (maby_isr_timer_start(hdl) != MABY_OK) goto err_2;
+        case MABY_ISR_TYPE_TIMER:
+            hdl->stat = MABY_PERF_MON_MIET;
+            if (maby_isr_timer_start(hdl) != MABY_OK) goto err_2; 
             break;
 
-        default: break;
+        case MABY_ISR_TYPE_MCAN0 ... MABY_ISR_TYPE_MCAN7:
+            hdl->stat = (MABY_PERF_MON_STATICS_T)(MABY_PERF_MON_C0IET + (isr_type - MABY_ISR_TYPE_MCAN0));
+            if (maby_isr_mcan_start(hdl) != MABY_OK) goto err_3;
+            break;
+
+        default: goto err_3;
+
     }
 
     return hdl;
 
+err_3:
+    maby_isr_mcan_stop(hdl);
+    maby_mem_free(hdl);
+    goto err_1;
 err_2:
     maby_isr_timer_stop(hdl);
     maby_mem_free(hdl);
@@ -48,7 +46,14 @@ MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
     switch(hdl->type) {
-        case MABY_ISR_TYPE_TIMER: maby_isr_timer_stop(hdl);
+        case MABY_ISR_TYPE_TIMER:
+            maby_isr_timer_stop(hdl);
+            break;
+
+        case MABY_ISR_TYPE_MCAN0 ... MABY_ISR_TYPE_MCAN7:
+            maby_isr_mcan_stop(hdl);
+            break;
+
         default: break;
     }
 
