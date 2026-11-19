@@ -1,4 +1,5 @@
 #include "maby_can_ll.h"
+#include "maby_can_stb.h"
 #include "maby_mem.h"
 #include "maby_tim.h"
 
@@ -28,6 +29,7 @@ typedef struct {
     uint32_t base;
     uint32_t baudrate;
     bool running;
+    MABY_CAN_STB_HDL* stb;
 } MABY_CAN_LL_PRIV;
 
 
@@ -135,8 +137,14 @@ MABY_CAN_LL_HDL* maby_can_ll_init(uint8_t channel, uint32_t baudrate) {
 
     if (can_ll_configure(priv) != MABY_OK) goto err_2;
 
+    priv->stb = maby_can_stb_create((MABY_CAN_STB_T)(MABY_CAN_STB_CAN0 + channel));
+    if (priv->stb == NULL) goto err_2;
+    if (maby_can_stb_deactivate(priv->stb) != MABY_OK) goto err_3;
+
     return &priv->pub;
 
+err_3:
+    maby_can_stb_free(priv->stb);
 err_2:
     maby_mem_free(priv);
 err_1:
@@ -153,6 +161,7 @@ MABY_RET maby_can_ll_deinit(MABY_CAN_LL_HDL* hdl) {
     MCAN_enableIntr(priv->base, MCAN_INTR_MASK_ALL, (uint32_t)FALSE);
     MCAN_clearIntrStatus(priv->base, MCAN_getIntrStatus(priv->base));
 
+    maby_can_stb_free(priv->stb);
     maby_mem_free(priv);
 
     return MABY_OK;
