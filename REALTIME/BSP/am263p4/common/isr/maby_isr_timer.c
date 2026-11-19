@@ -1,5 +1,5 @@
+#include "maby_isr_priv.h"
 #include "maby_tim.h"
-#include "maby_isr.h"
 
 #include "ti_drivers_config.h"
 #include <drivers/rti.h>
@@ -7,17 +7,7 @@
 
 
 #define MABY_ISR_TIMER_TICKS_PER_US (CONFIG_RTI_MABY_TIM_CNTR0_OUTPUT_CLK_HZ / 1000000u)
-#define MABY_ISR_TIMER_PRIORITY     1u
 
-
-struct MABY_ISR_HDL {
-    MABY_ISR_TYPE type;
-    MABY_SEM_HDL* sem;
-    void* args;
-    MABY_PERF_MON_HDL* perf;
-    HwiP_Object hwi;
-    bool hwi_active;
-};
 
 static void maby_isr_timer(void* args) {
     MABY_ISR_HDL* hdl = (MABY_ISR_HDL*)args;
