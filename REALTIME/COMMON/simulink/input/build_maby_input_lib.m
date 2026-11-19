@@ -23,11 +23,16 @@ function build_maby_input_lib()
     setenv('PATH', strjoin(p, ':'));
 
 
+    addpath(fileparts(here));
+    [pinNames, pinVals] = maby_pin_map(fullfile(bspDir, 'am263p4', 'lp', 'simulink', 'inputs.json'), {'bank', 'pin_num'});
+    pinIds = bitor(bitshift(pinVals(:, 1), 8), pinVals(:, 2));
+
+
     def = legacy_code('initialize');
     def.SFunctionName = 'maby_input_sfcn';
-    def.StartFcnSpec  = 'void sl_maby_input_create(uint8 p1, uint8 p2, uint8 work1[1])';
-    def.TerminateFcnSpec = 'void sl_maby_input_destroy(uint8 p1, uint8 p2)';
-    def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint8 p1, uint8 p2)';
+    def.StartFcnSpec  = 'void sl_maby_input_create(uint16 p1, uint8 work1[1])';
+    def.TerminateFcnSpec = 'void sl_maby_input_destroy(uint16 p1)';
+    def.OutputFcnSpec = 'boolean y1 = sl_maby_input_read(uint16 p1)';
     def.HeaderFiles   = {'sl_maby_input.h'};
     def.SourceFiles   = {'sl_maby_input.c', 'maby_input.c', 'maby_mem.c', 'maby_common_io.c', 'maby_print.c', 'maby_uart.c'};
     def.IncPaths      = [{here, incDir}, cmnInc];
@@ -60,20 +65,13 @@ function build_maby_input_lib()
     names = strtrim(strsplit(get_param(blk, 'Parameters'), ','));
 
     pt = find_param(m, names{1});
-    pt.Name     = 'bank';
-    pt.Prompt   = 'Bank (A, B, ...)';
-    pt.Type     = 'edit';
-    pt.Evaluate = 'off';
-    pt.Tunable  = 'off';
-    pt.Value    = 'A';
-
-    pt = find_param(m, names{2});
-    pt.Name     = 'id';
-    pt.Prompt   = 'ID (0..15)';
-    pt.Type     = 'edit';
-    pt.Evaluate = 'on';
-    pt.Tunable  = 'off';
-    pt.Value    = '0';
+    pt.Name        = 'pin';
+    pt.Prompt      = 'Pin';
+    pt.Type        = 'popup';
+    pt.TypeOptions = pinNames;
+    pt.Evaluate    = 'on';
+    pt.Tunable     = 'off';
+    pt.Value       = pinNames{1};
 
     for k = 1:numel(m.Parameters)
         if strcmp(m.Parameters(k).Name, 'ShowSpec')
@@ -83,19 +81,9 @@ function build_maby_input_lib()
     end
 
 
-    m.Initialization = strjoin({ ...
-        'bank = strtrim(bank);'
-        'if numel(bank) ~= 1 || ~isletter(bank)'
-        '    error(''bank must be a charachter (z. B. A).'');'
-        'end'
-        'if ~isscalar(id) || id < 0 || id > 15 || id ~= fix(id)'
-        '    error(''id must be a number between 0 and 15'');'
-        'end'
-        'bank_u8 = uint8(upper(bank));'
-        'id_u8   = uint8(id);'
-        }, newline);
+    m.Initialization = ['pin_ids = uint16([' sprintf('%d ', pinIds) ']);' newline 'pin_u16 = pin_ids(pin);'];
 
-    set_param(blk, 'Parameters', 'bank_u8, id_u8');
+    set_param(blk, 'Parameters', 'pin_u16');
     set_param(blk, 'Name', 'maby_input');
 
     set_param(lib, 'EnableLBRepository', 'on');

@@ -1,21 +1,15 @@
 #include "sl_maby_output.h"
 
-void sl_maby_output_create(char bank, uint8_t id, uint8_t* result) {
-    MABY_PIN pin_id = PIN(bank, id);
-
-    maby_output_create(pin_id);
+void sl_maby_output_create(uint16_t pin, uint8_t* result) {
+    maby_output_create((MABY_PIN)pin);
 
     *result = 1;
 }
 
-void sl_maby_output_destroy(char bank, uint8_t id) {
-    MABY_PIN pin_id = PIN(bank, id);
-
-    maby_output_destroy(pin_id);
+void sl_maby_output_destroy(uint16_t pin) {
+    maby_output_destroy((MABY_PIN)pin);
 }
 
-void sl_maby_output_write(char bank, uint8_t id, bool state) {
-    MABY_PIN pin_id = PIN(bank, id);
-
-    maby_output_write(pin_id, state);
+void sl_maby_output_write(uint16_t pin, bool state) {
+    maby_output_write((MABY_PIN)pin, state);
 }

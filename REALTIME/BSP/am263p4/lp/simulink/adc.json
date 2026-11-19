@@ -1,0 +1,4 @@
+[
+    { "name": "ADC0_AIN0", "core": 0, "channel": 0 },
+    { "name": "ADC0_AIN1", "core": 0, "channel": 1 }
+]
