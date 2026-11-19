@@ -144,6 +144,13 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     model_initialize();
 
+    uint64_t step_ns = (uint64_t)(model_M->Timing.stepSize0 * 1e9 + 0.5);
+    if (step_ns != MABY_STEP_NS) {
+        MABY_PRINT(MABY_LOG_ERROR, "model step size %u us does not match MABY_STEP_NS %u us, set Fixed-step size in Simulink",
+                   (unsigned)(step_ns / 1000u), (unsigned)(MABY_STEP_NS / 1000u));
+        goto err_3;
+    }
+
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL);
     if (hdl->perf_mon_hdl == NULL) goto err_3;
 
