@@ -15,7 +15,7 @@ add_custom_target(sysconfig)
 
 function(maby_add_sysconfig core)
     string(REPLACE "_" "-" context ${core})
-    set(src ${MABY_ROOT}/BSP/am263p4/${core}/${core}.syscfg)
+    set(src ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/${core}/${core}.syscfg)
     set(out ${CMAKE_BINARY_DIR}/syscfg/${core})
     set(stamp ${out}/sysconfig.stamp)
     set(cmd ${SYSCONFIG_CLI}

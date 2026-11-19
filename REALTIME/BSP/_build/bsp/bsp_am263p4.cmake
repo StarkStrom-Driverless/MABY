@@ -1,6 +1,6 @@
-include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
-
 set(MABY_BSP_BOARD lp CACHE STRING "Board folder below BSP/am263p4 (lp)")
+
+include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
 set(MABY_BSP_CORE_model r5fss0_0)
 set(MABY_BSP_CORE_can   r5fss1_0)
@@ -53,7 +53,7 @@ foreach(prog model can)
     maby_add_sysconfig(${core})
     set(MABY_BSP_SOURCES_${prog}      ${MABY_BSP_SOURCES_COMMON}  ${MABY_SYSCFG_SOURCES_${core}})
     set(MABY_BSP_INCLUDES_${prog}     ${MABY_BSP_INCLUDES_COMMON} ${MABY_SYSCFG_INCLUDES_${core}})
-    set(linker ${MABY_ROOT}/BSP/am263p4/${core}/${core}.cmd)
+    set(linker ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/${core}/${core}.cmd)
     set(MABY_BSP_LINK_${prog}         ${MABY_BSP_LINK_COMMON} -Wl,-m=${CMAKE_BINARY_DIR}/${prog}.map ${linker})
     set(MABY_BSP_LINK_DEPENDS_${prog} ${linker} ${MABY_ROOT}/BSP/am263p4/common/shm_memory.cmd ${MABY_ROOT}/BSP/am263p4/common/shm_sections.cmd)
 endforeach()
@@ -134,8 +134,8 @@ function(maby_bsp_add_image_targets)
     set(jtag ${CMAKE_BINARY_DIR}/jtag)
     set(MABY_TI_GEL_DIR ${MABY_CCS_PATH}/ccs_base/emulation/gel/AM263Px)
     set(MABY_JTAG_GEL   ${jtag}/am263p4.gel)
-    configure_file(${MABY_ROOT}/BSP/am263p4/jtag/am263p4.gel.in   ${MABY_JTAG_GEL} @ONLY)
-    configure_file(${MABY_ROOT}/BSP/am263p4/jtag/am263p4.ccxml.in ${jtag}/am263p4.ccxml @ONLY)
+    configure_file(${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/jtag/am263p4.gel.in   ${MABY_JTAG_GEL} @ONLY)
+    configure_file(${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/jtag/am263p4.ccxml.in ${jtag}/am263p4.ccxml @ONLY)
 
     set(loads)
     foreach(prog ${progs})
@@ -143,7 +143,7 @@ function(maby_bsp_add_image_targets)
     endforeach()
 
     add_custom_target(am263p4-jtag
-        COMMAND ${MABY_CCS_PATH}/scripting/run.sh ${MABY_ROOT}/BSP/am263p4/jtag/load.js ${jtag}/am263p4.ccxml ${loads}
+        COMMAND ${MABY_CCS_PATH}/scripting/run.sh ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/jtag/load.js ${jtag}/am263p4.ccxml ${loads}
         USES_TERMINAL
         VERBATIM
     )
