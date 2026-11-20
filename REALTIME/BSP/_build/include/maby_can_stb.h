@@ -4,7 +4,7 @@
 #include "maby_common.h"
 
 typedef enum {
-    MABY_CAN_STB_CAN0,
+    MABY_CAN_STB_CAN0 = 0,
     MABY_CAN_STB_CAN1,
     MABY_CAN_STB_CAN2,
     MABY_CAN_STB_CAN3,
