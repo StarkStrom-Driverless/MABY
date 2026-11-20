@@ -2,9 +2,58 @@
 #define _SHM_ORGA_H_
 
 #include "tgtsys_config.h"
-#include "can_config.h"
+#include "can_codec.h"
 #include "maby_perf_mon.h"
 #include "maby_ring.h"
+
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN0) && !CAN_CODEC_CAN0_AVAILABLE
+#error "can0: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN0) && !CAN_CODEC_CAN0_AVAILABLE
+#error "can0: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN1) && !CAN_CODEC_CAN1_AVAILABLE
+#error "can1: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN1) && !CAN_CODEC_CAN1_AVAILABLE
+#error "can1: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN2) && !CAN_CODEC_CAN2_AVAILABLE
+#error "can2: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN2) && !CAN_CODEC_CAN2_AVAILABLE
+#error "can2: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN3) && !CAN_CODEC_CAN3_AVAILABLE
+#error "can3: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN3) && !CAN_CODEC_CAN3_AVAILABLE
+#error "can3: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN4) && !CAN_CODEC_CAN4_AVAILABLE
+#error "can4: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN4) && !CAN_CODEC_CAN4_AVAILABLE
+#error "can4: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN5) && !CAN_CODEC_CAN5_AVAILABLE
+#error "can5: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN5) && !CAN_CODEC_CAN5_AVAILABLE
+#error "can5: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN6) && !CAN_CODEC_CAN6_AVAILABLE
+#error "can6: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN6) && !CAN_CODEC_CAN6_AVAILABLE
+#error "can6: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN7) && !CAN_CODEC_CAN7_AVAILABLE
+#error "can7: DECODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN7) && !CAN_CODEC_CAN7_AVAILABLE
+#error "can7: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
 
 typedef struct {
 #if MABY_CONFIG_DECODE(TGTSYS_CONFIG_CAN0)

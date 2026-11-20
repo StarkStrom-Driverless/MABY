@@ -5,7 +5,7 @@
 #include "maby_tim.h"
 #include "maby_can.h"
 
-#include "can_config.h"
+#include "can_codec.h"
 #include "shm_orga.h"
 
 #include MABY_RTW_HEADER

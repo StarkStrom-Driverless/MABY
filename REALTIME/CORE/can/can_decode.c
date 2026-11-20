@@ -6,7 +6,7 @@
 
 #include "can.h"
 #include "can_decode.h"
-#include "can_config.h"
+#include "can_codec.h"
 #include "shm_orga.h"
 #include "tgtsys_config.h"
 

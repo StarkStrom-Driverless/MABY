@@ -16,6 +16,8 @@
 const gpio       = scripting.addModule("/drivers/gpio/gpio", {}, false);
 const gpio1      = gpio.addInstance();
 const gpio2      = gpio.addInstance();
+const gpio3      = gpio.addInstance();
+const gpio4      = gpio.addInstance();
 const ipc        = scripting.addModule("/drivers/ipc/ipc");
 const rti        = scripting.addModule("/drivers/rti/rti", {}, false);
 const rti1       = rti.addInstance();
@@ -36,11 +38,19 @@ const mpu_armv78 = mpu_armv7.addInstance();
  */
 gpio1.$name          = "CONFIG_GPIO0";
 gpio1.pinDir         = "OUTPUT";
-gpio1.GPIO_n.$assign = "PR0_PRU0_GPIO0";
+gpio1.GPIO_n.$assign = "EPWM14_B";
 
 gpio2.$name          = "CONFIG_GPIO1";
 gpio2.pinDir         = "OUTPUT";
 gpio2.GPIO_n.$assign = "EPWM14_A";
+
+gpio3.$name          = "CONFIG_GPIO2";
+gpio3.pu_pd          = "pu";
+gpio3.GPIO_n.$assign = "EPWM1_A";
+
+gpio4.$name          = "CONFIG_GPIO3";
+gpio4.pu_pd          = "pu";
+gpio4.GPIO_n.$assign = "EPWM1_B";
 
 ipc.r5fss0_1 = "NONE";
 ipc.r5fss1_0 = "notify";

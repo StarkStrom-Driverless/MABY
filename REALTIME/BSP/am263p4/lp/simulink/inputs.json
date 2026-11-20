@@ -1,4 +1,4 @@
 [
-    { "name": "GPIO0_91", "bank": 0, "pin_num": 91 },
-    { "name": "GPIO0_71", "bank": 0, "pin_num": 71 }
+    { "name": "EPWM1_A", "bank": 0, "pin_num": 45 },
+    { "name": "EPWM1_B", "bank": 0, "pin_num": 46 }
 ]
