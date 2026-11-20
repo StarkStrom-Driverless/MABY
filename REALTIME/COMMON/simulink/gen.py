@@ -1,0 +1,90 @@
+import argparse
+import importlib.util
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "TOOLS" / "LIBS" / "PY_SFUNC"))
+sys.path.insert(0, str(ROOT / "TOOLS" / "LIBS" / "PY_CANFUNC"))
+
+from maby_canfunc import MabyCanFuncError
+from maby_sfunc import MabySFuncBuilder, MabySFuncError
+
+GENERATORS = ("input", "output", "adc", "pwm", "can")
+
+COMMON_INCLUDE = (
+    "BSP/_build/include",
+    "PLAT/_build/include",
+    "COMMON/maby_common/_build/include",
+    "COMMON/maby_print/_build/include",
+    "COMMON/maby_assert/_build/include",
+)
+
+BSP_SRC_PATH = (
+    "PLAT/linux/mem",
+    "BSP/linux/common",
+    "COMMON/maby_print",
+    "BSP/linux/uart",
+)
+
+BSP_SOURCES = (
+    "maby_mem.c",
+    "maby_common_io.c",
+    "maby_print.c",
+    "maby_uart.c",
+)
+
+
+class Context:
+    def __init__(self, target):
+        self.root = ROOT
+        self.target = target
+        self.bsp = ROOT / "BSP" / target / "simulink"
+        self.simulink_dir = "_BUILD/gen/simulink"
+        self.can_dir = "_BUILD/gen/can"
+        if not self.bsp.is_dir():
+            raise SystemExit(f"Target '{target}': {self.bsp} existiert nicht")
+
+    def json(self, name):
+        return str(self.bsp / name)
+
+    def simulink_out(self, name):
+        return f"{self.simulink_dir}/{name}"
+
+    def builder(self, name, bsp=True):
+        b = MabySFuncBuilder(name).root(self.root).include(*COMMON_INCLUDE)
+        if bsp:
+            b.src_path(*BSP_SRC_PATH).sources(*BSP_SOURCES)
+        return b
+
+
+def load(name):
+    path = HERE / name / f"gen_{name}.py"
+    spec = importlib.util.spec_from_file_location(f"gen_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-Code.")
+    parser.add_argument("--target", default="am263p4/lp", help="BSP-Target, z.B. am263p4/lp oder linux")
+    parser.add_argument("--only", nargs="+", choices=GENERATORS, help="nur diese Generatoren")
+    args = parser.parse_args()
+
+    ctx = Context(args.target)
+    for name in args.only or GENERATORS:
+        try:
+            written = load(name).generate(ctx)
+        except (MabySFuncError, MabyCanFuncError) as e:
+            print(f"{name}: FEHLER: {e}", file=sys.stderr)
+            return 1
+        print(f"{name}: {len(written)} Dateien")
+        for p in written:
+            print(f"    {Path(p).relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

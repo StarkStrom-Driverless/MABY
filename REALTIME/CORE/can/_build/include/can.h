@@ -10,7 +10,7 @@
 #include "maby_canfd_ll.h"
 #include "maby_perf_mon.h"
 #include "maby_ring.h"
-#include "can_config.h"
+#include "can_codec.h"
 
 
 #define MABY_CAN_NUM_CHANNELS 8   /* Slots in MABY_CAN.can[] */

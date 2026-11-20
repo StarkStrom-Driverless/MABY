@@ -3,7 +3,7 @@
 #include "maby_canfd_ll.h"
 #include "maby_tim.h"
 #include "can.h"
-#include "can_config.h"
+#include "can_codec.h"
 #include "shm_orga.h"
 
 static void maby_can_encode_all(MABY_CAN* hdl) {

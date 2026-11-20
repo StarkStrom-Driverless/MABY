@@ -1,4 +1,4 @@
 [
-    { "name": "EPWM0_A", "core": 0, "channel": 0 },
-    { "name": "EPWM0_B", "core": 0, "channel": 1 }
+    { "name": "EPWM2_A", "core": 0, "channel": 47 },
+    { "name": "EPWM2_B", "core": 0, "channel": 48 }
 ]
