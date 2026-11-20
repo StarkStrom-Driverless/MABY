@@ -3,6 +3,7 @@
 
 
 #define ENABLE      0x01u   /* Kanal ist auf dem Zielsystem vorhanden und wird geoeffnet */
+#define DISABLE     0x00u
 #define DECODE      0x02u   /* empfangene Frames dekodieren (DBC) */
 #define ENCODE      0x04u   /* Frames aus dem Modell kodieren und senden (DBC) */
 #define PASS        0x08u   /* Rohframes unveraendert durchreichen (ohne DBC) */
