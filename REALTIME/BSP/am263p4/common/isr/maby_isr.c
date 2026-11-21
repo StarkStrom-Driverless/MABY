@@ -25,6 +25,11 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* a
             if (maby_isr_mcan_start(hdl) != MABY_OK) goto err_3;
             break;
 
+        case MABY_ISR_TYPE_MCANFD0 ... MABY_ISR_TYPE_MCANFD7:
+            hdl->stat = (MABY_PERF_MON_STATICS_T)(MABY_PERF_MON_C0IET + (isr_type - MABY_ISR_TYPE_MCANFD0));
+            if (maby_isr_mcan_start(hdl) != MABY_OK) goto err_3;
+            break;
+
         default: goto err_3;
 
     }
@@ -51,6 +56,7 @@ MABY_RET maby_isr_detach(MABY_ISR_HDL* hdl) {
             break;
 
         case MABY_ISR_TYPE_MCAN0 ... MABY_ISR_TYPE_MCAN7:
+        case MABY_ISR_TYPE_MCANFD0 ... MABY_ISR_TYPE_MCANFD7:
             maby_isr_mcan_stop(hdl);
             break;
 

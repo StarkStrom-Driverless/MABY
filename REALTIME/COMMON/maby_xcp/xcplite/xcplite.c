@@ -539,20 +539,28 @@ uint8_t XcpWriteMta(uint8_t size, const uint8_t *data) {
         //     sleepUs(1);
         // }
 
-        // Fast write with "atomic" copies of basic types, assuming correctly aligned target memory locations
+        // Fast write with "atomic" copies of basic types, assuming correctly aligned target memory locations.
+        // The source is NOT aligned: DOWNLOAD data starts at CRO byte 2. Read it with memcpy (byte / unaligned
+        // loads) - a direct 64 bit load becomes LDRD, which raises an alignment fault on Cortex-R5 (AM263).
         switch (size) {
         case 1:
             *local_mut.mta_ptr = *data;
             break;
-        case 2:
-            *(uint16_t *)local_mut.mta_ptr = *(uint16_t *)data;
-            break;
-        case 4:
-            *(uint32_t *)local_mut.mta_ptr = *(uint32_t *)data;
-            break;
-        case 8:
-            *(uint64_t *)local_mut.mta_ptr = *(uint64_t *)data;
-            break;
+        case 2: {
+            uint16_t v;
+            memcpy(&v, data, sizeof(v));
+            *(uint16_t *)local_mut.mta_ptr = v;
+        } break;
+        case 4: {
+            uint32_t v;
+            memcpy(&v, data, sizeof(v));
+            *(uint32_t *)local_mut.mta_ptr = v;
+        } break;
+        case 8: {
+            uint64_t v;
+            memcpy(&v, data, sizeof(v));
+            *(uint64_t *)local_mut.mta_ptr = v;
+        } break;
         default:
             memcpy(local_mut.mta_ptr, data, size);
             break;

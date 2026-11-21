@@ -2,6 +2,7 @@
 #include "maby_can_stb.h"
 #include "maby_mem.h"
 #include "maby_tim.h"
+#include "maby_can_map.h"
 
 #include <string.h>
 #include <stdbool.h>
@@ -126,18 +127,21 @@ static MABY_RET can_ll_configure(MABY_CAN_LL_PRIV* priv) {
 MABY_CAN_LL_HDL* maby_can_ll_init(uint8_t channel, uint32_t baudrate) {
     if (channel >= MABY_CAN_LL_NUM_CHANNELS) goto err_1;
 
+    int mcan = maby_can_map(channel);
+    if (mcan < 0 || mcan >= (int)MABY_CAN_LL_NUM_CHANNELS) goto err_1;
+
     MABY_CAN_LL_PRIV* priv = maby_mem_calloc(sizeof(MABY_CAN_LL_PRIV));
     if (priv == NULL) goto err_1;
 
     priv->pub.fd = -1;
     priv->pub.channel = channel;
-    priv->base = CSL_MCAN0_MSG_RAM_U_BASE + ((uint32_t)channel * MABY_CAN_LL_BASE_STRIDE);
+    priv->base = CSL_MCAN0_MSG_RAM_U_BASE + ((uint32_t)mcan * MABY_CAN_LL_BASE_STRIDE);
     priv->baudrate = baudrate;
     priv->running = false;
 
     if (can_ll_configure(priv) != MABY_OK) goto err_2;
 
-    priv->stb = maby_can_stb_create((MABY_CAN_STB_T)(MABY_CAN_STB_CAN0 + channel));
+    priv->stb = maby_can_stb_create((MABY_CAN_STB_T)(MABY_CAN_STB_CAN0 + mcan));
     if (priv->stb == NULL) goto err_2;
     if (maby_can_stb_deactivate(priv->stb) != MABY_OK) goto err_3;
 
