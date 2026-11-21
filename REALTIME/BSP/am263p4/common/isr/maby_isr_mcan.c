@@ -1,6 +1,6 @@
 #include "maby_isr_priv.h"
-#include "maby_can_ll.h"
 #include "maby_tim.h"
+#include "maby_can_map.h"
 
 #include <drivers/mcan.h>
 #include <drivers/hw_include/cslr_soc.h>
@@ -9,9 +9,15 @@
 #define MABY_ISR_MCAN_BASE_STRIDE   0x10000u
 
 
+static uint32_t maby_isr_mcan_channel(MABY_ISR_TYPE type) {
+    int channel = (type >= MABY_ISR_TYPE_MCANFD0) ? (int)(type - MABY_ISR_TYPE_MCANFD0) : (int)(type - MABY_ISR_TYPE_MCAN0);
+
+    return (uint32_t)maby_can_map(channel);
+}
+
 static void maby_isr_mcan(void* args) {
     MABY_ISR_HDL* hdl = (MABY_ISR_HDL*)args;
-    uint32_t base = CSL_MCAN0_MSG_RAM_U_BASE + ((uint32_t)((MABY_CAN_LL_HDL*)hdl->args)->channel * MABY_ISR_MCAN_BASE_STRIDE);
+    uint32_t base = CSL_MCAN0_MSG_RAM_U_BASE + (maby_isr_mcan_channel(hdl->type) * MABY_ISR_MCAN_BASE_STRIDE);
 
     MCAN_clearIntrStatus(base, MCAN_getIntrStatus(base));
 
@@ -22,12 +28,10 @@ static void maby_isr_mcan(void* args) {
 MABY_RET maby_isr_mcan_start(MABY_ISR_HDL* hdl) {
     if (hdl == NULL) goto err_1;
 
-    MABY_CAN_LL_HDL* ll = (MABY_CAN_LL_HDL*)hdl->args;
-
     HwiP_Params params;
     HwiP_Params_init(&params);
 
-    switch(ll->channel) {
+    switch(maby_isr_mcan_channel(hdl->type)) {
         case 0: params.intNum = CSLR_R5FSS0_CORE0_INTR_MCAN0_MCAN_LVL_INT_0; break;
         case 1: params.intNum = CSLR_R5FSS0_CORE0_INTR_MCAN1_MCAN_LVL_INT_0; break;
         case 2: params.intNum = CSLR_R5FSS0_CORE0_INTR_MCAN2_MCAN_LVL_INT_0; break;
