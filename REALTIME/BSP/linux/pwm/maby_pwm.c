@@ -13,26 +13,10 @@
 #include <errno.h>
 
 
-MABY_RET maby_pwm_core_init(uint8_t core, uint16_t prescaler, uint32_t max_counter) {
-    (void) core;
-    (void) prescaler;
-    (void) max_counter;
-    return MABY_OK;
-}
 
-MABY_RET maby_pwm_core_update(uint8_t core) {
-    (void) core;
-    return MABY_OK;
-}
 
-MABY_RET maby_pwm_core_destroy(uint8_t core) {
-    (void) core;
-    return MABY_OK;
-}
-
-/*---------------------------------------------------------------------------*/
-
-MABY_RET maby_pwm_channel_init(uint8_t core, uint8_t channel) {
+MABY_RET maby_pwm_create(uint32_t base, uint8_t channel, uint32_t frequency) {
+    (void) frequency;
 
     if (mkdir("dev/pwm/", 0755) == -1 && errno != EEXIST) {
         MABY_PRINT(MABY_LOG_INFO, "Folder already exists");
@@ -43,14 +27,14 @@ MABY_RET maby_pwm_channel_init(uint8_t core, uint8_t channel) {
         g_pwm_hdl = maby_common_io_hdl_create(maby_pwm_t);
     }
 
-    if (maby_common_io_add(g_pwm_hdl, PIN('A' + core, channel)) != MABY_OK) {
+    if (maby_common_io_add(g_pwm_hdl, PIN('A' + base, channel)) != MABY_OK) {
         return MABY_ERR;
     }
 
     return MABY_OK;
 }
 
-MABY_RET maby_pwm_channel_update(uint8_t core, uint8_t channel, double value) {
+MABY_RET maby_pwm_update(uint32_t core, uint8_t channel, double value) {
     if (g_pwm_hdl == NULL) {
         return MABY_ERR;
     }
@@ -81,7 +65,7 @@ MABY_RET maby_pwm_channel_update(uint8_t core, uint8_t channel, double value) {
     return MABY_OK;
 }
 
-MABY_RET maby_pwm_channel_destroy(uint8_t core, uint8_t channel) {
+MABY_RET maby_pwm_free(uint32_t core, uint8_t channel) {
     maby_common_io_hdl_destroy(&g_pwm_hdl, PIN('A' + core, channel));
     rmdir("dev/pwm/");
     return MABY_OK;

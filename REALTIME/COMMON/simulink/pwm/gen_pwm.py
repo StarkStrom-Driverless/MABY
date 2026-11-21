@@ -1,7 +1,6 @@
 from maby_sfunc import MabySFuncBoxBuilder, MabySFuncCFuncBuilder
 
 DEFAULT_FREQUENCY = 1000
-DEFAULT_MAX_COUNTER = 1000
 
 
 def generate(ctx):
@@ -16,30 +15,25 @@ def generate(ctx):
     box.color("orange")
     box.edit("frequency", DEFAULT_FREQUENCY, prompt="Frequency [Hz]", min=1)
 
-    box.start(MabySFuncCFuncBuilder("sl_maby_pwm_init")
-              .param.uint8("core")
+    box.start(MabySFuncCFuncBuilder("sl_maby_pwm_create")
+              .param.uint32("base")
               .param.uint8("channel")
-              .param.uint16("frequency")
-              .body(f"""
-                  maby_pwm_core_init(core, frequency, {DEFAULT_MAX_COUNTER});
-                  maby_pwm_channel_init(core, channel);
-              """))
+              .param.uint32("frequency")
+              .call("maby_pwm_create(base, channel, frequency)"))
 
     box.output(MabySFuncCFuncBuilder("sl_maby_pwm_write")
-               .param.uint8("core")
+               .param.uint32("base")
                .param.uint8("channel")
                .input.double("value")
                .body("""
-                   maby_pwm_core_update(core);
-                   maby_pwm_channel_update(core, channel, value);
+                   maby_pwm_update(base, channel, value);
                """))
 
     box.terminate(MabySFuncCFuncBuilder("sl_maby_pwm_destroy")
-                  .param.uint8("core")
+                  .param.uint32("base")
                   .param.uint8("channel")
                   .body("""
-                      maby_pwm_channel_destroy(core, channel);
-                      maby_pwm_core_destroy(core);
+                      maby_pwm_free(base, channel);
                   """))
 
     builder.add(box)
