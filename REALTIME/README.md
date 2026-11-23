@@ -1,85 +1,177 @@
 # REALTIME
 
-Realtime software of the MABY: drivers (BSP), Simulink wrappers, engines and the programs that are built from them.
+The realtime part of MABY: a Simulink model plus a CAN process, built from one code base for
+several targets (currently **Linux** for simulation and the **TI AM263P4** LaunchPad).
 
-## Structure
+---
+
+## Table of contents
+
+- [Architecture](#architecture)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Simulink workflow](#simulink-workflow)
+- [Building](#building)
+- [Running on Linux](#running-on-linux)
+- [Running on the AM263P4](#running-on-the-am263p4)
+- [Configuration](#configuration)
+
+---
+
+## Architecture
+
 ```
-REALTIME/
-  CMakeLists.txt        global entry: selects the target (TGTSYS) and the model (MDL)
-  BSP/                  hardware (can, adc, pwm, input, output, isr, ipc, shm, tim, uart, bsp)
-    _build/include/     driver API headers (maby_*.h, maby_bsp.h)
-    linux/ am263p4/     implementations per target (linux = emulation, am263p4 = real hardware)
-    am263p4/common/     drivers shared by all cores
-    am263p4/<core>/     per core (r5fss0_0 lockstep: model, r5fss1_0: can)
-    _build/tgtsys/      tgtsys_<tgt>.cmake  compiler / toolchain / flags per target
-    _build/bsp/         bsp_<tgt>.cmake     BSP sources per target and program
-  PLAT/                 software / operating system (sem, mtx, thread, mem)
-    _build/include/     API headers
-    linux/              implementations (later: freertos/)
-    _build/             plat_<plat>.cmake   PLAT sources per operating system
-  COMMON/maby_common/   shared types, io, ipc, makros
-  COMMON/maby_print/    MABY_PRINT (formats a line, writes it via maby_uart_write)
-  COMMON/maby_assert/   MABY_ASSERT (prints, then maby_bsp_halt())
-  COMMON/simulink/      S-function wrappers (+ build_libs.m, clean.m)
-  CORE/                 engines: model/ can/ eth/ (platform independent), entry points main_<prog>_start() / main_<prog>_stop()
-  APP/                  programs: <tgt>/model/main.c, <tgt>/can/main.c (target specific startup, calls main_<prog>_start(), linux: waits and calls main_<prog>_stop())
-    _build/CMakeLists.txt   collects the sources of all layers, defines the programs
-  tools/vcan.sh         virtual CAN interfaces (linux)
-  _BUILD/               generated, not tracked (see below)
+            ┌──────────────────────────────────────────────┐
+  APP       │  start-up code per target (main.c)           │
+            ├──────────────────────────────────────────────┤
+  CORE      │  model  ·  can  ·  eth                       │
+            ├──────────────────────┬───────────────────────┤
+  COMMON    │  platform-independent helpers (can, xcp,     │
+            │  shm, ring, perf_mon, simulink generators)   │
+            ├──────────────────────┼───────────────────────┤
+  PLAT      │  OS layer            │  BSP  hardware layer  │
+            │  threads, sems, mem  │  io, can, ipc, shm    │
+            └──────────────────────┴───────────────────────┘
 ```
-Every layer has a `_build/sources.cmake` that only lists its sources and include paths.
-`APP/_build/CMakeLists.txt` includes them and compiles each program directly from source (no static libraries).
 
-## Build
+| Folder     | Content |
+|------------|---------|
+| `APP/`     | Start-up per target (`APP/<target>/{model,can}/main.c`) and the target system config `APP/_build/include/tgtsys_<target>.h`. |
+| `CORE/`    | The main applications: `model` (Simulink model), `can` (CAN gateway / codec), `eth`. Free of platform dependencies. |
+| `COMMON/`  | Platform-independent functionality used by `CORE`, including the Simulink block generators in `COMMON/simulink/`. |
+| `PLAT/`    | OS abstraction (threads, semaphores, memory). Lets e.g. an STM32 and a TI chip share FreeRTOS while using different BSPs. |
+| `BSP/`     | Hardware abstraction per target: low-level CAN, IO, ADC, PWM, IPC, shared memory. The board's IO is described in `BSP/<target>/<board>/simulink/*.json`, which drives the Simulink blocks. |
+| `TOOLS/`   | Helper scripts and the Python libraries `PY_SFUNC` (S-function generator) and `PY_CANFUNC` (CAN codec generator). |
+| `_BUILD/`  | All generated and compiled output. Never edit by hand. |
 
-### 1. Simulink libraries and model code (MATLAB, once / after model changes)
+---
+
+## Prerequisites
+
+| For        | Needed |
+|------------|--------|
+| all        | CMake, Python 3, MATLAB/Simulink with Embedded Coder |
+| Linux      | GCC, `vcan` kernel module |
+| AM263P4    | TI MCU+ SDK `am263px`, TI ARM-CLANG (`ti-cgt-armllvm`), SysConfig, CCS (for JTAG) |
+
+The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4 --target maby-help`.
+
+---
+
+## Quick start
+
+```shell
+# 1. MATLAB
+cd COMMON/simulink
+build_libs              % generate the Simulink block libraries (once / after a JSON change)
+cd ../../CORE/model
+init_model('model')     % apply the global model config (once)
+model_build             % generate the model C code into _BUILD/model_ert_rtw
+
+# 2. Shell
+cmake -S . -B _BUILD/linux -DTGTSYS=linux
+cmake --build _BUILD/linux
+```
+
+---
+
+## Simulink workflow
+
+The model lives in `CORE/model/model.slx`.
+
+| Script | Where | What it does |
+|--------|-------|--------------|
+| `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py` and builds the block libraries (input, output, adc, pwm, can) into `_BUILD/gen/simulink/<lib>/`. Run once and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
+| `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file into `_BUILD/model_ert_rtw/`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+
+The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
+e.g. `BSP/am263p4/lp/simulink/pwm.json`. `build_libs` uses the target `am263p4/lp` by default:
+
 ```matlab
-cd REALTIME/COMMON/simulink
-build_libs                % S-function libraries, then refresh the Library Browser
-cd REALTIME/CORE/model
-model_build('model')      % generates the code into REALTIME/_BUILD/model_ert_rtw
+build_libs('am263p4/lp')
 ```
-`COMMON/simulink/clean.m` removes the generated files again.
-Without generated model code only `can` is built, `model` is skipped with a warning.
 
-### 1b. Generate CAN code and MATLAB blocks from the DBCs
-```bash
-pip install cantools
-TOOLS/maby_convert.py                       # TUI, config: TOOLS/convert.toml (or --config <file>)
-TOOLS/maby_convert.py --generate [--all]    # without TUI
-```
-`convert.toml` holds the own node (`node`, its messages are TX, all others RX), the output folder, the
-`CANx -> DBC` assignment and the messages that get a Simulink block. In the TUI `Enter` opens a CAN, the left
-column lists its messages, `Right` switches to the generated files of the selected message, `g` generates the
-MATLAB block of one message, `a` all of the CAN, `?` shows all keys. Afterwards run `build_libs` in MATLAB.
+---
 
-### 2. Configure (once per target)
-```bash
-cd REALTIME
+## Building
+
+### Configure (once per target)
+
+```shell
 cmake -S . -B _BUILD/linux   -DTGTSYS=linux
-cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4     # needs tiarmclang, see BSP/_build/tgtsys/
+cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4
 ```
-Each target has its own build directory `_BUILD/<tgt>`. Optional: `-DMDL=<model name>` (default `model`).
 
-### 3. Compile
-```bash
-cmake --build _BUILD/linux -j                      # all programs
-cmake --build _BUILD/linux --target can            # a single program
-cmake --build _BUILD/linux --clean-first -j        # rebuild
-cmake --build _BUILD/linux --target clean          # remove objects / binaries
+### Compile
+
+```shell
+cmake --build _BUILD/linux
+cmake --build _BUILD/am263p4
 ```
-The binaries end up in `_BUILD/<tgt>/` (`model`, `can`; `.out` on am263p4).
 
-### 4. Run (linux)
-```bash
-sudo tools/vcan.sh up                              # virtual CAN interfaces can0..can5
-_BUILD/linux/model                                 # terminal 1
-_BUILD/linux/can                                   # terminal 2
+The `model` program is only built when generated model code exists (`model_build` was run).
+
+### AM263P4 targets
+
+| Target | Description |
+|--------|-------------|
+| `all`                | Build all programs (default). |
+| `sysconfig`          | Regenerate the SysConfig code of all cores. **Required after every `.syscfg` change** — a normal build does not do this. |
+| `sysconfig_<core>`   | Regenerate one core (`r5fss0_0`, `r5fss1_0`). |
+| `am263p4-jtag`       | Build and load via JTAG (XDS110) into the cores and run (DEVBOOT mode). |
+| `am263p4-image`      | Build and pack everything into `maby.mcelf`. |
+| `am263p4-flash`      | Flash bootloader + image via UART (UART boot mode). |
+| `am263p4-load`       | Load the image via UART into RAM and run it (UART boot mode). |
+| `maby-help`          | Show all targets and the current options. |
+
+Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`.
+
+---
+
+## Running on Linux
+
+Create the virtual CAN interfaces (as root):
+
+```shell
+sudo TOOLS/vcan.sh up
 ```
-Stop with Ctrl+C (SIGINT/SIGTERM).
 
-## Add a new target
-1. `BSP/_build/tgtsys/tgtsys_<tgt>.cmake` – compiler, flags, `MABY_COMPILE_DEFINITIONS`, `MABY_LINK_LIBRARIES`
-2. `BSP/_build/bsp/bsp_<tgt>.cmake` – `MABY_BSP_SOURCES_<prog>` per program (optional `MABY_BSP_INCLUDES_<prog>`)
-3. `BSP/<tgt>/...` – driver implementations incl. `maby_bsp_init()` / `maby_bsp_wait_exit()` / `maby_bsp_halt()` / `maby_uart_write()`
-4. `set(MABY_PLAT <plat>)` in the tgtsys file and `PLAT/_build/plat_<plat>.cmake` – `MABY_PLAT_SOURCES`
+Then start both programs from `REALTIME/`, each in its own terminal
+(`./tmux_realtime` opens a ready-made tmux session):
+
+```shell
+./_BUILD/linux/can
+```
+
+```shell
+./_BUILD/linux/model
+```
+
+Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).
+
+---
+
+## Running on the AM263P4
+
+1. Set the boot switches to **DEVBOOT** and connect the XDS110 USB port.
+2. Build and load:
+
+   ```shell
+   cmake --build _BUILD/am263p4 --target am263p4-jtag
+   ```
+
+If the XDS110 does not connect (error `-260`), reconnect USB, close any open CCS debug session and try again.
+
+---
+
+## Configuration
+
+| What | Where |
+|------|-------|
+| CAN channels (enable, baud rate, CAN/CAN FD, encode/decode/pass) | `APP/_build/include/tgtsys_<target>.h` |
+| Logical CAN channel → MCAN instance | `BSP/am263p4/<board>/can_map/maby_can_map.c` |
+| CAN database for the codec | `BSP/<target>/<board>/simulink/can.json` |
+| Board pins for the Simulink blocks | `BSP/<target>/<board>/simulink/*.json` |
+| Pin mux / peripherals (AM263P4) | `BSP/am263p4/<board>/<core>/<core>.syscfg` |
+| Model cycle time | `MABY_STEP_NS` in `CORE/model/_build/include/model.h` and `FixedStep` in `init_model.m` |
