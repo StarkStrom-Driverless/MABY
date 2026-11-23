@@ -1,3 +1,4 @@
+%% 
 function model_build(mdl, elf)
 % model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
 %
@@ -33,15 +34,15 @@ function model_build(mdl, elf)
         'CodeGenFolder', altCode, 'CacheFolder', altCache));
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
-    simulink = fullfile(root, 'COMMON', 'simulink');
     addpath(here);
-    addpath(fullfile(simulink, 'output'));
-    addpath(fullfile(simulink, 'input'));
-    addpath(fullfile(simulink, 'adc'));
-    addpath(fullfile(simulink, 'pwm'));
-    canDir = fullfile(root, '_BUILD', 'gen', 'simulink');
-    if exist(canDir, 'dir')
-        addpath(canDir);
+    genDir = fullfile(root, '_BUILD', 'gen', 'simulink');
+    if ~exist(genDir, 'dir')
+        error('model_build:libs', 'Keine Simulink-Libs in %s - zuerst build_libs ausfuehren', genDir);
+    end
+    libs = dir(genDir);
+    libs = libs([libs.isdir] & ~startsWith({libs.name}, '.'));
+    for k = 1:numel(libs)
+        addpath(fullfile(genDir, libs(k).name));
     end
     load_system(mdl);
 
