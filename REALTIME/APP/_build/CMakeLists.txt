@@ -68,6 +68,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_SL_INCLUDES} 
         ${MABY_CORE_MODEL_INCLUDES}
     )
+    target_compile_definitions(model PRIVATE PORTABLE_WORDSIZES)
     target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_model})
     set_target_properties(model PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_model}")
 endif()
