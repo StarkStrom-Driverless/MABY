@@ -2,12 +2,16 @@ function init_model(mdl)
 
     here = fileparts(mfilename('fullpath'));
 
-    simulink = fullfile(fileparts(fileparts(fileparts(here))), 'simulink');
+    root = fileparts(fileparts(here));
     addpath(here);
-    addpath(fullfile(simulink, 'output'));
-    addpath(fullfile(simulink, 'input'));
-    addpath(fullfile(simulink, 'adc'));
-    addpath(fullfile(simulink, 'pwm'));
+    genDir = fullfile(root, '_BUILD', 'gen', 'simulink');
+    if exist(genDir, 'dir')
+        libs = dir(genDir);
+        libs = libs([libs.isdir] & ~startsWith({libs.name}, '.'));
+        for k = 1:numel(libs)
+            addpath(fullfile(genDir, libs(k).name));
+        end
+    end
 
     if exist(mdl, 'file') == 4
         load_system(mdl);
@@ -25,6 +29,8 @@ function init_model(mdl)
     set_param(mdl, 'GenCodeOnly', 'on');
     set_param(mdl, 'GenerateSampleERTMain', 'off');
     set_param(mdl, 'SupportContinuousTime', 'on');
+    set_param(mdl, 'ProdEqTarget', 'on');
+    set_param(mdl, 'PortableWordSizes', 'on');
     save_system(mdl);
 
 end
