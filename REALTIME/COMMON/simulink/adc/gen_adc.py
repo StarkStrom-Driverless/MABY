@@ -18,8 +18,7 @@ def generate(ctx):
               .param.uint8("core")
               .param.uint8("channel")
               .body(f"""
-                  maby_adc_core_init(core, {DEFAULT_PRESCALER});
-                  maby_adc_channel_init(core, channel);
+                  maby_adc_create(core, channel);
               """))
 
     box.output(MabySFuncCFuncBuilder("sl_maby_adc_read")
@@ -27,16 +26,14 @@ def generate(ctx):
                .param.uint8("channel")
                .output.uint16("value")
                .body("""
-                   maby_adc_core_update(core);
-                   maby_adc_channel_update(core, channel, value);
+                   maby_adc_read(core, channel, value);
                """))
 
     box.terminate(MabySFuncCFuncBuilder("sl_maby_adc_destroy")
                   .param.uint8("core")
                   .param.uint8("channel")
                   .body("""
-                      maby_adc_channel_destroy(core, channel);
-                      maby_adc_core_destroy(core);
+                      maby_adc_free(core, channel);
                   """))
 
     builder.add(box)

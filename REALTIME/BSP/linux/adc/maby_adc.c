@@ -14,23 +14,7 @@
 
 #define MABY_ADC_BUF_LEN 256
 
-MABY_RET maby_adc_core_init(uint8_t core, uint16_t prescaler) {
-    (void) core;
-    (void) prescaler;
-    return MABY_OK;
-}
 
-MABY_RET maby_adc_core_update(uint8_t core) {
-    (void) core;
-    return MABY_OK;
-}
-
-MABY_RET maby_adc_core_destroy(uint8_t core) {
-    (void) core;
-    return MABY_OK;
-}
-
-/*---------------------------------------------------------------------------*/
 
 static void maby_adc_parse(IO* io, char* buf) {
     char* start = buf;
@@ -50,7 +34,7 @@ static void maby_adc_parse(IO* io, char* buf) {
     }
 }
 
-MABY_RET maby_adc_channel_init(uint8_t core, uint8_t channel) {
+MABY_RET maby_adc_create(uint8_t core, uint8_t channel) {
     MABY_PIN pin_id = PIN('A' + core, channel);
 
     if (mkdir("dev/adc/", 0755) == -1 && errno != EEXIST) {
@@ -71,7 +55,7 @@ MABY_RET maby_adc_channel_init(uint8_t core, uint8_t channel) {
     return maby_common_io_add(g_adc_hdl, pin_id);
 }
 
-MABY_RET maby_adc_channel_update(uint8_t core, uint8_t channel, uint16_t* value) {
+MABY_RET maby_adc_read(uint8_t core, uint8_t channel, uint16_t* value) {
     if (g_adc_hdl == NULL) {
         return MABY_ERR;
     }
@@ -96,7 +80,7 @@ MABY_RET maby_adc_channel_update(uint8_t core, uint8_t channel, uint16_t* value)
     return MABY_OK;
 }
 
-MABY_RET maby_adc_channel_destroy(uint8_t core, uint8_t channel) {
+MABY_RET maby_adc_free(uint8_t core, uint8_t channel) {
     maby_common_io_hdl_destroy(&g_adc_hdl, PIN('A' + core, channel));
     rmdir("dev/adc/");
     return MABY_OK;
