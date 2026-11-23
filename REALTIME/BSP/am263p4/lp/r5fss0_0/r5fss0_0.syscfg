@@ -13,6 +13,9 @@
 /**
  * Import the modules used in this configuration.
  */
+const adc        = scripting.addModule("/drivers/adc/adc", {}, false);
+const adc1       = adc.addInstance();
+const adc2       = adc.addInstance();
 const epwm       = scripting.addModule("/drivers/epwm/epwm", {}, false);
 const epwm1      = epwm.addInstance();
 const gpio       = scripting.addModule("/drivers/gpio/gpio", {}, false);
@@ -38,6 +41,22 @@ const mpu_armv78 = mpu_armv7.addInstance();
 /**
  * Write custom configuration values to the imported modules.
  */
+adc1.$name            = "CONFIG_ADC0_0";
+adc1.ADC.AIN0.$assign = "ADC0_AIN0";
+adc1.ADC.AIN1.$used   = false;
+adc1.ADC.AIN2.$used   = false;
+adc1.ADC.AIN3.$used   = false;
+adc1.ADC.AIN4.$used   = false;
+adc1.ADC.AIN5.$used   = false;
+
+adc2.$name          = "CONFIG_ADC1_0";
+adc2.ADC.$assign    = "ADC1";
+adc2.ADC.AIN1.$used = false;
+adc2.ADC.AIN2.$used = false;
+adc2.ADC.AIN3.$used = false;
+adc2.ADC.AIN4.$used = false;
+adc2.ADC.AIN5.$used = false;
+
 epwm1.epwmTimebase_emulationMode = "EPWM_EMULATION_FREE_RUN";
 epwm1.$name                      = "CONFIG_EPWM2";
 epwm1.EPWM.$assign               = "EPWM2";
@@ -76,6 +95,7 @@ const soc_ctrl_adc1   = soc_ctrl_adc.addInstance({}, false);
 soc_ctrl_adc1.$name   = "soc_ctrl_adc0";
 const soc_ctrl        = scripting.addModule("/drivers/soc_ctrl/soc_ctrl", {}, false);
 soc_ctrl.soc_ctrl_adc = soc_ctrl_adc1;
+adc.adcReferences     = soc_ctrl_adc1;
 
 const soc_ctrl_cmpss    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_cmpss", {}, false);
 const soc_ctrl_cmpss1   = soc_ctrl_cmpss.addInstance({}, false);
@@ -151,3 +171,11 @@ mpu_armv78.size         = 15;
 mpu_armv78.allowExecute = false;
 mpu_armv78.attributes   = "NonCached";
 mpu_armv78.baseAddr     = 0x701D0000;
+
+/**
+ * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
+ * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
+ * re-solve from scratch.
+ */
+adc1.ADC.$suggestSolution      = "ADC0";
+adc2.ADC.AIN0.$suggestSolution = "ADC1_AIN0";
