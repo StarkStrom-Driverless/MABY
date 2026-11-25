@@ -6,6 +6,7 @@ include(${MABY_ROOT}/COMMON/shm_orga/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_perf_mon/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/can/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
+include(${MABY_ROOT}/CORE/eth/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_ring/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_can/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_canfd/_build/sources.cmake)
@@ -35,6 +36,29 @@ target_include_directories(can PRIVATE
 )
 target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_can})
 set_target_properties(can PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_can}")
+
+# ---- eth ---------------------------------------------------------------
+if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
+    add_executable(eth
+        ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c
+        ${MABY_BSP_SOURCES_eth}
+        ${MABY_PLAT_SOURCES}
+        ${MABY_COMMON_SOURCES}
+        ${MABY_COMMON_PERF_MON_SOURCES}
+        ${MABY_CORE_ETH_SOURCES}
+    )
+    target_include_directories(eth PRIVATE
+        ${MABY_ROOT}/APP/_build/include
+        ${MABY_BSP_INCLUDES}
+        ${MABY_BSP_INCLUDES_eth}
+        ${MABY_PLAT_INCLUDES}
+        ${MABY_COMMON_INCLUDES}
+        ${MABY_COMMON_PERF_MON_INCLUDES}
+        ${MABY_CORE_ETH_INCLUDES}
+    )
+    target_link_libraries(eth PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_eth})
+    set_target_properties(eth PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_eth}")
+endif()
 
 # ---- model -------------------------------------------------------------
 if(MABY_MODEL_AVAILABLE)
@@ -84,6 +108,7 @@ string(JOIN "\n" MABY_HELP_TEXT
     "Targets:"
     "  all                   build all programs (default)"
     "  can                   build can"
+    "  eth                   build eth (linux only)"
     "  model                 build model (needs generated model code)"
     "  clean                 remove objects and binaries"
     "  maby-help             this help"
