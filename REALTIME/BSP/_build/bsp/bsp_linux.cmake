@@ -21,6 +21,7 @@ set(MABY_BSP_SOURCES_COMMON
 
 set(MABY_BSP_SOURCES_model ${MABY_BSP_SOURCES_COMMON})
 set(MABY_BSP_SOURCES_can   ${MABY_BSP_SOURCES_COMMON})
+set(MABY_BSP_SOURCES_eth   ${MABY_BSP_SOURCES_COMMON})
 
 function(maby_bsp_add_image_targets)
 endfunction()
