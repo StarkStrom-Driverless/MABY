@@ -4,6 +4,7 @@ include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
 set(MABY_BSP_CORE_model r5fss0_0)
 set(MABY_BSP_CORE_can   r5fss1_0)
+set(MABY_BSP_CORE_eth   r5fss1_1)
 
 set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/bsp/maby_bsp.c
@@ -49,7 +50,7 @@ set(MABY_BSP_LINK_COMMON
     -llibsysbm.a
 )
 
-foreach(prog model can)
+foreach(prog model can eth)
     set(core ${MABY_BSP_CORE_${prog}})
     maby_add_sysconfig(${core})
     set(MABY_BSP_SOURCES_${prog}      ${MABY_BSP_SOURCES_COMMON}  ${MABY_SYSCFG_SOURCES_${core}})
@@ -83,7 +84,7 @@ function(maby_bsp_add_image_targets)
 
     set(images)
     set(progs)
-    foreach(prog model can)
+    foreach(prog model can eth)
         if(TARGET ${prog})
             set(core ${MABY_BSP_CORE_${prog}})
             list(APPEND images --core-img=${MABY_BSP_CORE_ID_${core}}:$<TARGET_FILE:${prog}>)
@@ -153,7 +154,7 @@ endfunction()
 
 set(MABY_BSP_HELP
     "  sysconfig             regenerate the SysConfig code of all cores"
-    "  sysconfig_<core>      regenerate one core (r5fss0_0, r5fss1_0)"
+    "  sysconfig_<core>      regenerate one core (r5fss0_0, r5fss1_0, r5fss1_1)"
     "  am263p4-image         build all programs and pack them into maby.mcelf"
     "  am263p4-flash         am263p4-image, then flash bootloader + maby.mcelf via UART (UART boot mode)"
     "  am263p4-load          am263p4-image, then load maby.mcelf via UART into RAM and run it (UART boot mode, after every reset)"
@@ -171,5 +172,5 @@ set(MABY_BSP_HELP
     "  MABY_PYTHON           ${MABY_PYTHON}"
     "  MABY_CCS_PATH         ${MABY_CCS_PATH}"
     " "
-    "Cores: model -> ${MABY_BSP_CORE_model}, can -> ${MABY_BSP_CORE_can}"
+    "Cores: model -> ${MABY_BSP_CORE_model}, can -> ${MABY_BSP_CORE_can}, eth -> ${MABY_BSP_CORE_eth}"
 )

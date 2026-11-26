@@ -81,7 +81,7 @@ gpio4.GPIO_n.$assign = "EPWM1_B";
 
 ipc.r5fss0_1 = "NONE";
 ipc.r5fss1_0 = "notify";
-ipc.r5fss1_1 = "NONE";
+ipc.r5fss1_1 = "notify";
 
 rti1.$name             = "CONFIG_RTI_MABY_TIM";
 rti1.clkSource         = "SYS_CLK";

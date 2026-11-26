@@ -33,6 +33,10 @@ static MABY_RET ipc_remote_core(MABY_IPC_LINE line, MABY_IPC_MODE mode, uint32_t
             *core = (mode == MABY_IPC_MASTER) ? CSL_CORE_ID_R5FSS1_0 : CSL_CORE_ID_R5FSS0_0;
             return MABY_OK;
 
+        case MABY_IPC_LINE_CORE0_CORE3:
+            *core = (mode == MABY_IPC_MASTER) ? CSL_CORE_ID_R5FSS1_1 : CSL_CORE_ID_R5FSS0_0;
+            return MABY_OK;
+
         default:
             return MABY_ERR;
     }
@@ -113,7 +117,8 @@ err_1:
 MABY_RET maby_ipc_sync(MABY_IPC_HDL* hdl) {
     if (hdl == NULL) goto err_1;
 
-    if (IpcNotify_syncAll(MABY_IPC_SYNC_TIMEOUT_MS) != SystemP_SUCCESS) goto err_1;
+    if (IpcNotify_sendSync(hdl->remote_core) != SystemP_SUCCESS) goto err_1;
+    if (IpcNotify_waitSync(hdl->remote_core, MABY_IPC_SYNC_TIMEOUT_MS) != SystemP_SUCCESS) goto err_1;
 
     return MABY_OK;
 
