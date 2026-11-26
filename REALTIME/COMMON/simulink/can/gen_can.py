@@ -99,7 +99,7 @@ def generate(ctx):
     written = codec.build(ctx.can_dir)
 
     builder = ctx.builder("maby_can", bsp=False)
-    builder.include(*CAN_INCLUDE, ctx.can_dir)
+    builder.include(*CAN_INCLUDE, ctx.can_dir, ctx.eth_dir)
     builder.src_path("COMMON/shm_orga")
     builder.sources("shm_orga.c")
 

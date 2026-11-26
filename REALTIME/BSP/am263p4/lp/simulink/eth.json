@@ -1,0 +1,8 @@
+{
+    "interfaces": {
+        "udp0": {
+            "rx": "proto/udp0_rx.proto",
+            "tx": "proto/udp0_tx.proto"
+        }
+    }
+}

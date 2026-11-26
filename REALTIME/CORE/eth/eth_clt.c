@@ -4,6 +4,7 @@
 #include "maby_thread.h"
 #include "maby_print.h"
 #include "maby_udp.h"
+#include "shm_orga.h"
 #include "string.h"
 #include <stdio.h>
 
@@ -15,9 +16,11 @@ void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
 
     if (maby_udp_socket(hdl->udp_clt_hdl) != MABY_OK) goto err_1;
 
-    MABY_UDP_BUFFER* tx_buffer = maby_udp_tx_buffer(hdl->udp_clt_hdl);
+    MABY_SHM_ORGA* shm = maby_shm_get(hdl->shm_hdl);
+    uint32_t lost = 0;
 
-    int cnt = 0;
+    (void)shm;
+    (void)lost;
 
     MABY_PRINT(MABY_LOG_INFO, "Started Client!");
 
@@ -30,8 +33,9 @@ void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
 
         switch(msg) {
             case MABY_IPC_MSG_CORE0_ETH:
-                tx_buffer->len = snprintf(tx_buffer->data, tx_buffer->max_len, "Hallo: %d\n", cnt++);
-                maby_udp_sendto(hdl->udp_clt_hdl);
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP0)
+                udp0_encode_pending(&shm->simulink_eth_tx.udp0, hdl->udp_clt_hdl, &lost);
+#endif
                 break;
         }
     }
