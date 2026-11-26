@@ -8,6 +8,7 @@ include(${MABY_ROOT}/CORE/can/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/eth/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_ring/_build/sources.cmake)
+include(${MABY_ROOT}/COMMON/nanopb/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_can/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_canfd/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_xcp/_build/sources.cmake)
@@ -49,6 +50,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_SHM_SOURCES}
         ${MABY_COMMON_PERF_MON_SOURCES}
         ${MABY_COMMON_RING_SOURCES}
+        ${MABY_COMMON_NANOPB_SOURCES}
         ${MABY_CORE_ETH_SOURCES}
     )
     target_include_directories(eth PRIVATE
@@ -60,6 +62,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_SHM_INCLUDES}
         ${MABY_COMMON_PERF_MON_INCLUDES}
         ${MABY_COMMON_RING_INCLUDES}
+        ${MABY_COMMON_NANOPB_INCLUDES}
         ${MABY_ROOT}/_BUILD/gen/can
         ${MABY_CORE_ETH_INCLUDES}
     )

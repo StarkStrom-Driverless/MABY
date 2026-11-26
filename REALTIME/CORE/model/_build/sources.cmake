@@ -19,6 +19,7 @@ if(MABY_RTW_SOURCES)
         ${MABY_ROOT}/CORE/model/_build/include 
         
         ${MABY_ROOT}/_BUILD/gen/can
+        ${MABY_ROOT}/_BUILD/gen/eth
 
         ${MABY_RTW_DIR}
     )

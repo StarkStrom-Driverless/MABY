@@ -7,7 +7,7 @@ foreach(dir ${MABY_SL_GEN_DIRS})
         list(APPEND MABY_SL_INCLUDES ${dir})
     endif()
 endforeach()
-list(APPEND MABY_SL_INCLUDES ${MABY_ROOT}/_BUILD/gen/can)
+list(APPEND MABY_SL_INCLUDES ${MABY_ROOT}/_BUILD/gen/can ${MABY_ROOT}/_BUILD/gen/eth)
 
 if(NOT MATLAB_ROOT AND EXISTS ${MABY_RTW_DIR}/${MDL}.mk)
     file(STRINGS ${MABY_RTW_DIR}/${MDL}.mk MATLAB_ROOT_LINE REGEX "^MATLAB_ROOT *=")

@@ -3,6 +3,7 @@
 
 #include "tgtsys_config.h"
 #include "can_codec.h"
+#include "eth_codec.h"
 #include "maby_perf_mon.h"
 #include "maby_ring.h"
 
@@ -53,6 +54,30 @@
 #endif
 #if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_CAN7) && !CAN_CODEC_CAN7_AVAILABLE
 #error "can7: ENCODE gesetzt, aber kein Code generiert (can.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP0) && !ETH_CODEC_UDP0_AVAILABLE
+#error "udp0: DECODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP0) && !ETH_CODEC_UDP0_AVAILABLE
+#error "udp0: ENCODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP1) && !ETH_CODEC_UDP1_AVAILABLE
+#error "udp1: DECODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP1) && !ETH_CODEC_UDP1_AVAILABLE
+#error "udp1: ENCODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP2) && !ETH_CODEC_UDP2_AVAILABLE
+#error "udp2: DECODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP2) && !ETH_CODEC_UDP2_AVAILABLE
+#error "udp2: ENCODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP3) && !ETH_CODEC_UDP3_AVAILABLE
+#error "udp3: DECODE gesetzt, aber kein Code generiert (eth.json)"
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP3) && !ETH_CODEC_UDP3_AVAILABLE
+#error "udp3: ENCODE gesetzt, aber kein Code generiert (eth.json)"
 #endif
 
 typedef struct {
@@ -112,6 +137,38 @@ typedef struct {
 }MABY_SHM_SIMULINK_CAN_TX;
 
 typedef struct {
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP0)
+    struct udp0_msgs_t udp0;
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP1)
+    struct udp1_msgs_t udp1;
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP2)
+    struct udp2_msgs_t udp2;
+#endif
+#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP3)
+    struct udp3_msgs_t udp3;
+#endif
+    uint8_t reserved;
+}MABY_SHM_SIMULINK_ETH_RX;
+
+typedef struct {
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP0)
+    struct udp0_tx_msgs_t udp0;
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP1)
+    struct udp1_tx_msgs_t udp1;
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP2)
+    struct udp2_tx_msgs_t udp2;
+#endif
+#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP3)
+    struct udp3_tx_msgs_t udp3;
+#endif
+    uint8_t reserved;
+}MABY_SHM_SIMULINK_ETH_TX;
+
+typedef struct {
 #if MABY_CONFIG_PASS(TGTSYS_CONFIG_CAN0)
     MABY_RING can0_rx;
     MABY_RING can0_tx;
@@ -150,6 +207,9 @@ typedef struct {
 typedef struct {
     MABY_SHM_SIMULINK_CAN_TX simulink_can_tx;
     MABY_SHM_SIMULINK_CAN_RX simulink_can_rx;
+
+    MABY_SHM_SIMULINK_ETH_TX simulink_eth_tx;
+    MABY_SHM_SIMULINK_ETH_RX simulink_eth_rx;
 
     MABY_SHM_RING_CAN_TXRX raw_can_txrx;
 
