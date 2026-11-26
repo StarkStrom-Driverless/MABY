@@ -44,7 +44,9 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_BSP_SOURCES_eth}
         ${MABY_PLAT_SOURCES}
         ${MABY_COMMON_SOURCES}
+        ${MABY_COMMON_SHM_SOURCES}
         ${MABY_COMMON_PERF_MON_SOURCES}
+        ${MABY_COMMON_RING_SOURCES}
         ${MABY_CORE_ETH_SOURCES}
     )
     target_include_directories(eth PRIVATE
@@ -53,7 +55,10 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_BSP_INCLUDES_eth}
         ${MABY_PLAT_INCLUDES}
         ${MABY_COMMON_INCLUDES}
+        ${MABY_COMMON_SHM_INCLUDES}
         ${MABY_COMMON_PERF_MON_INCLUDES}
+        ${MABY_COMMON_RING_INCLUDES}
+        ${MABY_ROOT}/_BUILD/gen/can
         ${MABY_CORE_ETH_INCLUDES}
     )
     target_link_libraries(eth PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_eth})

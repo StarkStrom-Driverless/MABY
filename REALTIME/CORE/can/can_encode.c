@@ -81,16 +81,16 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
                 }
                 break;
 
-                case MABY_IPC_MSG_CAN0_TX_RAW: 
-                case MABY_IPC_MSG_CAN1_TX_RAW: 
-                case MABY_IPC_MSG_CAN2_TX_RAW: 
-                case MABY_IPC_MSG_CAN3_TX_RAW: 
-                case MABY_IPC_MSG_CAN4_TX_RAW: 
-                case MABY_IPC_MSG_CAN5_TX_RAW: 
-                case MABY_IPC_MSG_CAN6_TX_RAW: 
-                case MABY_IPC_MSG_CAN7_TX_RAW:
-                    maby_can_tx_raw(&hdl->can[msg - MABY_IPC_MSG_CAN0_TX_RAW]);
-                    break;
+            case MABY_IPC_MSG_CAN0_TX_RAW: 
+            case MABY_IPC_MSG_CAN1_TX_RAW: 
+            case MABY_IPC_MSG_CAN2_TX_RAW: 
+            case MABY_IPC_MSG_CAN3_TX_RAW: 
+            case MABY_IPC_MSG_CAN4_TX_RAW: 
+            case MABY_IPC_MSG_CAN5_TX_RAW: 
+            case MABY_IPC_MSG_CAN6_TX_RAW: 
+            case MABY_IPC_MSG_CAN7_TX_RAW:
+                maby_can_tx_raw(&hdl->can[msg - MABY_IPC_MSG_CAN0_TX_RAW]);
+                break;
 
             case MABY_IPC_MSG_CORE0EXIT:
                 goto err_1;
