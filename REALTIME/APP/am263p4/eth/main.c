@@ -1,4 +1,5 @@
 #include "main_eth.h"
+#include "eth_net.h"
 
 #include "ti_drivers_config.h"
 #include "ti_drivers_open_close.h"
@@ -14,11 +15,21 @@
 static StackType_t g_main_task_stack[MAIN_TASK_SIZE] __attribute__((aligned(32)));
 static StaticTask_t g_main_task_obj;
 
+static const ETH_NET_CFG g_net_cfg = {
+    .ip      = { 192, 168,  10,  77 },
+    .netmask = { 255, 255, 255,   0 },
+    .gateway = { 192, 168,  10,   1 },
+};
+
 static void main_task(void* args) {
     (void)args;
 
     Drivers_open();
     Board_driversOpen();
+
+    if (eth_net_init(&g_net_cfg) != MABY_OK) {
+        MABY_PRINT(MABY_LOG_ERROR, "eth_net_init failed");
+    }
 
     main_eth_start(0, NULL);
 

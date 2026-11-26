@@ -14,6 +14,7 @@ set(MABY_SYSCFG_FILES
 add_custom_target(sysconfig)
 
 function(maby_add_sysconfig core)
+    set(files ${MABY_SYSCFG_FILES} ${ARGN})
     string(REPLACE "_" "-" context ${core})
     set(src ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/${core}/${core}.syscfg)
     set(out ${CMAKE_BINARY_DIR}/syscfg/${core})
@@ -46,7 +47,7 @@ function(maby_add_sysconfig core)
     )
     add_dependencies(sysconfig sysconfig_${core})
 
-    list(TRANSFORM MABY_SYSCFG_FILES PREPEND ${out}/ OUTPUT_VARIABLE sources)
+    list(TRANSFORM files PREPEND ${out}/ OUTPUT_VARIABLE sources)
     set(MABY_SYSCFG_SOURCES_${core}  ${sources} PARENT_SCOPE)
     set(MABY_SYSCFG_INCLUDES_${core} ${out}     PARENT_SCOPE)
 endfunction()
