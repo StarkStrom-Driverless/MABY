@@ -39,8 +39,9 @@ set_target_properties(can PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_can}"
 
 # ---- eth ---------------------------------------------------------------
 if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
+    file(GLOB MABY_APP_ETH_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/APP/${TGTSYS}/eth/*.c)
     add_executable(eth
-        ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c
+        ${MABY_APP_ETH_SOURCES}
         ${MABY_BSP_SOURCES_eth}
         ${MABY_PLAT_SOURCES}
         ${MABY_COMMON_SOURCES}

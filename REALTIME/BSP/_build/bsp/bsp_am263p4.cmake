@@ -34,6 +34,44 @@ set(MABY_BSP_INCLUDES_COMMON
 
 set(MABY_SDK_PROFILE release CACHE STRING "MCU+ SDK library profile (release, debug)")
 
+set(MABY_BSP_SYSCFG_FILES_eth
+    ti_enet_config.c
+    ti_enet_dma_init.c
+    ti_enet_init.c
+    ti_enet_open_close.c
+    ti_enet_soc.c
+    ti_enet_lwipif.c
+)
+
+set(MABY_BSP_EXTRA_INCLUDES_eth
+    ${MCU_PLUS_SDK_PATH}/source/board/ethphy/enet/rtos_drivers/include
+    ${MCU_PLUS_SDK_PATH}/source/board/ethphy/port
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core/include
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core/include/phy
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core/include/core
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core/utils/include
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/core/lwipif/inc
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/hw_include
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/hw_include/mdio/V4
+    ${MCU_PLUS_SDK_PATH}/source/networking/enet/soc/am263px
+    ${MCU_PLUS_SDK_PATH}/source/networking/lwip/lwip-stack/src/include
+    ${MCU_PLUS_SDK_PATH}/source/networking/lwip/lwip-stack/contrib
+    ${MCU_PLUS_SDK_PATH}/source/networking/lwip/lwip-port/include
+    ${MCU_PLUS_SDK_PATH}/source/networking/lwip/lwip-port/freertos/include
+    ${MCU_PLUS_SDK_PATH}/source/networking/lwip/lwip-config/am263px/enet
+)
+
+set(MABY_BSP_EXTRA_LINK_eth
+    -Wl,-i${MCU_PLUS_SDK_PATH}/source/networking/enet/lib
+    -Wl,-i${MCU_PLUS_SDK_PATH}/source/networking/lwip/lib
+    -lenet-cpsw.am263px.r5f.ti-arm-clang.freertos.${MABY_SDK_PROFILE}.lib
+    -llwipif-cpsw-freertos.am263px.r5f.ti-arm-clang.${MABY_SDK_PROFILE}.lib
+    -llwip-freertos.am263px.r5f.ti-arm-clang.${MABY_SDK_PROFILE}.lib
+    -llwip-contrib-freertos.am263px.r5f.ti-arm-clang.${MABY_SDK_PROFILE}.lib
+)
+
 set(MABY_BSP_LINK_COMMON
     -Wl,--ram_model
     -Wl,--reread_libs
@@ -52,11 +90,11 @@ set(MABY_BSP_LINK_COMMON
 
 foreach(prog model can eth)
     set(core ${MABY_BSP_CORE_${prog}})
-    maby_add_sysconfig(${core})
-    set(MABY_BSP_SOURCES_${prog}      ${MABY_BSP_SOURCES_COMMON}  ${MABY_SYSCFG_SOURCES_${core}})
-    set(MABY_BSP_INCLUDES_${prog}     ${MABY_BSP_INCLUDES_COMMON} ${MABY_SYSCFG_INCLUDES_${core}})
+    maby_add_sysconfig(${core} ${MABY_BSP_SYSCFG_FILES_${prog}})
+    set(MABY_BSP_SOURCES_${prog}      ${MABY_BSP_SOURCES_COMMON} ${MABY_SYSCFG_SOURCES_${core}})
+    set(MABY_BSP_INCLUDES_${prog}     ${MABY_BSP_INCLUDES_COMMON} ${MABY_SYSCFG_INCLUDES_${core}} ${MABY_BSP_EXTRA_INCLUDES_${prog}})
     set(linker ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/${core}/${core}.cmd)
-    set(MABY_BSP_LINK_${prog}         ${MABY_BSP_LINK_COMMON} -Wl,-m=${CMAKE_BINARY_DIR}/${prog}.map ${linker})
+    set(MABY_BSP_LINK_${prog}         ${MABY_BSP_EXTRA_LINK_${prog}} ${MABY_BSP_LINK_COMMON} -Wl,-m=${CMAKE_BINARY_DIR}/${prog}.map ${linker})
     set(MABY_BSP_LINK_DEPENDS_${prog} ${linker} ${MABY_ROOT}/BSP/am263p4/common/shm_memory.cmd ${MABY_ROOT}/BSP/am263p4/common/shm_sections.cmd)
 endforeach()
 

@@ -61,6 +61,10 @@ SECTIONS
         .fini_array : {} palign(8)
     } > OCRAM
 
+    .bss:ENET_CPPI_DESC       (NOLOAD) : {} ALIGN (128) > CPPI_DESC
+    .bss:ENET_CPDMA_OBJ_MEM   (NOLOAD) : {} ALIGN (128) > OCRAM
+    .bss:ENET_DMA_PKT_MEMPOOL (NOLOAD) : {} ALIGN (128) > OCRAM
+
 #include "shm_sections.cmd"
 }
 
@@ -69,6 +73,7 @@ MEMORY
     R5F_VECS : ORIGIN = 0x00000000, LENGTH = 0x00000040
     R5F_TCMA : ORIGIN = 0x00000040, LENGTH = 0x00007FC0
     R5F_TCMB : ORIGIN = 0x00080000, LENGTH = 0x00008000
-    OCRAM    : ORIGIN = 0x70100000, LENGTH = 0x00040000
+    OCRAM    : ORIGIN = 0x70100000, LENGTH = 0x000C0000
+    CPPI_DESC: ORIGIN = 0x701C0000, LENGTH = 0x00004000
 #include "shm_memory.cmd"
 }
