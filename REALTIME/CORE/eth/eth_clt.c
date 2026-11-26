@@ -11,7 +11,7 @@ void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ETH* hdl = args;
 
     maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_PORT_OUT, 6969);
-    maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_IP4_OUT, 127, 0, 0, 1);
+    maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_IP4_OUT, 192, 168, 10, 76);
 
     if (maby_udp_socket(hdl->udp_clt_hdl) != MABY_OK) goto err_1;
 
