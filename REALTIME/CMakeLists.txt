@@ -12,6 +12,9 @@ include(${TGTSYS_FILE})
 
 project(maby C)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+file(CREATE_LINK ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_CURRENT_SOURCE_DIR}/compile_commands.json SYMBOLIC)
+
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 add_compile_definitions(${MABY_COMPILE_DEFINITIONS})
 

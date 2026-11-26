@@ -1,4 +1,7 @@
+#include "maby_ipc.h"
 #include "maby_mem.h"
+#include "maby_print.h"
+#include "maby_tim.h"
 
 #include "eth.h"
 #include "eth_srv.h"
@@ -27,21 +30,32 @@ void maby_engine_eth_destroy_hdl(MABY_ETH* hdl) {
 MABY_RET maby_engine_eth_start(MABY_ETH* hdl) {
     if (hdl == NULL) goto err_1;
 
+    
+    if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_1;
+    
+
+    hdl->ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE3, MABY_IPC_SLAVE);
+    if (hdl->ipc_hdl == NULL) goto err_1;
+    
+    if (maby_ipc_sync(hdl->ipc_hdl) == MABY_ERR) goto err_2;
+
     hdl->udp_srv_hdl = maby_udp_hdl_create(512);
-    if (hdl->udp_srv_hdl == NULL) goto err_1;
+    if (hdl->udp_srv_hdl == NULL) goto err_2;
 
     hdl->udp_clt_hdl = maby_udp_hdl_create(512);
-    if (hdl->udp_clt_hdl == NULL) goto err_2;
+    if (hdl->udp_clt_hdl == NULL) goto err_3;
 
     hdl->udp_srv_thread = maby_thread_create(1024, 10, maby_engine_model_task, hdl);
-    if (hdl->udp_srv_thread == NULL) goto err_3;
+    if (hdl->udp_srv_thread == NULL) goto err_4;
 
     return MABY_OK;
 
-err_3:
+err_4:
     maby_udp_hdl_free(hdl->udp_clt_hdl);
-err_2:
+err_3:
     maby_udp_hdl_free(hdl->udp_srv_hdl);
+err_2:
+    maby_ipc_free(hdl->ipc_hdl);
 err_1:
     return MABY_ERR;
 }

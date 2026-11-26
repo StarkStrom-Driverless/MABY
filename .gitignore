@@ -14,6 +14,7 @@ slprj/
 *.o
 *.obj
 REALTIME/_BUILD/
+REALTIME/compile_commands.json
 
 changelog/
 
@@ -46,3 +47,4 @@ LINUX_RT/LINUX_STD_PI4/*
 !LINUX_RT/LINUX_STD_PI4/kas
 !LINUX_RT/LINUX_STD_PI4/meta-maby
 !LINUX_RT/LINUX_STD_PI4/build.sh
+*.cache
