@@ -7,11 +7,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "TOOLS" / "LIBS" / "PY_SFUNC"))
 sys.path.insert(0, str(ROOT / "TOOLS" / "LIBS" / "PY_CANFUNC"))
+sys.path.insert(0, str(ROOT / "TOOLS" / "LIBS" / "PY_ETHFUNC"))
 
 from maby_canfunc import MabyCanFuncError
+from maby_ethfunc import MabyEthFuncError
 from maby_sfunc import MabySFuncBuilder, MabySFuncError
 
-GENERATORS = ("input", "output", "adc", "pwm", "can")
+GENERATORS = ("input", "output", "adc", "pwm", "eth", "can")
 
 COMMON_INCLUDE = (
     "BSP/_build/include",
@@ -43,6 +45,7 @@ class Context:
         self.bsp = ROOT / "BSP" / target / "simulink"
         self.simulink_dir = "_BUILD/gen/simulink"
         self.can_dir = "_BUILD/gen/can"
+        self.eth_dir = "_BUILD/gen/eth"
         if not self.bsp.is_dir():
             raise SystemExit(f"Target '{target}': {self.bsp} existiert nicht")
 
@@ -68,7 +71,7 @@ def load(name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-Code.")
+    parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-/ETH-Code.")
     parser.add_argument("--target", default="am263p4/lp", help="BSP-Target, z.B. am263p4/lp oder linux")
     parser.add_argument("--only", nargs="+", choices=GENERATORS, help="nur diese Generatoren")
     args = parser.parse_args()
@@ -77,7 +80,7 @@ def main():
     for name in args.only or GENERATORS:
         try:
             written = load(name).generate(ctx)
-        except (MabySFuncError, MabyCanFuncError) as e:
+        except (MabySFuncError, MabyCanFuncError, MabyEthFuncError) as e:
             print(f"{name}: FEHLER: {e}", file=sys.stderr)
             return 1
         print(f"{name}: {len(written)} Dateien")
