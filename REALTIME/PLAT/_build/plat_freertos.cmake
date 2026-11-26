@@ -3,5 +3,8 @@ set(MABY_PLAT_SOURCES
     ${MABY_ROOT}/PLAT/freertos/sem/maby_sem.c
     ${MABY_ROOT}/PLAT/freertos/mtx/maby_mtx.c
     ${MABY_ROOT}/PLAT/freertos/thread/maby_thread.c
+)
+
+set(MABY_PLAT_UDP_SOURCES
     ${MABY_ROOT}/PLAT/freertos/udp/maby_udp.c
 )

@@ -52,10 +52,10 @@ MABY_RET maby_engine_eth_start(MABY_ETH* hdl) {
     hdl->udp_clt_hdl = maby_udp_hdl_create(512);
     if (hdl->udp_clt_hdl == NULL) goto err_4;
 
-    hdl->udp_srv_thread = maby_thread_create(1024, 10, maby_eth_srv_task, hdl);
+    hdl->udp_srv_thread = maby_thread_create(4096, 10, maby_eth_srv_task, hdl);
     if (hdl->udp_srv_thread == NULL) goto err_5;
 
-    hdl->udp_clt_thread = maby_thread_create(1024, 10, maby_eth_clt_task, hdl);
+    hdl->udp_clt_thread = maby_thread_create(4096, 10, maby_eth_clt_task, hdl);
     if (hdl->udp_clt_hdl == NULL) goto err_6;
 
     return MABY_OK;
