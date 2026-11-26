@@ -26,6 +26,7 @@ function build_libs(target)
         'adc',    'build_maby_adc_lib'
         'pwm',    'build_maby_pwm_lib'
         'can',    'build_maby_can_lib'
+        'eth',    'build_maby_eth_lib'
     };
 
     for k = 1:size(libs, 1)
