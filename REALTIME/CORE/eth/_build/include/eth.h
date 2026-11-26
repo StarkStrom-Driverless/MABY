@@ -11,6 +11,7 @@ typedef struct {
     MABY_UDP_HDL* udp_srv_hdl;
     MABY_UDP_HDL* udp_clt_hdl;
     MABY_THREAD_HDL* udp_srv_thread;
+    MABY_THREAD_HDL* udp_clt_thread;
     MABY_IPC_HDL* ipc_hdl;
     MABY_SHM_HDL* shm_hdl;
 }MABY_ETH;

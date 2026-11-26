@@ -2,12 +2,12 @@
 #include "eth_srv.h"
 #include "maby_udp.h"
 
-void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
+void* maby_eth_srv_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ETH* hdl = args;
 
     maby_udp_args(hdl->udp_srv_hdl, MABY_UDP_PORT_IN, 6767);
-    maby_udp_args(hdl->udp_srv_hdl, MABY_UDP_PORT_OUT, 6969);
-    maby_udp_args(hdl->udp_srv_hdl, MABY_UDP_IP4_OUT, 127, 0, 0, 1);
+    // maby_udp_args(hdl->udp_srv_hdl, MABY_UDP_PORT_OUT, 6969);
+    // maby_udp_args(hdl->udp_srv_hdl, MABY_UDP_IP4_OUT, 127, 0, 0, 1);
 
     if (maby_udp_socket(hdl->udp_srv_hdl) != MABY_OK) goto err_1;
     if (maby_udp_bind(hdl->udp_srv_hdl) != MABY_OK) goto err_1;

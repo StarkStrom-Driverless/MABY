@@ -1,4 +1,5 @@
 #include "model.h"
+#include "maby_ipc.h"
 #include "maby_mem.h"
 #include "maby_thread.h"
 #include "maby_isr.h"
@@ -135,7 +136,12 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_MASTER);
     if (hdl->can_ipc_hdl == NULL) goto err_2;
 
-    if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
+    if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_ipc_can;
+
+    hdl->eth_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE3, MABY_IPC_MASTER);
+    if (hdl->eth_ipc_hdl == NULL) goto err_ipc_can;
+
+    if (maby_ipc_sync(hdl->eth_ipc_hdl) == MABY_ERR) goto err_ipc_eth;
      
     if (maby_engine_model_can_open(hdl) == MABY_ERR) goto err_can;
  
@@ -181,7 +187,12 @@ err_3:
     hdl->xcp = NULL;
 err_can:
     maby_engine_model_can_close(hdl);
+err_ipc_eth:
+    maby_ipc_free(hdl->eth_ipc_hdl);
+    hdl->eth_ipc_hdl = NULL;
+err_ipc_can:
     maby_ipc_free(hdl->can_ipc_hdl);
+    hdl->can_ipc_hdl = NULL;
 err_2:
     shm_orga_set(NULL);
     maby_shm_destroy(hdl->can_shm_hdl);
@@ -226,6 +237,11 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
         hdl->can_ipc_hdl = NULL;
     }
 
+    if (hdl->eth_ipc_hdl != NULL) {
+        maby_ipc_free(hdl->eth_ipc_hdl);
+        hdl->eth_ipc_hdl = NULL;
+    }
+
     if (hdl->can_shm_hdl != NULL) {
         shm_orga_set(NULL);
         maby_shm_destroy(hdl->can_shm_hdl);
@@ -256,6 +272,7 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get());     /* Delta zu MTJ */
 
         maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
+        maby_ipc_notify(hdl->eth_ipc_hdl, MABY_IPC_MSG_CORE0_ETH);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
 
     }

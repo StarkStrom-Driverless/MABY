@@ -3,6 +3,6 @@
 
 #include "maby_thread.h"
 
-void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args);
+void* maby_eth_srv_task(MABY_THREAD_HDL* self, void* args);
 
 #endif
