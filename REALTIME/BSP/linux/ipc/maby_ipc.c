@@ -42,8 +42,7 @@ typedef struct  {
 
 struct MABY_IPC_HDL {
     MABY_IPC_MODE mode;
-    MABY_IPC_CHANNEL* channel_a;
-    MABY_IPC_CHANNEL* channel_b;
+    MABY_IPC_CHANNEL* channel;
 };
 
 /*--------------------------------------------------------------------------------*/
@@ -200,22 +199,11 @@ MABY_IPC_HDL* maby_ipc_create(MABY_IPC_LINE line, MABY_IPC_MODE mode) {
 
     hdl->mode = mode;
 
-    if (mode == MABY_IPC_MASTER) {
-        hdl->channel_a = maby_ipc_channel_create(MABY_IPC_LINE_CORE0_CORE2, mode);
-        if (hdl->channel_a == NULL) goto err_2;
-
-        hdl->channel_b = maby_ipc_channel_create(MABY_IPC_LINE_CORE0_CORE3, mode);
-        if (hdl->channel_b == NULL) goto err_3;
-
-    } else {
-        hdl->channel_a = maby_ipc_channel_create(line, mode);
-        if (hdl->channel_a == NULL) goto err_2;
-    }
+    hdl->channel = maby_ipc_channel_create(line, mode);
+    if (hdl->channel == NULL) goto err_2;
 
     return hdl;
 
-err_3:
-    maby_ipc_channel_free(mode, hdl->channel_a);
 err_2:
     maby_mem_free(hdl);
 err_1:
@@ -228,8 +216,7 @@ MABY_RET maby_ipc_free(MABY_IPC_HDL* hdl) {
 
     if (hdl == NULL) return ret;
 
-    if (maby_ipc_channel_free(hdl->mode, hdl->channel_b) != MABY_OK) ret = MABY_ERR;
-    if (maby_ipc_channel_free(hdl->mode, hdl->channel_a) != MABY_OK) ret = MABY_ERR;
+    if (maby_ipc_channel_free(hdl->mode, hdl->channel) != MABY_OK) ret = MABY_ERR;
 
     maby_mem_free(hdl);
 
@@ -247,7 +234,7 @@ MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, MABY_IPC_MSG msg) {
 
     int32_t code = (int32_t)msg;
 
-    if (mq_send(hdl->channel_a->queue.queue, (const char*) &code, sizeof(code), 0) == -1) {
+    if (mq_send(hdl->channel->queue.queue, (const char*) &code, sizeof(code), 0) == -1) {
         return MABY_ERR;
     }
 
@@ -267,7 +254,7 @@ MABY_RET maby_ipc_wait(MABY_IPC_HDL* hdl, MABY_IPC_MSG* msg) {
     abs.tv_nsec %= 1000000000L;
 
     do {
-        len = mq_timedreceive(hdl->channel_a->queue.queue, (char*) &code, sizeof(code), NULL, &abs);
+        len = mq_timedreceive(hdl->channel->queue.queue, (char*) &code, sizeof(code), NULL, &abs);
     } while (len == -1 && errno == EINTR);
 
     if (len == -1) return errno == ETIMEDOUT ? MABY_TIMEOUT : MABY_ERR;
@@ -290,39 +277,23 @@ MABY_RET maby_ipc_sync(MABY_IPC_HDL* hdl) {
     ts.tv_nsec = 100000000;
 
     if (hdl->mode == MABY_IPC_MASTER) {
-        bool can_synced = false;
-        bool eth_synced = false;
-
-        MABY_PRINT(MABY_LOG_INFO, "SYNC TO CAN AND ETH");
+        MABY_PRINT(MABY_LOG_INFO, "SYNC TO %s", hdl->channel->queue.name);
         for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
-            if (!can_synced) sem_post(hdl->channel_a->sync.master.sem);
-            if (!eth_synced) sem_post(hdl->channel_b->sync.master.sem);
-
+            sem_post(hdl->channel->sync.master.sem);
             nanosleep(&ts, NULL);
-
-            if (!can_synced && sem_trywait(hdl->channel_a->sync.slave.sem) == 0) {
-                can_synced = true;
-                MABY_PRINT(MABY_LOG_INFO, "SYNCED TO CAN");
+            if (sem_trywait(hdl->channel->sync.slave.sem) == 0) {
+                MABY_PRINT(MABY_LOG_INFO, "SYNCED TO %s", hdl->channel->queue.name);
+                return MABY_OK;
             }
-            if (!eth_synced && sem_trywait(hdl->channel_b->sync.slave.sem) == 0) {
-                eth_synced = true;
-                MABY_PRINT(MABY_LOG_INFO, "SYNCED TO ETH");
-            }
-
-            if (can_synced && eth_synced) return MABY_OK;
         }
-
-        if (!can_synced) MABY_PRINT(MABY_LOG_ERROR, "SYNC TO CAN FAILED");
-        if (!eth_synced) MABY_PRINT(MABY_LOG_ERROR, "SYNC TO ETH FAILED");
-
     } else {
         MABY_PRINT(MABY_LOG_INFO, "SYNC TO MODEL");
         for (int i = 0; i < MABY_IPC_SYNC_TIME; i++) {
-            if (sem_trywait(hdl->channel_a->sync.master.sem) == -1) {
+            if (sem_trywait(hdl->channel->sync.master.sem) == -1) {
                 nanosleep(&ts, NULL);
                 continue;
             }
-            sem_post(hdl->channel_a->sync.slave.sem);
+            sem_post(hdl->channel->sync.slave.sem);
             MABY_PRINT(MABY_LOG_INFO, "SYNCED TO MODEL");
             return MABY_OK;
         }
