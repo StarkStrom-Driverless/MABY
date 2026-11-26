@@ -14,7 +14,10 @@ slprj/
 *.o
 *.obj
 REALTIME/_BUILD/
+REALTIME/compile_commands.json
 
 changelog/
 
 *.pyc
+
+*.cache
