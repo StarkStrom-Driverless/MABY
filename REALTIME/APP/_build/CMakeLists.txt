@@ -12,6 +12,7 @@ include(${MABY_ROOT}/COMMON/nanopb/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_can/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_canfd/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_xcp/_build/sources.cmake)
+include(${MABY_ROOT}/COMMON/maby_cli/_build/sources.cmake)
 
 # ---- can ---------------------------------------------------------------
 add_executable(can
@@ -23,6 +24,7 @@ add_executable(can
     ${MABY_COMMON_PERF_MON_SOURCES}
     ${MABY_CORE_CAN_SOURCES}
     ${MABY_COMMON_RING_SOURCES}
+    ${MABY_COMMON_CLI_SOURCES}
 )
 target_include_directories(can PRIVATE
     ${MABY_ROOT}/APP/_build/include
@@ -34,6 +36,7 @@ target_include_directories(can PRIVATE
     ${MABY_COMMON_PERF_MON_INCLUDES}
     ${MABY_CORE_CAN_INCLUDES}
     ${MABY_COMMON_RING_INCLUDES}
+    ${MABY_COMMON_CLI_INCLUDES}
 )
 target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_can})
 set_target_properties(can PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_can}")
@@ -52,6 +55,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_RING_SOURCES}
         ${MABY_COMMON_NANOPB_SOURCES}
         ${MABY_CORE_ETH_SOURCES}
+    ${MABY_COMMON_CLI_SOURCES}
     )
     target_include_directories(eth PRIVATE
         ${MABY_ROOT}/APP/_build/include
@@ -65,6 +69,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_NANOPB_INCLUDES}
         ${MABY_ROOT}/_BUILD/gen/can
         ${MABY_CORE_ETH_INCLUDES}
+        ${MABY_COMMON_CLI_INCLUDES}
     )
     target_link_libraries(eth PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_eth})
     set_target_properties(eth PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_eth}")
@@ -85,6 +90,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_COMMON_CAN_SOURCES}
         ${MABY_COMMON_CANFD_SOURCES}
         ${MABY_COMMON_XCP_SOURCES}
+        ${MABY_COMMON_CLI_SOURCES}
     )
     set_target_properties(model PROPERTIES OUTPUT_NAME ${MDL})
     target_include_directories(model PRIVATE
@@ -101,6 +107,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_COMMON_XCP_INCLUDES}
         ${MABY_SL_INCLUDES} 
         ${MABY_CORE_MODEL_INCLUDES}
+        ${MABY_COMMON_CLI_INCLUDES}
     )
     target_compile_definitions(model PRIVATE PORTABLE_WORDSIZES)
     target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_model})
