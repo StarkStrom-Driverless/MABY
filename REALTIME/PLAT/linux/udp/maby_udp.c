@@ -193,10 +193,10 @@ MABY_RET maby_udp_args(MABY_UDP_HDL* hdl, MABY_UDP_ARGS_T flag, ...) {
             break;
 
         case MABY_UDP_IP4_OUT: {
-            uint32_t ip0 = (uint8_t)va_arg(args, int);
-            uint32_t ip1 = (uint8_t)va_arg(args, int);
-            uint32_t ip2 = (uint8_t)va_arg(args, int);
-            uint32_t ip3 = (uint8_t)va_arg(args, int);
+            uint32_t ip0 = va_arg(args, int);
+            uint32_t ip1 = va_arg(args, int);
+            uint32_t ip2 = va_arg(args, int);
+            uint32_t ip3 = va_arg(args, int);
 
             hdl->remote_addr.addr.sin_family = AF_INET;
             hdl->remote_addr.addr.sin_addr.s_addr = htonl(
