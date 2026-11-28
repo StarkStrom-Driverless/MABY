@@ -21,6 +21,17 @@ static const ETH_NET_CFG g_net_cfg = {
     .gateway = { 192, 168,  10,   1 },
 };
 
+static char* cmd_args[] = {
+    "maby_eth",
+    "--dest-port", "6969",
+    "--dest-ip", "192.168.10.131",
+    "--host-port", "6767",
+    "--verbose", "0",
+    NULL
+};
+
+#define MAIN_ARGC ((int)(sizeof(cmd_args) / sizeof(cmd_args[0])) - 1)
+
 static void main_task(void* args) {
     (void)args;
 
@@ -31,7 +42,7 @@ static void main_task(void* args) {
         MABY_PRINT(MABY_LOG_ERROR, "eth_net_init failed");
     }
 
-    main_eth_start(0, NULL);
+    main_eth_start(MAIN_ARGC, cmd_args);
 
     vTaskDelete(NULL);
 }

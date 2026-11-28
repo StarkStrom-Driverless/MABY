@@ -27,8 +27,6 @@ int main_eth_start(int argc, char** argv) {
 
     if (maby_engine_eth_start(g_maby) != MABY_OK) {
         MABY_PRINT(MABY_LOG_ERROR, "maby_engine_eth_start failed");
-        maby_engine_eth_destroy_hdl(g_maby);
-        g_maby = NULL;
         goto err_3;
     }
 
@@ -38,6 +36,7 @@ err_3:
     maby_cli_free(g_maby->cli_hdl);
 err_2:
     maby_engine_eth_destroy_hdl(g_maby);
+    g_maby = NULL;
 err_1:
     return 1;
 }
