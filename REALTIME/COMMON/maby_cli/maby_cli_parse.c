@@ -1,3 +1,4 @@
+#include "maby_cli.h"
 #include "maby_cli_priv.h"
 
 #include <stdbool.h>
@@ -61,5 +62,13 @@ MABY_RET maby_cli_parse_port(const char* arg, MABY_CLI_OPTION* out) {
     if (port == 0) return MABY_ERR;
 
     out->port = (uint16_t)port;
+    return MABY_OK;
+}
+
+MABY_RET maby_cli_parse_verbose_level(const char* arg, MABY_CLI_OPTION* out) {
+    unsigned long level = 0;
+    if (maby_cli_parse_uint(arg, strlen(arg), UINT8_MAX, &level) != MABY_OK) return MABY_ERR;
+
+    out->verbose_level = (uint8_t)level;
     return MABY_OK;
 }

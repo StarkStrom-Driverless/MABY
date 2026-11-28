@@ -20,6 +20,11 @@ int main_eth_start(int argc, char** argv) {
     g_maby->cli_hdl = maby_cli_create(argc, argv);
     if (g_maby->cli_hdl == NULL) goto err_2;
 
+    MABY_CLI_OPTION_NODE* node = maby_cli_next(g_maby->cli_hdl, MABY_CLI_OPTION_VERBOSE_LEVEL, NULL);
+    if (node != NULL && node->option.verbose_level <= 0) {
+        maby_cli_print(g_maby->cli_hdl);
+    }
+
     if (maby_engine_eth_start(g_maby) != MABY_OK) {
         MABY_PRINT(MABY_LOG_ERROR, "maby_engine_eth_start failed");
         maby_engine_eth_destroy_hdl(g_maby);
