@@ -20,10 +20,12 @@ typedef struct {
 } MABY_CLI_OPTION_DESC;
 
 static const MABY_CLI_OPTION_DESC g_maby_cli_options[] = {
-    { "--can-channel",   "<if>:<baudrate>", MABY_CLI_OPTION_CAN,       maby_cli_parse_can  },
-    { "--canfd-channel", "<if>:<baudrate>", MABY_CLI_OPTION_CANFD,     maby_cli_parse_can  },
-    { "--dest-ip",       "<a.b.c.d>",       MABY_CLI_OPTION_DEST_IP,   maby_cli_parse_ip   },
-    { "--dest-port",     "<port>",          MABY_CLI_OPTION_DEST_PORT, maby_cli_parse_port },
+    { "--can-channel",   "<if>:<baudrate>", MABY_CLI_OPTION_CAN,               maby_cli_parse_can  },
+    { "--canfd-channel", "<if>:<baudrate>", MABY_CLI_OPTION_CANFD,             maby_cli_parse_can  },
+    { "--dest-ip",       "<a.b.c.d>",       MABY_CLI_OPTION_DEST_IP,           maby_cli_parse_ip   },
+    { "--dest-port",     "<port>",          MABY_CLI_OPTION_DEST_PORT,         maby_cli_parse_port },
+    { "--host-port",     "<port>",          MABY_CLI_OPTION_HOST_PORT,         maby_cli_parse_port },
+    { "--verbose",       "<level, 0 - 4>",  MABY_CLI_OPTION_VERBOSE_LEVEL,     maby_cli_parse_verbose_level}
 };
 
 #define MABY_CLI_OPTION_COUNT (sizeof(g_maby_cli_options) / sizeof(g_maby_cli_options[0]))
@@ -39,6 +41,50 @@ void maby_cli_print_help(void) {
     MABY_PRINT(MABY_LOG_INFO, "Options:");
     for (size_t i = 0; i < MABY_CLI_OPTION_COUNT; i++) {
         MABY_PRINT(MABY_LOG_INFO, "  %-16s %s", g_maby_cli_options[i].name, g_maby_cli_options[i].usage);
+    }
+}
+
+void maby_cli_print(MABY_CLI_HDL* hdl) {
+    if (hdl == NULL) return;
+
+    struct MABY_CLI_OPTION_NODE* node;
+    node = hdl->nodes;
+
+    while(node != NULL) {
+        switch(node->type) {
+            case MABY_CLI_OPTION_CAN:
+                MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_CAN");
+                MABY_PRINT(MABY_LOG_INFO, "\t\tName: %s", node->option.can.interface);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tBaudrate: %d", node->option.can.baudrate);
+                break;
+
+            case MABY_CLI_OPTION_CANFD:
+                MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_CANFD");
+                MABY_PRINT(MABY_LOG_INFO, "\t\tName: %s", node->option.can.interface);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tBaudrate: %d", node->option.can.baudrate);
+                break;
+
+            case MABY_CLI_OPTION_DEST_IP:
+                MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_DEST_IP");
+                MABY_PRINT(MABY_LOG_INFO, "\t\tIP: %d.%d.%d.%d", node->option.ip[0], node->option.ip[1], node->option.ip[2], node->option.ip[3]);
+                break;
+
+            case MABY_CLI_OPTION_DEST_PORT:
+            case MABY_CLI_OPTION_HOST_PORT:
+                MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_%s_PORT", (node->type) ? "DEST" : "HOST");
+                MABY_PRINT(MABY_LOG_INFO, "\t\tPORT: %d", node->option.port);
+                break;
+
+            case MABY_CLI_OPTION_VERBOSE_LEVEL:
+                MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_VERBOSE_LEVEL");
+                MABY_PRINT(MABY_LOG_INFO, "\t\tLEVEL: %d", node->option.verbose_level);
+                break;
+
+            default: break;
+                
+                
+        }
+        node = node->next;
     }
 }
 
