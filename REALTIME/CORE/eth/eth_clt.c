@@ -11,9 +11,25 @@
 void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ETH* hdl = args;
 
-    maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_PORT_OUT, 6969);
-    maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_IP4_OUT, 127, 0, 0, 1);
+    MABY_CLI_OPTION_NODE* node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_DEST_PORT, NULL);
+    if (node != NULL) {
+        maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_PORT_OUT, node->option.port);
+    } else {
+        maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_PORT_OUT, 6969);
+    }
 
+    node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_DEST_IP, NULL);
+    if (node != NULL) {
+        maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_IP4_OUT, 
+            node->option.ip[0],
+            node->option.ip[1],
+            node->option.ip[2],
+            node->option.ip[3]
+        );
+    } else {
+        maby_udp_args(hdl->udp_clt_hdl, MABY_UDP_IP4_OUT, 127, 0, 0, 1);
+    }
+    
     if (maby_udp_socket(hdl->udp_clt_hdl) != MABY_OK) goto err_1;
 
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->shm_hdl);
