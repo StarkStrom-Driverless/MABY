@@ -4,8 +4,6 @@
 #include "maby_common.h"
 
 
-#define MABY_CLI_INTERFACE_NAME_MAX_LEN 16
-
 typedef enum {
   MABY_CLI_OPTION_NONE,
   MABY_CLI_OPTION_CAN,
@@ -17,8 +15,10 @@ typedef enum {
 } MABY_CLI_OPTION_T;
 
 typedef struct {
-  char interface[MABY_CLI_INTERFACE_NAME_MAX_LEN];
+  uint8_t channel;
   uint32_t baudrate;
+  bool decode;
+  bool encode;
 } MABY_CLI_OPTION_CAN_T;
 
 typedef union {
