@@ -32,7 +32,6 @@ def _rx_box(ch, m):
         func.output(_arg(s), _sl_type(s))
 
     lines = [
-        f"#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_{CH})",
         "const MABY_SHM_ORGA* maby_shm = shm_orga_get();",
         "",
         "if (maby_shm != NULL) {",
@@ -41,7 +40,7 @@ def _rx_box(ch, m):
         "    *timestamp = maby_msg->timestamp;",
     ]
     lines += [f"    *{_arg(s)} = ({_sl_type(s)})maby_msg->{s.c_name};" for s in m.signals]
-    lines += ["    return;", "}", "#endif", "*timestamp = 0;"]
+    lines += ["    return;", "}", "*timestamp = 0;"]
     lines += [f"*{_arg(s)} = 0;" for s in m.signals]
     func.body("\n".join(lines))
 
@@ -62,7 +61,6 @@ def _tx_box(ch, m):
         func.input(_arg(s), _sl_type(s))
 
     lines = [
-        f"#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_{CH})",
         "MABY_SHM_ORGA* maby_shm = shm_orga_get();",
         "",
         "if (maby_shm == NULL) {",
@@ -77,9 +75,7 @@ def _tx_box(ch, m):
         "",
     ]
     lines += [f"maby_msg->{s.c_name} = ({s.c_type}){_arg(s)};" for s in m.signals]
-    lines += ["", "__atomic_store_n(&maby_msg->seq, maby_seq + 2u, __ATOMIC_RELEASE);", "#else"]
-    lines += [f"(void){_arg(s)};" for s in m.signals]
-    lines += ["#endif"]
+    lines += ["", "__atomic_store_n(&maby_msg->seq, maby_seq + 2u, __ATOMIC_RELEASE);"]
     func.body("\n".join(lines))
 
     box = MabySFuncBoxBuilder(f"{CH}_{m.name}_TX")
