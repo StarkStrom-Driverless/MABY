@@ -12,6 +12,8 @@ typedef enum {
   MABY_CLI_OPTION_DEST_PORT,
   MABY_CLI_OPTION_HOST_PORT,
   MABY_CLI_OPTION_VERBOSE_LEVEL,
+  MABY_CLI_OPTION_XCP,
+  MABY_CLI_OPTION_PERF,
 } MABY_CLI_OPTION_T;
 
 typedef struct {
@@ -27,6 +29,7 @@ typedef union {
   uint8_t ip[4];
   uint16_t port;
   uint8_t verbose_level;
+  uint8_t xcp_channel;
 } MABY_CLI_OPTION;
 
 typedef struct MABY_CLI_OPTION_NODE MABY_CLI_OPTION_NODE;

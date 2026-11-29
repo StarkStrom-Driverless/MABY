@@ -14,13 +14,22 @@
 static StackType_t g_main_task_stack[MAIN_TASK_SIZE] __attribute__((aligned(32)));
 static StaticTask_t g_main_task_obj;
 
+static char* cmd_args[] = {
+    "maby_model",
+    "--xcp", "6",
+    "--perf", " ",
+    NULL
+};
+
+#define MAIN_ARGC ((int)(sizeof(cmd_args) / sizeof(cmd_args[0])) - 1)
+
 static void main_task(void* args) {
     (void)args;
 
     Drivers_open();
     Board_driversOpen();
 
-    main_model_start(0, NULL);
+    main_model_start(MAIN_ARGC, cmd_args);
 
 for (;;) {
     vTaskDelay(portMAX_DELAY);

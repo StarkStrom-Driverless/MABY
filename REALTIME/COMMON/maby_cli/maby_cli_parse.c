@@ -113,3 +113,15 @@ MABY_RET maby_cli_parse_verbose_level(const char* arg, MABY_CLI_OPTION* out) {
     out->verbose_level = (uint8_t)level;
     return MABY_OK;
 }
+
+MABY_RET maby_cli_parse_xcp_channel(const char* arg, MABY_CLI_OPTION* out) {
+    unsigned long level = 0;
+    if (maby_cli_parse_uint(arg, strlen(arg), UINT8_MAX, &level) != MABY_OK) return MABY_ERR;
+
+    out->xcp_channel = (uint8_t)level;
+    return MABY_OK;
+}
+
+MABY_RET maby_cli_parse_perf(const char* arg, MABY_CLI_OPTION* out) {
+    return MABY_OK;
+}
