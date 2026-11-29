@@ -7,26 +7,6 @@
 #include "maby_ring.h"
 
 #define MABY_SHM_CAN_CHANNELS 8u
-#define MABY_SHM_CAN_CFG_READY 0x4D414259u
-
-typedef enum {
-    MABY_SHM_CAN_TYPE_NONE = 0,
-    MABY_SHM_CAN_TYPE_CAN,
-    MABY_SHM_CAN_TYPE_CANFD
-}MABY_SHM_CAN_TYPE;
-
-typedef struct {
-    uint32_t baudrate;
-    uint8_t type;
-    uint8_t decode;
-    uint8_t encode;
-    uint8_t pass;
-}MABY_SHM_CAN_CFG_CH;
-
-typedef struct {
-    _Atomic uint32_t ready;
-    MABY_SHM_CAN_CFG_CH ch[MABY_SHM_CAN_CHANNELS];
-}MABY_SHM_CAN_CFG;
 
 typedef struct can_rx_msgs_t MABY_SHM_SIMULINK_CAN_RX;
 typedef struct can_tx_msgs_t MABY_SHM_SIMULINK_CAN_TX;
@@ -40,8 +20,6 @@ typedef struct {
 }MABY_SHM_RING_CAN_TXRX;
 
 typedef struct {
-    MABY_SHM_CAN_CFG can_cfg;
-
     MABY_SHM_SIMULINK_CAN_TX simulink_can_tx;
     MABY_SHM_SIMULINK_CAN_RX simulink_can_rx;
 

@@ -137,7 +137,7 @@ MABY_XCP_HDL* maby_xcp_create(uint8_t channel, MABY* model) {
     hdl = maby_mem_calloc(sizeof(MABY_XCP_HDL));
     if (hdl == NULL) goto err_1;
 
-    hdl->can = maby_canfd_create(channel, model, 0u);
+    hdl->can = maby_canfd_create(channel, model, true);
     if (hdl->can == NULL) goto err_2;
     if (hdl->can->ring == NULL) goto err_3;
 
