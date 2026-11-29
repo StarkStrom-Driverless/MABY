@@ -35,6 +35,10 @@ typedef struct {
     MABY_CAN_CHANNEL_T type;
     struct MABY_CAN* owner;
     int idx;
+    uint32_t baudrate;
+    bool decode;
+    bool encode;
+    bool pass;
 }MABY_CAN_CHANNEL;
 
 
