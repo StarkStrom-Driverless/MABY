@@ -19,6 +19,7 @@ typedef struct {
   uint32_t baudrate;
   bool decode;
   bool encode;
+  bool pass;
 } MABY_CLI_OPTION_CAN_T;
 
 typedef union {

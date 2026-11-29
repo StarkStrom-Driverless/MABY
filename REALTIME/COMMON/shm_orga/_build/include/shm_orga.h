@@ -1,7 +1,6 @@
 #ifndef _SHM_ORGA_H_
 #define _SHM_ORGA_H_
 
-#include "tgtsys_config.h"
 #include "can_codec.h"
 #include "eth_codec.h"
 #include "maby_perf_mon.h"
