@@ -62,7 +62,7 @@ prefill 0 3 "ls"
 prefill 1 0 "cmake --build _BUILD/linux -j"
 prefill 1 1 "cmake -S . -B _BUILD/linux -DTGTSYS=linux"
 prefill 1 2 "./_BUILD/linux/model"
-prefill 1 3 "./_BUILD/linux/can"
+prefill 1 3 "./_BUILD/linux/can --can-channel 0:1000000:DE --can-channel 1:1000000:DE --can-channel 2:1000000:DE --can-channel 3:1000000:DE --can-channel 4:1000000:DE --canfd-channel 6:1000000:P"
 prefill 1 4 "./_BUILD/linux/eth --dest-ip 127.0.0.1 --dest-port 6969 --host-port 6767"
 
 # --- Fenster 2 ---
