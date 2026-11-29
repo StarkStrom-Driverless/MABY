@@ -41,88 +41,6 @@ void maby_engine_model_destroy_hdl(MABY* hdl) {
 /*---------------------------------------------------------------------------*/
 
 
-static MABY_RET maby_engine_model_can_open(MABY* hdl) {
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN0)
-    hdl->can[0] = maby_can_create(0, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN0));
-    if (hdl->can[0] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN1)
-    hdl->can[1] = maby_can_create(1, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN1));
-    if (hdl->can[1] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN2)
-    hdl->can[2] = maby_can_create(2, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN2));
-    if (hdl->can[2] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN3)
-    hdl->can[3] = maby_can_create(3, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN3));
-    if (hdl->can[3] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN4)
-    hdl->can[4] = maby_can_create(4, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN4));
-    if (hdl->can[4] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN5)
-    hdl->can[5] = maby_can_create(5, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN5));
-    if (hdl->can[5] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN6)
-    hdl->can[6] = maby_can_create(6, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN6));
-    if (hdl->can[6] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7) && MABY_CONFIG_CAN(TGTSYS_CONFIG_CAN7)
-    hdl->can[7] = maby_can_create(7, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN7));
-    if (hdl->can[7] == NULL) return MABY_ERR;
-#endif
-
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN0) && (MABY_MODEL_XCP_CHANNEL != 0)
-    hdl->canfd[0] = maby_canfd_create(0, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN0));
-    if (hdl->canfd[0] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN1) && (MABY_MODEL_XCP_CHANNEL != 1)
-    hdl->canfd[1] = maby_canfd_create(1, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN1));
-    if (hdl->canfd[1] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN2) && (MABY_MODEL_XCP_CHANNEL != 2)
-    hdl->canfd[2] = maby_canfd_create(2, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN2));
-    if (hdl->canfd[2] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN3) && (MABY_MODEL_XCP_CHANNEL != 3)
-    hdl->canfd[3] = maby_canfd_create(3, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN3));
-    if (hdl->canfd[3] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN4) && (MABY_MODEL_XCP_CHANNEL != 4)
-    hdl->canfd[4] = maby_canfd_create(4, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN4));
-    if (hdl->canfd[4] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN5) && (MABY_MODEL_XCP_CHANNEL != 5)
-    hdl->canfd[5] = maby_canfd_create(5, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN5));
-    if (hdl->canfd[5] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN6) && (MABY_MODEL_XCP_CHANNEL != 6)
-    hdl->canfd[6] = maby_canfd_create(6, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN6));
-    if (hdl->canfd[6] == NULL) return MABY_ERR;
-#endif
-#if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7) && MABY_CONFIG_CANFD(TGTSYS_CONFIG_CAN7) && (MABY_MODEL_XCP_CHANNEL != 7)
-    hdl->canfd[7] = maby_canfd_create(7, hdl, MABY_CONFIG_BAUD(TGTSYS_CONFIG_CAN7));
-    if (hdl->canfd[7] == NULL) return MABY_ERR;
-#endif
-    return MABY_OK;
-}
-
-static void maby_engine_model_can_close(MABY* hdl) {
-    for (unsigned int i = 0; i < MABY_MODEL_CAN_CHANNELS; i++) {
-        if (hdl->can[i] != NULL) {
-            maby_can_free(hdl->can[i]);
-            hdl->can[i] = NULL;
-        }
-        if (hdl->canfd[i] != NULL) {
-            maby_canfd_free(hdl->canfd[i]);
-            hdl->canfd[i] = NULL;
-        }
-    }
-}
-
 MABY_RET maby_engine_model_start(MABY* hdl) {
     if (hdl == NULL || hdl->thread_hdl != NULL) goto err_1;
 
@@ -143,10 +61,8 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     if (maby_ipc_sync(hdl->eth_ipc_hdl) == MABY_ERR) goto err_ipc_eth;
      
-    if (maby_engine_model_can_open(hdl) == MABY_ERR) goto err_can;
- 
     hdl->xcp = maby_xcp_create(MABY_MODEL_XCP_CHANNEL, hdl);
-    if (hdl->xcp == NULL) goto err_can;
+    if (hdl->xcp == NULL) goto err_ipc_eth;
 
     model_initialize();
 
@@ -185,8 +101,6 @@ err_3:
     model_terminate();
     maby_xcp_free(hdl->xcp);
     hdl->xcp = NULL;
-err_can:
-    maby_engine_model_can_close(hdl);
 err_ipc_eth:
     maby_ipc_free(hdl->eth_ipc_hdl);
     hdl->eth_ipc_hdl = NULL;
@@ -219,8 +133,6 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
         maby_xcp_free(hdl->xcp);
         hdl->xcp = NULL;
     }
-
-    maby_engine_model_can_close(hdl);
 
     if (hdl->tick_sem != NULL) {
         maby_sem_free(hdl->tick_sem);

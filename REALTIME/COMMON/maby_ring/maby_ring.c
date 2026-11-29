@@ -36,8 +36,6 @@ MABY_RING_HDL* maby_ring_create(MABY_RING_TPYE type, MABY_RING_HOST host) {
             if (host == MABY_RING_HOST_MODEL) {
                 hdl->push_ring = tx;
                 hdl->pop_ring = rx;
-                ring_init(tx);
-                ring_init(rx);
             }
             else if (host == MABY_RING_HOST_CAN) {
                 hdl->push_ring = rx;

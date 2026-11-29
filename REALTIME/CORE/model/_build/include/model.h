@@ -24,8 +24,6 @@ typedef struct MABY {
     MABY_IPC_HDL* eth_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
-    MABY_CAN_HDL* can[MABY_MODEL_CAN_CHANNELS];
-    MABY_CANFD_HDL* canfd[MABY_MODEL_CAN_CHANNELS];
     MABY_XCP_HDL* xcp;
 }MABY;
 
