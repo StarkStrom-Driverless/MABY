@@ -21,9 +21,10 @@ static MABY_RET maby_cli_parse_uint(const char* str, size_t len, unsigned long m
     return MABY_OK;
 }
 
-static MABY_RET maby_cli_parse_can_flags(const char* str, bool* decode, bool* encode) {
+static MABY_RET maby_cli_parse_can_flags(const char* str, bool* decode, bool* encode, bool* pass) {
     *decode = false;
     *encode = false;
+    *pass = false;
 
     for (const char* c = str; *c != '\0'; c++) {
         switch (*c) {
@@ -35,6 +36,11 @@ static MABY_RET maby_cli_parse_can_flags(const char* str, bool* decode, bool* en
             case 'E':
                 if (*encode) return MABY_ERR;
                 *encode = true;
+                break;
+
+            case 'P':
+                if (*pass) return MABY_ERR;
+                *pass = true;
                 break;
 
             default:
@@ -62,12 +68,14 @@ MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
 
     bool decode = false;
     bool encode = false;
-    if (flags != NULL && maby_cli_parse_can_flags(flags + 1, &decode, &encode) != MABY_OK) return MABY_ERR;
+    bool pass = false;
+    if (flags != NULL && maby_cli_parse_can_flags(flags + 1, &decode, &encode, &pass) != MABY_OK) return MABY_ERR;
 
     out->can.channel = (uint8_t)channel;
     out->can.baudrate = (uint32_t)baudrate;
     out->can.decode = decode;
     out->can.encode = encode;
+    out->can.pass = pass;
 
     return MABY_OK;
 }

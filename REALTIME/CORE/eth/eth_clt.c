@@ -49,9 +49,7 @@ void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
 
         switch(msg) {
             case MABY_IPC_MSG_CORE0_ETH:
-#if MABY_CONFIG_ENCODE(TGTSYS_CONFIG_UDP0)
                 udp0_encode_pending(&shm->simulink_eth_tx.udp0, hdl->udp_clt_hdl, &lost);
-#endif
                 break;
         }
     }

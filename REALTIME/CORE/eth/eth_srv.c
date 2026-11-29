@@ -25,11 +25,9 @@ void* maby_eth_srv_task(MABY_THREAD_HDL* self, void* args) {
     while (maby_thread_alive(self)) {
         if (maby_udp_recvfrom(hdl->udp_srv_hdl, &rx_buffer) != MABY_OK) continue;
 
-#if MABY_CONFIG_DECODE(TGTSYS_CONFIG_UDP0)
         if (udp0_decode(rx_buffer->data, rx_buffer->len, (uint32_t)maby_tim_get(), &shm->simulink_eth_rx.udp0) != UDP0_DECODE_OK) {
             MABY_PRINT(MABY_LOG_INFO, "udp0: unknown frame (%u bytes)", (unsigned)rx_buffer->len);
         }
-#endif
     }
 
 

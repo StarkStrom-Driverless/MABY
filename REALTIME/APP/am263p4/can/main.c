@@ -14,13 +14,24 @@
 static StackType_t g_main_task_stack[MAIN_TASK_SIZE] __attribute__((aligned(32)));
 static StaticTask_t g_main_task_obj;
 
+static char* cmd_args[] = {
+    "maby_can",
+    "--can-channel", "2:1000000:DE",
+    "--can-channel", "3:1000000:DE",
+    "--canfd-channel", "6:5000000:P",
+    "--verbose", "0",
+    NULL
+};
+
+#define MAIN_ARGC ((int)(sizeof(cmd_args) / sizeof(cmd_args[0])) - 1)
+
 static void main_task(void* args) {
     (void)args;
 
     Drivers_open();
     Board_driversOpen();
 
-    main_can_start(0, NULL);
+    main_can_start(MAIN_ARGC, cmd_args);
 
     vTaskDelete(NULL);
 }
