@@ -98,8 +98,10 @@ class MabyCanFuncBuilder:
         out = (out if out.is_absolute() else self._base() / out).resolve()
 
         license_text = ""
-        defs, types, decls, sources = [], [], [], []
-        for ch, path, db, tx, rx in self._load():
+        defs, types, decls, sources = [codegen.common_defs_block()], [codegen.common_types()], [], []
+        names = []
+        for ch, path, db, tx, rx in sorted(self._load(), key=lambda c: codegen.channel_index(c[0])):
+            names.append(ch)
             info = describe(ch, path, tx, rx)
             header, source = codegen.run_cantools(ch, db)
             license_text = license_text or codegen.cantools_license(header)
@@ -111,6 +113,8 @@ class MabyCanFuncBuilder:
             decls.append(codegen.channel_decls(ch, info.rx, info.tx))
             sources.append(codegen.strip_source(ch, source))
             sources.append(codegen.channel_source(ch, info.rx, info.tx))
+        decls.append(codegen.common_decls(names))
+        sources.append(codegen.common_source(names))
 
         n = self.name
         N = n.upper()
@@ -135,7 +139,7 @@ class MabyCanFuncBuilder:
 
         codec_c = head + [
             "#include <string.h>", "",
-            f'#include "{n}.h"', '#include "maby_can_ll.h"', "",
+            f'#include "{n}.h"', "",
             "\n\n".join(sources), ""]
 
         out.mkdir(parents=True, exist_ok=True)

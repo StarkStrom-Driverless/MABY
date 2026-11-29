@@ -69,6 +69,42 @@ def _sig_decl(s):
     return f"    {s.c_type} {s.c_name};"
 
 
+def channel_index(ch):
+    m = re.fullmatch(r"can(\d+)", ch)
+    if not m:
+        raise MabyCanFuncError(f"Kanalname '{ch}' muss can<N> sein (z.B. can3)")
+    return int(m.group(1))
+
+
+def common_defs():
+    return [
+        "#define CAN_RAW_MAX_LEN (64u)",
+        "#define CAN_DECODE_OK (0)",
+        "#define CAN_DECODE_UNKNOWN_ID (-1)",
+        "#define CAN_DECODE_BAD_LENGTH (-2)",
+        "#define CAN_ENCODE_OK (0)",
+        "#define CAN_ENCODE_BAD_LENGTH (-1)",
+    ]
+
+
+def common_defs_block():
+    return "\n".join(common_defs())
+
+
+def common_types():
+    return "\n".join([
+        "struct can_raw_frame_t {",
+        "    uint32_t id;",
+        "    uint8_t len;",
+        "    uint8_t flags;",
+        "    uint8_t data[CAN_RAW_MAX_LEN];",
+        "    uint32_t timestamp;",
+        "};",
+        "",
+        "typedef int (*can_send_fn)(const struct can_raw_frame_t *frame, void *ctx);",
+    ])
+
+
 def channel_defs(lib, ch, rx, tx):
     CH = ch.upper()
     LIB = lib.upper()
@@ -76,12 +112,6 @@ def channel_defs(lib, ch, rx, tx):
         f"#define {LIB}_{CH}_AVAILABLE (1)",
         f"#define {CH}_RX_COUNT ({len(rx)}u)",
         f"#define {CH}_TX_COUNT ({len(tx)}u)",
-        f"#define {CH}_RAW_MAX_LEN (64u)",
-        f"#define {CH}_DECODE_OK (0)",
-        f"#define {CH}_DECODE_UNKNOWN_ID (-1)",
-        f"#define {CH}_DECODE_BAD_LENGTH (-2)",
-        f"#define {CH}_ENCODE_OK (0)",
-        f"#define {CH}_ENCODE_BAD_LENGTH (-1)",
     ]
 
 
@@ -93,14 +123,6 @@ def channel_types(ch):
         "#else",
         f"typedef double {ch}_phys_t;",
         "#endif",
-        "",
-        f"struct {ch}_raw_frame_t {{",
-        "    uint32_t id;",
-        "    uint8_t len;",
-        "    uint8_t flags;",
-        f"    uint8_t data[{CH}_RAW_MAX_LEN];",
-        "    uint32_t timestamp;",
-        "};",
     ]
     return "\n".join(out)
 
@@ -126,15 +148,41 @@ def channel_decls(ch, rx, tx):
     out.append(f"struct {ch}_tx_msgs_t {{")
     out += [f"    struct {ch}_{m.c_name}_encoded_t {m.c_name};" for m in tx] or ["    uint8_t reserved;"]
     out.append("};")
-    out.append("")
-    for m in rx:
-        out.append(f"int {ch}_decode_{m.c_name}(const struct {ch}_raw_frame_t *frame, "
-                   f"struct {ch}_{m.c_name}_decoded_t *out);")
-    out.append(f"int {ch}_decode(const struct {ch}_raw_frame_t *frame, struct {ch}_msgs_t *msgs);")
-    for m in tx:
-        out.append(f"int {ch}_encode_{m.c_name}(const struct {ch}_{m.c_name}_encoded_t *in, "
-                   f"struct {ch}_raw_frame_t *frame);")
-    out.append(f"int {ch}_encode_pending(struct {ch}_tx_msgs_t *tx, void *ctx, uint32_t *lost);")
+    return "\n".join(out)
+
+
+def common_decls(channels):
+    out = ["struct can_rx_msgs_t {"]
+    out += [f"    struct {ch}_msgs_t {ch};" for ch in channels]
+    out += ["};", "", "struct can_tx_msgs_t {"]
+    out += [f"    struct {ch}_tx_msgs_t {ch};" for ch in channels]
+    out += ["};", ""]
+    out.append("bool can_available(uint8_t channel);")
+    out.append("int can_decode(uint8_t channel, const struct can_raw_frame_t *frame, struct can_rx_msgs_t *rx);")
+    out.append("int can_encode_pending(uint8_t channel, struct can_tx_msgs_t *tx, can_send_fn send, void *ctx, "
+               "uint32_t *lost);")
+    return "\n".join(out)
+
+
+def common_source(channels):
+    out = ["bool can_available(uint8_t channel)", "{", "    switch (channel) {"]
+    for ch in channels:
+        out.append(f"    case {channel_index(ch)}u:")
+    out += ["        return true;", "    default:", "        return false;", "    }", "}", ""]
+
+    out += ["int can_decode(uint8_t channel, const struct can_raw_frame_t *frame, struct can_rx_msgs_t *rx)",
+            "{", "    switch (channel) {"]
+    for ch in channels:
+        out.append(f"    case {channel_index(ch)}u:")
+        out.append(f"        return {ch}_decode(frame, &rx->{ch});")
+    out += ["    default:", "        return CAN_DECODE_UNKNOWN_ID;", "    }", "}", ""]
+
+    out += ["int can_encode_pending(uint8_t channel, struct can_tx_msgs_t *tx, can_send_fn send, void *ctx, "
+            "uint32_t *lost)", "{", "    switch (channel) {"]
+    for ch in channels:
+        out.append(f"    case {channel_index(ch)}u:")
+        out.append(f"        return {ch}_encode_pending(&tx->{ch}, send, ctx, lost);")
+    out += ["    default:", "        return 0;", "    }", "}"]
     return "\n".join(out)
 
 
@@ -142,13 +190,13 @@ def channel_source(ch, rx, tx):
     CH = ch.upper()
     out = []
     for m in rx:
-        out.append(f"int {ch}_decode_{m.c_name}(const struct {ch}_raw_frame_t *frame, "
+        out.append(f"static int {ch}_decode_{m.c_name}(const struct can_raw_frame_t *frame, "
                    f"struct {ch}_{m.c_name}_decoded_t *out)")
         out.append("{")
         out.append(f"    struct {ch}_{m.c_name}_t raw;")
         out.append("")
         out.append(f"    if ({ch}_{m.c_name}_unpack(&raw, frame->data, frame->len) != 0) {{")
-        out.append(f"        return {CH}_DECODE_BAD_LENGTH;")
+        out.append(f"        return CAN_DECODE_BAD_LENGTH;")
         out.append("    }")
         out.append("")
         out.append("    out->timestamp = frame->timestamp;")
@@ -157,48 +205,31 @@ def channel_source(ch, rx, tx):
                 out.append(f"    out->{s.c_name} = {ch}_{m.c_name}_{s.c_name}_decode(raw.{s.c_name});")
             else:
                 out.append(f"    out->{s.c_name} = raw.{s.c_name};")
-        out.append(f"    return {CH}_DECODE_OK;")
+        out.append("    return CAN_DECODE_OK;")
         out.append("}")
         out.append("")
 
-    out.append(f"int {ch}_decode(const struct {ch}_raw_frame_t *frame, struct {ch}_msgs_t *msgs)")
+    out.append(f"static int {ch}_decode(const struct can_raw_frame_t *frame, struct {ch}_msgs_t *msgs)")
     out.append("{")
     if not rx:
         out.append("    (void)frame;")
         out.append("    (void)msgs;")
-        out.append(f"    return {CH}_DECODE_UNKNOWN_ID;")
+        out.append("    return CAN_DECODE_UNKNOWN_ID;")
     else:
         out.append("    switch (frame->id) {")
         for m in rx:
             out.append(f"    case {CH}_{m.c_name.upper()}_FRAME_ID:")
             out.append(f"        return {ch}_decode_{m.c_name}(frame, &msgs->{m.c_name});")
         out.append("    default:")
-        out.append(f"        return {CH}_DECODE_UNKNOWN_ID;")
+        out.append("        return CAN_DECODE_UNKNOWN_ID;")
         out.append("    }")
-    out.append("}")
-    out.append("")
-
-    out.append(f"static int {ch}_send(const struct {ch}_raw_frame_t *frame, void *ctx)")
-    out.append("{")
-    out.append("    MABY_CAN_FRAME frm;")
-    out.append("")
-    out.append("    if (frame->len > sizeof(frm.data)) {")
-    out.append("        return -1;")
-    out.append("    }")
-    out.append("")
-    out.append("    frm.id = frame->id;")
-    out.append("    frm.len = frame->len;")
-    out.append("    memcpy(frm.data, frame->data, frame->len);")
-    out.append("    frm.timestamp = frame->timestamp;")
-    out.append("")
-    out.append("    return maby_can_ll_write_frame(ctx, &frm) == MABY_OK ? 0 : -1;")
     out.append("}")
     out.append("")
 
     for m in tx:
         MN = f"{CH}_{m.c_name.upper()}"
-        out.append(f"int {ch}_encode_{m.c_name}(const struct {ch}_{m.c_name}_encoded_t *in, "
-                   f"struct {ch}_raw_frame_t *frame)")
+        out.append(f"static int {ch}_encode_{m.c_name}(const struct {ch}_{m.c_name}_encoded_t *in, "
+                   f"struct can_raw_frame_t *frame)")
         out.append("{")
         out.append(f"    struct {ch}_{m.c_name}_t raw;")
         out.append("")
@@ -211,26 +242,26 @@ def channel_source(ch, rx, tx):
         out.append("")
         out.append("    memset(frame, 0, sizeof(*frame));")
         out.append(f"    if ({ch}_{m.c_name}_pack(frame->data, &raw, sizeof(frame->data)) < 0) {{")
-        out.append(f"        return {CH}_ENCODE_BAD_LENGTH;")
+        out.append(f"        return CAN_ENCODE_BAD_LENGTH;")
         out.append("    }")
         out.append("")
         out.append(f"    frame->id = {MN}_FRAME_ID | ({MN}_IS_EXTENDED ? 0x80000000u : 0u);")
         out.append(f"    frame->len = {MN}_LENGTH;")
-        out.append(f"    return {CH}_ENCODE_OK;")
+        out.append("    return CAN_ENCODE_OK;")
         out.append("}")
         out.append("")
 
-    out.append(f"int {ch}_encode_pending(struct {ch}_tx_msgs_t *tx, void *ctx, uint32_t *lost)")
+    out.append(f"static int {ch}_encode_pending(struct {ch}_tx_msgs_t *tx, can_send_fn send, void *ctx, uint32_t *lost)")
     out.append("{")
     out.append("    int sent = 0;")
     if not tx:
         out.append("    (void)tx;")
         out.append("    (void)ctx;")
         out.append("    (void)lost;")
-        out.append(f"    (void){ch}_send;")
+        out.append("    (void)send;")
     else:
         out.append("    uint32_t seq;")
-        out.append(f"    struct {ch}_raw_frame_t frame;")
+        out.append("    struct can_raw_frame_t frame;")
     for m in tx:
         mn = m.c_name
         out += [
@@ -242,8 +273,8 @@ def channel_source(ch, rx, tx):
             f"        memcpy(&snap, &tx->{mn}, sizeof(snap));",
             "        __atomic_thread_fence(__ATOMIC_ACQUIRE);",
             f"        if (__atomic_load_n(&tx->{mn}.seq, __ATOMIC_RELAXED) == seq &&",
-            f"            {ch}_encode_{mn}(&snap, &frame) == {CH}_ENCODE_OK &&",
-            f"            {ch}_send(&frame, ctx) == 0) {{",
+            f"            {ch}_encode_{mn}(&snap, &frame) == CAN_ENCODE_OK &&",
+            "            send(&frame, ctx) == 0) {",
             f"            uint32_t missed = (seq - tx->{mn}.ack) / 2u - 1u;",
             "",
             "            if (missed != 0) {",
