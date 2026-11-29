@@ -110,10 +110,10 @@ mpu_armv76.attributes   = "NonCached";
 mpu_armv76.baseAddr     = 0x72000000;
 
 mpu_armv77.$name        = "CONFIG_MPU_MABY_SHM";
-mpu_armv77.size         = 16;
+mpu_armv77.size         = 18;
 mpu_armv77.allowExecute = false;
 mpu_armv77.attributes   = "NonCached";
-mpu_armv77.baseAddr     = 0x702F0000;
+mpu_armv77.baseAddr     = 0x702C0000;
 
 mpu_armv78.$name        = "CONFIG_MPU_SDK_SHM";
 mpu_armv78.size         = 15;

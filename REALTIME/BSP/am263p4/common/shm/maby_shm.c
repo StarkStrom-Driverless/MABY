@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#define MABY_SHM_SIZE 0x10000u
+#define MABY_SHM_SIZE 0x40000u
 
 static uint8_t g_maby_shm[MABY_SHM_SIZE] __attribute__((section(".bss.maby_shm"), aligned(64)));
 

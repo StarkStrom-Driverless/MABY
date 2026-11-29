@@ -102,6 +102,15 @@ def iface_decls(iface, rx, tx):
     return "\n".join(out)
 
 
+def common_decls(ifaces):
+    out = ["struct eth_rx_msgs_t {"]
+    out += [f"    struct {i}_msgs_t {i};" for i in ifaces]
+    out += ["};", "", "struct eth_tx_msgs_t {"]
+    out += [f"    struct {i}_tx_msgs_t {i};" for i in ifaces]
+    out += ["};"]
+    return "\n".join(out)
+
+
 def iface_includes(iface, rx, tx):
     out = []
     if rx:

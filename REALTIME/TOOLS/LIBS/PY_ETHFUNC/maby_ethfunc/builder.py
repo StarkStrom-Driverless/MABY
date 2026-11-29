@@ -140,6 +140,7 @@ class MabyEthFuncBuilder:
             decls.append(codegen.iface_decls(name, rx, tx))
             includes += codegen.iface_includes(name, rx, tx)
             sources.append(codegen.iface_source(name, rx, tx))
+        decls.append(codegen.common_decls([name for name, _ in loaded]))
 
         n = self.name
         N = n.upper()
