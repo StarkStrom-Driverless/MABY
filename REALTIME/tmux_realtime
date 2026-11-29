@@ -63,7 +63,7 @@ prefill 1 0 "cmake --build _BUILD/linux -j"
 prefill 1 1 "cmake -S . -B _BUILD/linux -DTGTSYS=linux"
 prefill 1 2 "./_BUILD/linux/model"
 prefill 1 3 "./_BUILD/linux/can"
-prefill 1 4 "./_BUILD/linux/eth"
+prefill 1 4 "./_BUILD/linux/eth --dest-ip 127.0.0.1 --dest-port 6969 --host-port 6767"
 
 # --- Fenster 2 ---
 prefill 2 0 "tree dev"

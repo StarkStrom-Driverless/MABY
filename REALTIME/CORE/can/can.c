@@ -1,3 +1,4 @@
+#include "maby_cli.h"
 #include "maby_mem.h"
 #include "maby_isr.h"
 #include "maby_tim.h"
@@ -9,6 +10,7 @@
 #include "can_encode.h"
 #include "canfd_flow.h"
 #include "shm_orga.h"
+#include "tgtsys_common.h"
 #include "tgtsys_config.h"
 
 
@@ -34,21 +36,24 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
 
 
 
-static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, MABY_THREAD_FUNC func) {
+static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, const MABY_CLI_OPTION_NODE* cfg) {
     MABY_CAN_CHANNEL* ch = &hdl->can[idx];
     MABY_ISR_TYPE isr_type;
     void* ll;
 
+    ch->owner = hdl;
+    ch->idx = idx;
 
-    if (MABY_CONFIG_CANFD(cfg)) {
+
+    if (cfg->type == MABY_CLI_OPTION_CANFD) {
         ch->type = MABY_CAN_CHANNEL_CANFD;
-        ch->can_type.canfd = maby_canfd_ll_init(idx, MABY_CONFIG_BAUD(cfg));
+        ch->can_type.canfd = maby_canfd_ll_init(idx, cfg->option.can.baudrate);
         ll = ch->can_type.canfd;
         isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCANFD0 + idx);
-    }
-    else {
+    } 
+    else if (cfg->type == MABY_CLI_OPTION_CAN) {
         ch->type = MABY_CAN_CHANNEL_CAN;
-        ch->can_type.can = maby_can_ll_init(idx, MABY_CONFIG_BAUD(cfg));
+        ch->can_type.can = maby_can_ll_init(idx, cfg->option.can.baudrate);
         ll = ch->can_type.can;
         isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCAN0 + idx);
     }
@@ -58,7 +63,7 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, 
         return MABY_ERR;
     }
 
-    if (MABY_CONFIG_PASS(cfg)) {
+    if (cfg->option.can.encode == false) {
         ch->ring = maby_ring_create((MABY_RING_TPYE)(MABY_RING_SHM_CH0 + idx), MABY_RING_HOST_CAN);
         if (ch->ring == NULL) return MABY_ERR;
     }
@@ -70,7 +75,7 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, int idx, unsigned int cfg, 
     ch->isr = maby_isr_attach(isr_type, ch->sem, ll, hdl->perf_mon_hdl);
     if (ch->isr == NULL) return MABY_ERR;
 
-    ch->thread = maby_thread_create(4096, 10, func, hdl);
+    ch->thread = maby_thread_create(4096, 10, maby_can_decode_task, ch);
     if (ch->thread == NULL) return MABY_ERR;
 
     return MABY_OK;
@@ -151,35 +156,21 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN);
     if (hdl->perf_mon_hdl == NULL) goto err_3;
 
+    /**
+     *      CLI Init
+     */
+    const MABY_CLI_OPTION_NODE* node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_VERBOSE_LEVEL, NULL);
+    if (node != NULL && node->option.verbose_level <= 0) {
+        maby_cli_print(hdl->cli_hdl);
+    }
     
     /**
      *      initialize all in tgtsys_<>.h activated can-busses
      */
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN0)
-        if (maby_can_channel_open(hdl, 0, TGTSYS_CONFIG_CAN0, maby_can0_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN1)
-        if (maby_can_channel_open(hdl, 1, TGTSYS_CONFIG_CAN1, maby_can1_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN2)
-        if (maby_can_channel_open(hdl, 2, TGTSYS_CONFIG_CAN2, maby_can2_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN3)
-        if (maby_can_channel_open(hdl, 3, TGTSYS_CONFIG_CAN3, maby_can3_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN4)
-        if (maby_can_channel_open(hdl, 4, TGTSYS_CONFIG_CAN4, maby_can4_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN5)
-        if (maby_can_channel_open(hdl, 5, TGTSYS_CONFIG_CAN5, maby_can5_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN6)
-        if (maby_can_channel_open(hdl, 6, TGTSYS_CONFIG_CAN6, maby_can6_decode_task) == MABY_ERR) goto err_4;
-    #endif
-    #if MABY_CONFIG_ENABLED(TGTSYS_CONFIG_CAN7)
-        if (maby_can_channel_open(hdl, 7, TGTSYS_CONFIG_CAN7, maby_can7_decode_task) == MABY_ERR) goto err_4;
-    #endif
-
+    node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_CAN, NULL);
+    for (; node != NULL; node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_CAN, node)) {
+        if (maby_can_channel_open(hdl, node->option.can.channel, node) == MABY_ERR) goto err_4;
+    }
 
 
     /**

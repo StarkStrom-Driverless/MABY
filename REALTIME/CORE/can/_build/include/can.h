@@ -11,6 +11,7 @@
 #include "maby_perf_mon.h"
 #include "maby_ring.h"
 #include "can_codec.h"
+#include "maby_cli.h"
 
 
 #define MABY_CAN_NUM_CHANNELS 8   /* Slots in MABY_CAN.can[] */
@@ -19,6 +20,8 @@ typedef enum {
     MABY_CAN_CHANNEL_CAN,
     MABY_CAN_CHANNEL_CANFD
 }MABY_CAN_CHANNEL_T;
+
+struct MABY_CAN;
 
 typedef struct {
     union {
@@ -30,15 +33,18 @@ typedef struct {
     MABY_SEM_HDL* sem;
     MABY_RING_HDL* ring;
     MABY_CAN_CHANNEL_T type;
+    struct MABY_CAN* owner;
+    int idx;
 }MABY_CAN_CHANNEL;
 
 
-typedef struct {
+typedef struct MABY_CAN {
     MABY_CAN_CHANNEL can[MABY_CAN_NUM_CHANNELS];
     MABY_THREAD_HDL* encode_thread;
     MABY_IPC_HDL* can_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
+    MABY_CLI_HDL* cli_hdl;
     uint32_t tx_overrun;
 }MABY_CAN;
 

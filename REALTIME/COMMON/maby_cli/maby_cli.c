@@ -20,8 +20,8 @@ typedef struct {
 } MABY_CLI_OPTION_DESC;
 
 static const MABY_CLI_OPTION_DESC g_maby_cli_options[] = {
-    { "--can-channel",   "<if>:<baudrate>", MABY_CLI_OPTION_CAN,               maby_cli_parse_can  },
-    { "--canfd-channel", "<if>:<baudrate>", MABY_CLI_OPTION_CANFD,             maby_cli_parse_can  },
+    { "--can-channel",   "<ch>:<baudrate>[:DE]", MABY_CLI_OPTION_CAN,               maby_cli_parse_can  },
+    { "--canfd-channel", "<ch>:<baudrate>[:DE]", MABY_CLI_OPTION_CANFD,             maby_cli_parse_can  },
     { "--dest-ip",       "<a.b.c.d>",       MABY_CLI_OPTION_DEST_IP,           maby_cli_parse_ip   },
     { "--dest-port",     "<port>",          MABY_CLI_OPTION_DEST_PORT,         maby_cli_parse_port },
     { "--host-port",     "<port>",          MABY_CLI_OPTION_HOST_PORT,         maby_cli_parse_port },
@@ -54,14 +54,18 @@ void maby_cli_print(MABY_CLI_HDL* hdl) {
         switch(node->type) {
             case MABY_CLI_OPTION_CAN:
                 MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_CAN");
-                MABY_PRINT(MABY_LOG_INFO, "\t\tName: %s", node->option.can.interface);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tChannel: %u", node->option.can.channel);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tBaudrate: %d", node->option.can.baudrate);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tDecode: %d", node->option.can.decode);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tEncode: %d", node->option.can.encode);
                 break;
 
             case MABY_CLI_OPTION_CANFD:
                 MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_CANFD");
-                MABY_PRINT(MABY_LOG_INFO, "\t\tName: %s", node->option.can.interface);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tChannel: %u", node->option.can.channel);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tBaudrate: %d", node->option.can.baudrate);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tDecode: %d", node->option.can.decode);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tEncode: %d", node->option.can.encode);
                 break;
 
             case MABY_CLI_OPTION_DEST_IP:

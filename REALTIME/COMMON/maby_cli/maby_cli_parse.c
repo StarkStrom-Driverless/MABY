@@ -21,20 +21,53 @@ static MABY_RET maby_cli_parse_uint(const char* str, size_t len, unsigned long m
     return MABY_OK;
 }
 
+static MABY_RET maby_cli_parse_can_flags(const char* str, bool* decode, bool* encode) {
+    *decode = false;
+    *encode = false;
+
+    for (const char* c = str; *c != '\0'; c++) {
+        switch (*c) {
+            case 'D':
+                if (*decode) return MABY_ERR;
+                *decode = true;
+                break;
+
+            case 'E':
+                if (*encode) return MABY_ERR;
+                *encode = true;
+                break;
+
+            default:
+                return MABY_ERR;
+        }
+    }
+
+    return MABY_OK;
+}
+
 MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
     const char* sep = strchr(arg, ':');
     if (sep == NULL) return MABY_ERR;
 
-    size_t name_len = (size_t)(sep - arg);
-    if (name_len == 0 || name_len >= MABY_CLI_INTERFACE_NAME_MAX_LEN) return MABY_ERR;
+    unsigned long channel = 0;
+    if (maby_cli_parse_uint(arg, (size_t)(sep - arg), UINT8_MAX, &channel) != MABY_OK) return MABY_ERR;
+
+    const char* baud = sep + 1;
+    const char* flags = strchr(baud, ':');
+    size_t baud_len = (flags != NULL) ? (size_t)(flags - baud) : strlen(baud);
 
     unsigned long baudrate = 0;
-    if (maby_cli_parse_uint(sep + 1, strlen(sep + 1), UINT32_MAX, &baudrate) != MABY_OK) return MABY_ERR;
+    if (maby_cli_parse_uint(baud, baud_len, UINT32_MAX, &baudrate) != MABY_OK) return MABY_ERR;
     if (baudrate == 0) return MABY_ERR;
 
-    memcpy(out->can.interface, arg, name_len);
-    out->can.interface[name_len] = '\0';
+    bool decode = false;
+    bool encode = false;
+    if (flags != NULL && maby_cli_parse_can_flags(flags + 1, &decode, &encode) != MABY_OK) return MABY_ERR;
+
+    out->can.channel = (uint8_t)channel;
     out->can.baudrate = (uint32_t)baudrate;
+    out->can.decode = decode;
+    out->can.encode = encode;
 
     return MABY_OK;
 }
