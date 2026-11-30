@@ -17,6 +17,8 @@ source_suffix = {
 myst_enable_extensions = [
     "colon_fence",
     "deflist",
+    "dollarmath",
+    "amsmath",
 ]
 myst_heading_anchors = 3
 
@@ -29,12 +31,18 @@ root_doc = "DOC/sphinx/source/index"
 include_patterns = [
     "DOC/sphinx/source/**",
     "REALTIME/**/_build/sphinx/**",
+    "LINUX_RT/sphinx/**",
+    "LINUX_RT/*/sphinx/**",
 ]
 exclude_patterns = [
     ".git",
     "**/.venv",
     "DOC/sphinx/_build",
     "REALTIME/_BUILD",
+    "LINUX_RT/*/build",
+    "LINUX_RT/*/poky",
+    "LINUX_RT/*/meta-openembedded",
+    "LINUX_RT/*/meta-raspberrypi",
 ]
 
 html_theme = "furo"
