@@ -123,6 +123,10 @@ The `model` program is only built when generated model code exists (`model_build
 | `am263p4-image`      | Build and pack everything into `maby.mcelf`. |
 | `am263p4-flash`      | Flash bootloader + image via UART (UART boot mode). |
 | `am263p4-load`       | Load the image via UART into RAM and run it (UART boot mode). |
+| `am263p4-jtag-flash-init` | Flash bootloader + bootinfo (region A) + image A via JTAG (DEVBOOT mode). |
+| `am263p4-jtag-flash-a` / `-b` | Flash the image to region A / B via JTAG (DEVBOOT mode). |
+| `am263p4-jtag-region-a` / `-b` | Select the boot region for the next OSPI boot via JTAG (DEVBOOT mode). |
+| `am263p4-jtag-update` | Flash the image to the inactive region, select it and reset (OSPI mode, image running). |
 | `maby-help`          | Show all targets and the current options. |
 
 Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`.
@@ -162,6 +166,39 @@ Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).
    ```
 
 If the XDS110 does not connect (error `-260`), reconnect USB, close any open CCS debug session and try again.
+
+### A/B boot
+
+The OSPI flash (32 MB on the LP) is split into two halves. The bootloader `sbl_ospi_swap` (prebuilt in the
+SDK) reads `bootRegion` from the bootinfo sector and maps the chosen half to `0x60000000`, so both halves
+hold the same `maby.mcelf`. If the chosen half holds no valid image, it boots the other one.
+
+| Address      | Content |
+|--------------|---------|
+| `0x60000000` | `sbl_ospi_swap.release.tiimage` |
+| `0x60080000` | bootinfo: 128 byte PHY tuning pattern, then `bootRegion` (uint32, `1` = B, else A) |
+| `0x60081000` | `maby.mcelf`, region A |
+| `0x61081000` | `maby.mcelf`, region B |
+
+All targets write via JTAG with the CCS flasher (boot switches on **DEVBOOT**). To boot from flash, set
+the boot switches to **OSPI** and power cycle. The model prints `MABY image <tag>, boot region <A|B>` on the UART.
+
+```shell
+cmake --build _BUILD/am263p4 --target am263p4-jtag-flash-init   # once: SBL + bootinfo (A) + image A
+
+cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4 -DMABY_IMAGE_TAG=B
+cmake --build _BUILD/am263p4 --target am263p4-jtag-flash-b
+cmake --build _BUILD/am263p4 --target am263p4-jtag-region-b     # next OSPI boot starts B
+cmake --build _BUILD/am263p4 --target am263p4-jtag-region-a     # back to A
+```
+
+`am263p4-jtag-update` does the whole update in one step, with the boot switches on **OSPI** and the image
+running: it detects the active region (FSS remap register, else the bootinfo sector), writes `maby.mcelf`
+to the other region, selects it in the bootinfo sector and triggers a warm reset.
+
+```shell
+cmake --build _BUILD/am263p4 --target am263p4-jtag-update
+```
 
 ---
 

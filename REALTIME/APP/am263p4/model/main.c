@@ -5,6 +5,10 @@
 #include "ti_board_config.h"
 #include "ti_board_open_close.h"
 
+#include <drivers/fss.h>
+#include <drivers/hw_include/cslr_soc.h>
+#include <kernel/dpl/DebugP.h>
+
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -13,6 +17,8 @@
 
 static StackType_t g_main_task_stack[MAIN_TASK_SIZE] __attribute__((aligned(32)));
 static StaticTask_t g_main_task_obj;
+
+static FSS_Config g_fss = { .ipBaseAddress = CSL_MSS_CTRL_U_BASE };
 
 static char* cmd_args[] = {
     "maby_model",
@@ -28,6 +34,9 @@ static void main_task(void* args) {
 
     Drivers_open();
     Board_driversOpen();
+
+    DebugP_log("MABY image %s, boot region %c\r\n", MABY_IMAGE_TAG,
+               FSS_getBootRegion((FSS_Handle)&g_fss) != 0u ? 'B' : 'A');
 
     main_model_start(MAIN_ARGC, cmd_args);
 
