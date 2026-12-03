@@ -103,6 +103,12 @@ set(MABY_FLASH_PORT /dev/ttyACM0 CACHE STRING   "UART used by am263p4-flash")
 set(MABY_PYTHON     python3      CACHE FILEPATH "Python for the SDK boot tools")
 
 set(MABY_CCS_PATH   /opt/ti/ccs2101/ccs CACHE PATH "Code Composer Studio (ccs folder) for am263p4-jtag")
+set(MABY_IMAGE_TAG  A                   CACHE STRING "Image tag printed by model at startup (e.g. A, B)")
+
+set(MABY_FLASH_ADDR_SBL      0x60000000)
+set(MABY_FLASH_ADDR_BOOTINFO 0x60080000)
+set(MABY_FLASH_ADDR_A        0x60081000)
+set(MABY_FLASH_ADDR_B        0x61081000)
 
 set(MABY_BSP_JTAG_CORE_r5fss0_0 Cortex_R5_0)
 set(MABY_BSP_JTAG_CORE_r5fss0_1 Cortex_R5_1)
@@ -148,7 +154,7 @@ function(maby_bsp_add_image_targets)
     file(WRITE ${cfg}
         "--flash-writer=${sbl}/sbl_uart_uniflash.release.tiimage\n"
         "--operation=flash-phy-tuning-data\n"
-        "--file=${sbl}/sbl_ospi_multicore_elf.release.tiimage --operation=flash --flash-offset=0x0\n"
+        "--file=${sbl}/sbl_ospi_swap.release.tiimage --operation=flash --flash-offset=0x0\n"
         "--file=${mcelf} --operation=flash-sector-write --flash-offset=0x81000\n"
     )
 
@@ -188,6 +194,60 @@ function(maby_bsp_add_image_targets)
         VERBATIM
     )
     add_dependencies(am263p4-jtag ${progs})
+
+    if(TARGET model)
+        target_compile_definitions(model PRIVATE MABY_IMAGE_TAG="${MABY_IMAGE_TAG}")
+    endif()
+
+    set(bootinfo_py ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/jtag/bootinfo.py)
+    foreach(region a b)
+        string(TOUPPER ${region} region_upper)
+        set(bootinfo_${region} ${CMAKE_BINARY_DIR}/bootinfo_${region}.bin)
+        add_custom_command(OUTPUT ${bootinfo_${region}}
+            COMMAND ${MABY_PYTHON} ${bootinfo_py} --sdk ${MCU_PLUS_SDK_PATH} --region ${region_upper} --output ${bootinfo_${region}}
+            DEPENDS ${bootinfo_py}
+            VERBATIM
+        )
+    endforeach()
+    add_custom_target(am263p4-bootinfo DEPENDS ${bootinfo_a} ${bootinfo_b})
+
+    string(TOUPPER ${MABY_BSP_BOARD} flash_board)
+    set(flash ${MABY_CCS_PATH}/scripting/run.sh ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/jtag/flash.js ${jtag}/am263p4.ccxml ${flash_board})
+
+    add_custom_target(am263p4-jtag-flash-init
+        COMMAND ${flash} write
+                         ${sbl}/sbl_ospi_swap.release.tiimage@${MABY_FLASH_ADDR_SBL}
+                         ${bootinfo_a}@${MABY_FLASH_ADDR_BOOTINFO}
+                         ${mcelf}@${MABY_FLASH_ADDR_A}
+        USES_TERMINAL
+        VERBATIM
+    )
+    add_dependencies(am263p4-jtag-flash-init am263p4-image am263p4-bootinfo)
+
+    foreach(region a b)
+        string(TOUPPER ${region} region_upper)
+        add_custom_target(am263p4-jtag-flash-${region}
+            COMMAND ${flash} write ${mcelf}@${MABY_FLASH_ADDR_${region_upper}}
+            USES_TERMINAL
+            VERBATIM
+        )
+        add_dependencies(am263p4-jtag-flash-${region} am263p4-image)
+
+        add_custom_target(am263p4-jtag-region-${region}
+            COMMAND ${flash} write ${bootinfo_${region}}@${MABY_FLASH_ADDR_BOOTINFO}
+            USES_TERMINAL
+            VERBATIM
+        )
+        add_dependencies(am263p4-jtag-region-${region} am263p4-bootinfo)
+    endforeach()
+
+    add_custom_target(am263p4-jtag-update
+        COMMAND ${flash} update ${mcelf} ${MABY_FLASH_ADDR_A} ${MABY_FLASH_ADDR_B}
+                         ${bootinfo_a} ${bootinfo_b} ${MABY_FLASH_ADDR_BOOTINFO}
+        USES_TERMINAL
+        VERBATIM
+    )
+    add_dependencies(am263p4-jtag-update am263p4-image am263p4-bootinfo)
 endfunction()
 
 set(MABY_BSP_HELP
@@ -197,6 +257,12 @@ set(MABY_BSP_HELP
     "  am263p4-flash         am263p4-image, then flash bootloader + maby.mcelf via UART (UART boot mode)"
     "  am263p4-load          am263p4-image, then load maby.mcelf via UART into RAM and run it (UART boot mode, after every reset)"
     "  am263p4-jtag          build all programs, load them via JTAG (XDS110) into the cores and run them (DEVBOOT mode)"
+    "  am263p4-jtag-flash-init  flash sbl_ospi_swap + bootinfo (region A) + maby.mcelf to region A via JTAG (DEVBOOT mode)"
+    "  am263p4-jtag-flash-a  flash maby.mcelf to region A (${MABY_FLASH_ADDR_A}) via JTAG (DEVBOOT mode)"
+    "  am263p4-jtag-flash-b  flash maby.mcelf to region B (${MABY_FLASH_ADDR_B}) via JTAG (DEVBOOT mode)"
+    "  am263p4-jtag-region-a boot region A on next reset (writes bootinfo via JTAG, DEVBOOT mode)"
+    "  am263p4-jtag-region-b boot region B on next reset (writes bootinfo via JTAG, DEVBOOT mode)"
+    "  am263p4-jtag-update   flash maby.mcelf to the inactive region, select it and reset (OSPI mode, image running)"
     " "
     "Options (-D<name>=<value> when configuring), current value:"
     "  MCU_PLUS_SDK_PATH     ${MCU_PLUS_SDK_PATH}"
@@ -209,6 +275,7 @@ set(MABY_BSP_HELP
     "  MABY_FLASH_PORT       ${MABY_FLASH_PORT}"
     "  MABY_PYTHON           ${MABY_PYTHON}"
     "  MABY_CCS_PATH         ${MABY_CCS_PATH}"
+    "  MABY_IMAGE_TAG        ${MABY_IMAGE_TAG}"
     " "
     "Cores: model -> ${MABY_BSP_CORE_model}, can -> ${MABY_BSP_CORE_can}, eth -> ${MABY_BSP_CORE_eth}"
 )
