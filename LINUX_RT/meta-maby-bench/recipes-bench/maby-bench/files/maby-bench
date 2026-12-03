@@ -1,0 +1,208 @@
+#!/bin/sh
+# Timer wake-up latency under stress-ng memory load, with the L1/L2 cache
+# refills of the measured CPU counted by perf. Uses cyclictest on standard
+# and PREEMPT_RT kernels and Xenomai's latency on Xenomai. Every run gets its
+# own directory with the raw tool output; LINUX_RT/bench/evaluate.py turns
+# a set of result directories into tables and plots.
+set -u
+
+DURATION=600
+LEVELS="0 1 2 3"
+INTERVAL=1000
+CPU=2
+REPS=1
+BYTES=256M
+OUT=/home/root/bench
+COOLDOWN=30
+
+# Cortex-A72 PMU: 0x03 L1D_CACHE_REFILL, 0x04 L1D_CACHE,
+# 0x16 L2D_CACHE, 0x17 L2D_CACHE_REFILL
+EVENTS=cycles,instructions,r03,r04,r16,r17
+
+usage() {
+    cat <<EOF
+Usage: maby-bench [-d SECONDS] [-l "LEVELS"] [-i US] [-c CPU] [-r REPS] [-b SIZE] [-o DIR]
+
+Runs one latency measurement per stress-ng --memrate level, on the kernel
+and core isolation setting the system was booted with.
+
+  -d  duration of each measurement in seconds  (default $DURATION)
+  -l  memrate worker counts, 0 = no load       (default "$LEVELS")
+  -i  timer period in microseconds             (default $INTERVAL)
+  -c  CPU the measured task runs on            (default $CPU)
+  -r  repetitions per level                    (default $REPS)
+  -b  memrate buffer size per worker           (default $BYTES)
+  -o  output directory                         (default $OUT)
+EOF
+}
+
+while getopts "d:l:i:c:r:b:o:h" opt; do
+    case $opt in
+        d) DURATION=$OPTARG ;;
+        l) LEVELS=$OPTARG ;;
+        i) INTERVAL=$OPTARG ;;
+        c) CPU=$OPTARG ;;
+        r) REPS=$OPTARG ;;
+        b) BYTES=$OPTARG ;;
+        o) OUT=$OPTARG ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 2 ;;
+    esac
+done
+
+if [ -d /proc/xenomai ]; then
+    KERNEL=xeno
+elif uname -v | grep -q PREEMPT_RT; then
+    KERNEL=rt
+else
+    KERNEL=std
+fi
+
+if grep -q 'isolcpus=' /proc/cmdline; then
+    ISOLATION=iso
+else
+    ISOLATION=noiso
+fi
+
+for tool in perf stress-ng; do
+    command -v $tool >/dev/null || { echo "$tool not found" >&2; exit 1; }
+done
+if [ $KERNEL = xeno ]; then
+    command -v latency >/dev/null || { echo "latency not found" >&2; exit 1; }
+else
+    command -v cyclictest >/dev/null || { echo "cyclictest not found" >&2; exit 1; }
+fi
+
+SESSION=$OUT/${KERNEL}_${ISOLATION}_$(date +%Y%m%d-%H%M%S)
+mkdir -p "$SESSION"
+
+# Fixed CPU frequency where the kernel exposes cpufreq.
+for gov in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
+    [ -w "$gov" ] && echo performance > "$gov"
+done
+
+LOAD_PID=
+SAMPLER_PID=
+
+stop_load() {
+    if [ -n "$LOAD_PID" ]; then
+        kill "$LOAD_PID" 2>/dev/null
+        wait "$LOAD_PID" 2>/dev/null
+        LOAD_PID=
+    fi
+    killall -q stress-ng 2>/dev/null
+}
+
+stop_sampler() {
+    if [ -n "$SAMPLER_PID" ]; then
+        kill "$SAMPLER_PID" 2>/dev/null
+        wait "$SAMPLER_PID" 2>/dev/null
+        SAMPLER_PID=
+    fi
+}
+
+cleanup() {
+    stop_load
+    stop_sampler
+}
+trap 'cleanup; exit 130' INT TERM
+
+# SoC temperature (millidegrees) and CPU frequency (kHz) every 10 s, to show
+# that no run was affected by thermal throttling.
+sample_thermal() {
+    while :; do
+        t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo NA)
+        f=$(cat /sys/devices/system/cpu/cpu$CPU/cpufreq/scaling_cur_freq 2>/dev/null || echo NA)
+        echo "$(date +%s) $t $f"
+        sleep 10
+    done
+}
+
+write_meta() {
+    {
+        echo "kernel=$KERNEL"
+        echo "isolation=$ISOLATION"
+        echo "load=$1"
+        echo "rep=$2"
+        echo "duration_s=$DURATION"
+        echo "interval_us=$INTERVAL"
+        echo "cpu=$CPU"
+        echo "memrate_bytes=$BYTES"
+        echo "events=$EVENTS"
+        echo "start=$(date -Iseconds)"
+        echo "uname=$(uname -a)"
+        echo "cmdline=$(cat /proc/cmdline)"
+        echo "model=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null)"
+        echo "governor=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null || echo NA)"
+        [ -r /proc/xenomai/version ] && echo "xenomai=$(cat /proc/xenomai/version)"
+    } > "$3/meta.txt"
+}
+
+run_tool() {
+    dir=$1
+    if [ $KERNEL = xeno ]; then
+        perf stat -C "$CPU" -x, -o "$dir/perf.csv" -e "$EVENTS" -- \
+            latency -t0 -p "$INTERVAL" -T "$DURATION" -c "$CPU" -P 99 -q \
+                -H 10000 -g "$dir/hist.txt" \
+            > "$dir/tool.txt" 2>&1
+    else
+        perf stat -C "$CPU" -x, -o "$dir/perf.csv" -e "$EVENTS" -- \
+            cyclictest -m -q -p 99 -t 1 -a "$CPU" -i "$INTERVAL" -D "$DURATION" \
+                --histogram=10000 --histfile="$dir/hist.txt" \
+            > "$dir/tool.txt" 2>&1
+    fi
+}
+
+max_latency() {
+    if [ $KERNEL = xeno ]; then
+        awk -F'|' '/^RTS/ { gsub(/ /, "", $4); print $4 }' "$1/tool.txt"
+    else
+        awk '/^# Max Latencies:/ { print $4 + 0 }' "$1/hist.txt"
+    fi
+}
+
+l2_refills() {
+    awk -F, '$3 == "r17" { print $1 }' "$1/perf.csv"
+}
+
+echo "maby-bench: kernel=$KERNEL isolation=$ISOLATION cpu=$CPU" \
+     "period=${INTERVAL}us duration=${DURATION}s levels=\"$LEVELS\" reps=$REPS"
+echo "results: $SESSION"
+
+rep=1
+while [ $rep -le "$REPS" ]; do
+    for level in $LEVELS; do
+        dir=$SESSION/memrate${level}_rep${rep}
+        mkdir -p "$dir"
+        echo "$(date +%H:%M:%S) memrate $level, repetition $rep ..."
+        write_meta "$level" "$rep" "$dir"
+
+        sample_thermal > "$dir/thermal.log" &
+        SAMPLER_PID=$!
+
+        if [ "$level" -gt 0 ]; then
+            stress-ng --memrate "$level" --memrate-bytes "$BYTES" \
+                --timeout $((DURATION + 120))s > "$dir/stress.txt" 2>&1 &
+            LOAD_PID=$!
+            # let the workers allocate their buffers and reach full rate
+            sleep 10
+        fi
+
+        run_tool "$dir"
+        echo "end=$(date -Iseconds)" >> "$dir/meta.txt"
+
+        stop_load
+        stop_sampler
+        echo "    max latency $(max_latency "$dir") us, L2 refills $(l2_refills "$dir")"
+        sleep $COOLDOWN
+    done
+    rep=$((rep + 1))
+done
+
+echo
+echo "Summary ($KERNEL, $ISOLATION):"
+printf "%-20s %16s %16s\n" run max_latency_us l2_refills
+for dir in "$SESSION"/memrate*; do
+    printf "%-20s %16s %16s\n" "$(basename "$dir")" "$(max_latency "$dir")" "$(l2_refills "$dir")"
+done
+echo "results: $SESSION"

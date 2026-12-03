@@ -1,0 +1,83 @@
+#!/bin/sh
+# Switches the core isolation kernel parameters in cmdline.txt on the boot
+# partition. The change applies after a reboot. Works for direct firmware
+# boot and for U-Boot (which takes the bootargs the firmware built from
+# cmdline.txt).
+set -eu
+
+MNT=/run/maby-boot
+PARAMS='isolcpus|nohz_full|rcu_nocbs|irqaffinity'
+
+usage() {
+    cat <<EOF
+Usage: maby-isolation status
+       maby-isolation on [CPUS]   isolate CPUS (comma list, default 2,3)
+       maby-isolation off
+
+Edits cmdline.txt on the boot partition; reboot to apply.
+EOF
+}
+
+mount_boot() {
+    mkdir -p "$MNT"
+    grep -q " $MNT " /proc/mounts && return 0
+    for dev in /dev/mmcblk*p1; do
+        [ -b "$dev" ] || continue
+        if mount -t vfat "$dev" "$MNT" 2>/dev/null; then
+            [ -f "$MNT/cmdline.txt" ] && return 0
+            umount "$MNT"
+        fi
+    done
+    echo "no boot partition with cmdline.txt found" >&2
+    exit 1
+}
+
+isolation_params() {
+    tr ' ' '\n' < "$1" | grep -E "^($PARAMS)=" | tr '\n' ' ' || true
+}
+
+# CPUs not in the comma list $1, as a comma list.
+housekeeping() {
+    n=$(grep -c ^processor /proc/cpuinfo)
+    awk -v iso="$1" -v n="$n" 'BEGIN {
+        k = split(iso, a, ",")
+        for (i = 1; i <= k; i++) skip[a[i]] = 1
+        s = ""
+        for (c = 0; c < n; c++) if (!(c in skip)) s = s (s == "" ? "" : ",") c
+        print s
+    }'
+}
+
+write_cmdline() {
+    [ -f "$MNT/cmdline.txt.orig" ] || cp "$MNT/cmdline.txt" "$MNT/cmdline.txt.orig"
+    base=$(tr ' ' '\n' < "$MNT/cmdline.txt" | grep -v -E "^($PARAMS)=" | grep -v '^$' | tr '\n' ' ')
+    echo "${base% }$1" > "$MNT/cmdline.txt"
+    sync
+}
+
+case ${1:-} in
+    status)
+        echo "running:   $(isolation_params /proc/cmdline)"
+        mount_boot
+        echo "next boot: $(isolation_params "$MNT/cmdline.txt")"
+        umount "$MNT"
+        ;;
+    on)
+        cpus=${2:-2,3}
+        hk=$(housekeeping "$cpus")
+        mount_boot
+        write_cmdline " isolcpus=$cpus nohz_full=$cpus rcu_nocbs=$cpus irqaffinity=$hk"
+        umount "$MNT"
+        echo "Core isolation on for CPUs $cpus (interrupts on $hk). Reboot to apply."
+        ;;
+    off)
+        mount_boot
+        write_cmdline ""
+        umount "$MNT"
+        echo "Core isolation off. Reboot to apply."
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac
