@@ -63,8 +63,13 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     const MABY_CLI_OPTION_NODE* node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_XCP, NULL);
     if (node != NULL) {
-        hdl->xcp = maby_xcp_create(node->option.xcp_channel, hdl);
-        if (hdl->xcp == NULL) goto err_ipc_eth;
+        if (node->option.xcp.flash) {
+            hdl->flash = maby_flash_create(&g_maby_flash_cfg);
+            hdl->boot = maby_boot_create(&g_maby_boot_cfg, hdl->flash);
+            if (hdl->boot == NULL) MABY_PRINT(MABY_LOG_ERROR, "XCP flash disabled: boot create failed");
+        }
+        hdl->xcp = maby_xcp_create(node->option.xcp.channel, hdl);
+        if (hdl->xcp == NULL) goto err_xcp;
     }
 
     model_initialize();
@@ -100,6 +105,11 @@ err_3:
     model_terminate();
     maby_xcp_free(hdl->xcp);
     hdl->xcp = NULL;
+err_xcp:
+    maby_boot_free(hdl->boot);
+    hdl->boot = NULL;
+    maby_flash_free(hdl->flash);
+    hdl->flash = NULL;
 err_ipc_eth:
     maby_ipc_free(hdl->eth_ipc_hdl);
     hdl->eth_ipc_hdl = NULL;
@@ -131,6 +141,16 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     if (hdl->xcp != NULL) {
         maby_xcp_free(hdl->xcp);
         hdl->xcp = NULL;
+    }
+
+    if (hdl->boot != NULL) {
+        maby_boot_free(hdl->boot);
+        hdl->boot = NULL;
+    }
+
+    if (hdl->flash != NULL) {
+        maby_flash_free(hdl->flash);
+        hdl->flash = NULL;
     }
 
     if (hdl->tick_sem != NULL) {

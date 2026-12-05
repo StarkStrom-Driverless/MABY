@@ -17,6 +17,8 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/output/maby_output.c
     ${MABY_ROOT}/BSP/linux/adc/maby_adc.c
     ${MABY_ROOT}/BSP/linux/pwm/maby_pwm.c
+    ${MABY_ROOT}/BSP/linux/flash/maby_flash.c
+    ${MABY_ROOT}/BSP/linux/boot_ll/maby_boot_ll.c
 )
 
 set(MABY_BSP_SOURCES_model ${MABY_BSP_SOURCES_COMMON})
