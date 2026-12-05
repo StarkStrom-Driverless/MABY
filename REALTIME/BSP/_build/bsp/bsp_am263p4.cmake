@@ -228,23 +228,6 @@ function(maby_bsp_add_image_targets)
     )
     add_dependencies(am263p4-jtag-flash-init am263p4-image am263p4-bootinfo)
 
-    foreach(region a b)
-        string(TOUPPER ${region} region_upper)
-        add_custom_target(am263p4-jtag-flash-${region}
-            COMMAND ${flash} write ${mcelf}@${MABY_FLASH_ADDR_${region_upper}}
-            USES_TERMINAL
-            VERBATIM
-        )
-        add_dependencies(am263p4-jtag-flash-${region} am263p4-image)
-
-        add_custom_target(am263p4-jtag-region-${region}
-            COMMAND ${flash} write ${bootinfo_${region}}@${MABY_FLASH_ADDR_BOOTINFO}
-            USES_TERMINAL
-            VERBATIM
-        )
-        add_dependencies(am263p4-jtag-region-${region} am263p4-bootinfo)
-    endforeach()
-
     add_custom_target(am263p4-jtag-update
         COMMAND ${flash} update ${mcelf} ${MABY_FLASH_ADDR_A} ${MABY_FLASH_ADDR_B}
                          ${bootinfo_a} ${bootinfo_b} ${MABY_FLASH_ADDR_BOOTINFO}
@@ -262,10 +245,6 @@ set(MABY_BSP_HELP
     "  am263p4-load          am263p4-image, then load maby.mcelf via UART into RAM and run it (UART boot mode, after every reset)"
     "  am263p4-jtag          build all programs, load them via JTAG (XDS110) into the cores and run them (DEVBOOT mode)"
     "  am263p4-jtag-flash-init  flash sbl_ospi_swap + bootinfo (region A) + maby.mcelf to region A via JTAG (DEVBOOT mode)"
-    "  am263p4-jtag-flash-a  flash maby.mcelf to region A (${MABY_FLASH_ADDR_A}) via JTAG (DEVBOOT mode)"
-    "  am263p4-jtag-flash-b  flash maby.mcelf to region B (${MABY_FLASH_ADDR_B}) via JTAG (DEVBOOT mode)"
-    "  am263p4-jtag-region-a boot region A on next reset (writes bootinfo via JTAG, DEVBOOT mode)"
-    "  am263p4-jtag-region-b boot region B on next reset (writes bootinfo via JTAG, DEVBOOT mode)"
     "  am263p4-jtag-update   flash maby.mcelf to the inactive region, select it and reset (OSPI mode, image running)"
     " "
     "Options (-D<name>=<value> when configuring), current value:"
