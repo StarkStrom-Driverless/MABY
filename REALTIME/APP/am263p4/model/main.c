@@ -22,7 +22,7 @@ static FSS_Config g_fss = { .ipBaseAddress = CSL_MSS_CTRL_U_BASE };
 
 static char* cmd_args[] = {
     "maby_model",
-    "--xcp", "6",
+    "--xcp", "6:F",
     "--perf", " ",
     NULL
 };
