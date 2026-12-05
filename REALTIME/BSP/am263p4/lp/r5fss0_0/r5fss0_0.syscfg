@@ -37,6 +37,7 @@ const mpu_armv75 = mpu_armv7.addInstance();
 const mpu_armv76 = mpu_armv7.addInstance();
 const mpu_armv77 = mpu_armv7.addInstance();
 const mpu_armv78 = mpu_armv7.addInstance();
+const mpu_armv79 = mpu_armv7.addInstance();
 
 /**
  * Write custom configuration values to the imported modules.
@@ -171,6 +172,12 @@ mpu_armv78.size         = 15;
 mpu_armv78.allowExecute = false;
 mpu_armv78.attributes   = "NonCached";
 mpu_armv78.baseAddr     = 0x701D0000;
+
+mpu_armv79.$name        = "CONFIG_MPU_FLASH";
+mpu_armv79.size         = 25;
+mpu_armv79.allowExecute = false;
+mpu_armv79.attributes   = "NonCached";
+mpu_armv79.baseAddr     = 0x60000000;
 
 /**
  * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
