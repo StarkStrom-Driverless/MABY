@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "maby_bsp.h"
+#include "maby_boot_ll.h"
 
 #include <signal.h>
 #include <stddef.h>
@@ -18,7 +19,7 @@ MABY_RET maby_bsp_init(void) {
         return MABY_ERR;
     }
 
-    return MABY_OK;
+    return maby_boot_ll_init();
 }
 
 void maby_bsp_wait_exit(void) {

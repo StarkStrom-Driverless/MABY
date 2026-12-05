@@ -1,4 +1,5 @@
 #include "maby_xcp.h"
+#include "model.h"
 #include "maby_mem.h"
 #include "maby_sem.h"
 #include "maby_thread.h"
@@ -23,6 +24,7 @@ struct MABY_XCP_HDL {
     MABY_SEM_HDL* idle;
     tQueueHandle queue;
     tXcpEventId event;
+    MABY_BOOT_HDL* boot;
 };
 
 static MABY_XCP_HDL* g_xcp = NULL;
@@ -137,6 +139,7 @@ MABY_XCP_HDL* maby_xcp_create(uint8_t channel, MABY* model) {
     hdl = maby_mem_calloc(sizeof(MABY_XCP_HDL));
     if (hdl == NULL) goto err_1;
 
+    hdl->boot = model->boot;
     hdl->can = maby_canfd_create(channel, model, true);
     if (hdl->can == NULL) goto err_2;
     if (hdl->can->ring == NULL) goto err_3;
