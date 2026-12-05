@@ -24,12 +24,17 @@ typedef struct {
   bool pass;
 } MABY_CLI_OPTION_CAN_T;
 
+typedef struct {
+  uint8_t channel;
+  bool flash;
+} MABY_CLI_OPTION_XCP_T;
+
 typedef union {
   MABY_CLI_OPTION_CAN_T can;
   uint8_t ip[4];
   uint16_t port;
   uint8_t verbose_level;
-  uint8_t xcp_channel;
+  MABY_CLI_OPTION_XCP_T xcp;
 } MABY_CLI_OPTION;
 
 typedef struct MABY_CLI_OPTION_NODE MABY_CLI_OPTION_NODE;

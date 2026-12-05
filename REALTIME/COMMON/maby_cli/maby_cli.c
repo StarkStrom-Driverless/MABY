@@ -26,7 +26,7 @@ static const MABY_CLI_OPTION_DESC g_maby_cli_options[] = {
     { "--dest-port",     "<port>",          MABY_CLI_OPTION_DEST_PORT,         maby_cli_parse_port },
     { "--host-port",     "<port>",          MABY_CLI_OPTION_HOST_PORT,         maby_cli_parse_port },
     { "--verbose",       "<level, 0 - 4>",  MABY_CLI_OPTION_VERBOSE_LEVEL,     maby_cli_parse_verbose_level},
-    { "--xcp",           "<channel>",       MABY_CLI_OPTION_XCP,               maby_cli_parse_xcp_channel},
+    { "--xcp",           "<channel>[:F]",   MABY_CLI_OPTION_XCP,               maby_cli_parse_xcp},
     { "--perf",          "<>",              MABY_CLI_OPTION_PERF,             maby_cli_parse_perf},
 };
 
