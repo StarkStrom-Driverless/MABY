@@ -2,11 +2,10 @@
 #include "maby_mem.h"
 #include "maby_print.h"
 
-#include <drivers/flsopskd.h>
+#include <board/flash.h>
 #include <drivers/soc.h>
 #include <drivers/hw_include/cslr_soc.h>
 #include <drivers/hw_include/hw_types.h>
-#include <kernel/dpl/ClockP.h>
 #include <kernel/dpl/SystemP.h>
 
 #include <stdbool.h>
@@ -14,21 +13,20 @@
 
 #define MABY_FLASH_FSS_BOOT_CONFIG_MASK 0x840u
 #define MABY_FLASH_FSS_BOOT_CONFIG_SEG  0x844u
-#define MABY_FLASH_POLL_TIMEOUT_US      2000000u
 
 struct MABY_FLASH_HDL {
-    MABY_FLASH_CFG cfg;
-    FLSOPSKD_Handle flsopskd;
+    Flash_Handle flash;
+    const Flash_Attrs* attrs;
     uint32_t mask;
     uint32_t seg;
     uint8_t* page;
 };
 
-static MABY_FLASH_HDL* g_flash = NULL;
+__attribute__((weak)) Flash_Config gFlashConfig[1];
+__attribute__((weak)) uint32_t gFlashConfigNum = 0u;
+__attribute__((weak)) Flash_Handle gFlashHandle[1];
 
-uint32_t FLSOPSKD_usrGetTicks(void) {
-    return ClockP_getTicks();
-}
+static MABY_FLASH_HDL* g_flash = NULL;
 
 static uint32_t fss_read(uint32_t reg) {
     return HW_RD_REG32(CSL_MSS_CTRL_U_BASE + reg);
@@ -50,34 +48,28 @@ static void remap_on(const MABY_FLASH_HDL* hdl) {
 }
 
 static bool range_ok(const MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len) {
-    return addr <= hdl->cfg.flash_size && len <= hdl->cfg.flash_size - addr;
+    return addr <= hdl->attrs->flashSize && len <= hdl->attrs->flashSize - addr;
 }
 
-MABY_FLASH_HDL* maby_flash_create(const MABY_FLASH_CFG* cfg) {
+MABY_FLASH_HDL* maby_flash_create(uint32_t instance) {
     MABY_FLASH_HDL* hdl = NULL;
 
-    if (cfg == NULL || g_flash != NULL) goto err_1;
+    if (g_flash != NULL) goto err_1;
+
+    if (instance >= gFlashConfigNum || gFlashHandle[instance] == NULL) {
+        MABY_PRINT(MABY_LOG_ERROR, "flash: instance %u not configured or not open", (unsigned)instance);
+        goto err_1;
+    }
 
     hdl = maby_mem_calloc(sizeof(MABY_FLASH_HDL));
     if (hdl == NULL) goto err_1;
 
-    hdl->cfg = *cfg;
+    hdl->flash = gFlashHandle[instance];
+    hdl->attrs = Flash_getAttrs(instance);
+    if (hdl->attrs == NULL) goto err_2;
 
-    hdl->page = maby_mem_calloc(cfg->page_size);
+    hdl->page = maby_mem_calloc(hdl->attrs->pageSize);
     if (hdl->page == NULL) goto err_2;
-
-    FLSOPSKD_Params params;
-    FLSOPSKD_Params_init(&params);
-    params.eraseOpCode      = cfg->erase_opcode;
-    params.eraseExOpCode    = cfg->erase_opcode;
-    params.pageSizeInBytes  = (uint16_t)cfg->page_size;
-    params.eraseSizeInBytes = cfg->sector_size;
-    params.pollTimeout      = ClockP_usecToTicks(MABY_FLASH_POLL_TIMEOUT_US);
-
-    if (FLSOPSKD_init(&hdl->flsopskd, &params) != SystemP_SUCCESS) {
-        MABY_PRINT(MABY_LOG_ERROR, "flash: FLSOPSKD_init failed");
-        goto err_3;
-    }
 
     hdl->mask = fss_read(MABY_FLASH_FSS_BOOT_CONFIG_MASK);
     hdl->seg = fss_read(MABY_FLASH_FSS_BOOT_CONFIG_SEG);
@@ -85,8 +77,6 @@ MABY_FLASH_HDL* maby_flash_create(const MABY_FLASH_CFG* cfg) {
     g_flash = hdl;
     return hdl;
 
-err_3:
-    maby_mem_free(hdl->page);
 err_2:
     maby_mem_free(hdl);
 err_1:
@@ -95,8 +85,6 @@ err_1:
 
 MABY_RET maby_flash_free(MABY_FLASH_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
-
-    FLSOPSKD_deinit(&hdl->flsopskd);
 
     g_flash = NULL;
     maby_mem_free(hdl->page);
@@ -109,8 +97,13 @@ MABY_RET maby_flash_read(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len, uint8
     if (hdl == NULL || buf == NULL || !range_ok(hdl, addr, len)) return MABY_ERR;
 
     remap_off();
-    memcpy(buf, (const void*)(uintptr_t)(SOC_getFlashDataBaseAddr() + addr), len);
+    int32_t status = Flash_read(hdl->flash, addr, buf, len);
     remap_on(hdl);
+
+    if (status != SystemP_SUCCESS) {
+        MABY_PRINT(MABY_LOG_ERROR, "flash: read 0x%08x len 0x%x failed, status %d", (unsigned)addr, (unsigned)len, (int)status);
+        return MABY_ERR;
+    }
 
     return MABY_OK;
 }
@@ -118,7 +111,7 @@ MABY_RET maby_flash_read(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len, uint8
 MABY_RET maby_flash_erase(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len) {
     if (hdl == NULL) return MABY_ERR;
 
-    const uint32_t sector = hdl->cfg.sector_size;
+    const uint32_t sector = hdl->attrs->sectorSize;
     if ((addr % sector) != 0u) return MABY_ERR;
     len = ((len + sector - 1u) / sector) * sector;
     if (!range_ok(hdl, addr, len)) return MABY_ERR;
@@ -127,7 +120,12 @@ MABY_RET maby_flash_erase(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len) {
 
     remap_off();
     for (uint32_t pos = 0u; pos < len; pos += sector) {
-        if (FLSOPSKD_erase(&hdl->flsopskd, addr + pos) != SystemP_SUCCESS) {
+        uint32_t sector_num = 0u;
+        uint32_t page_num = 0u;
+        int32_t status = Flash_offsetToSectorPage(hdl->flash, addr + pos, &sector_num, &page_num);
+        if (status == SystemP_SUCCESS) status = Flash_eraseSector(hdl->flash, sector_num);
+        if (status != SystemP_SUCCESS) {
+            MABY_PRINT(MABY_LOG_ERROR, "flash: erase sector 0x%08x failed, status %d", (unsigned)(addr + pos), (int)status);
             ret = MABY_ERR;
             break;
         }
@@ -140,10 +138,9 @@ MABY_RET maby_flash_erase(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len) {
 MABY_RET maby_flash_write(MABY_FLASH_HDL* hdl, uint32_t addr, const uint8_t* buf, uint32_t len) {
     if (hdl == NULL || buf == NULL || !range_ok(hdl, addr, len)) return MABY_ERR;
 
-    const uint32_t page = hdl->cfg.page_size;
+    const uint32_t page = hdl->attrs->pageSize;
     MABY_RET ret = MABY_OK;
 
-    remap_off();
     while (len > 0u) {
         uint32_t page_addr = addr - (addr % page);
         uint32_t pos = addr - page_addr;
@@ -152,7 +149,13 @@ MABY_RET maby_flash_write(MABY_FLASH_HDL* hdl, uint32_t addr, const uint8_t* buf
 
         memset(hdl->page, 0xFF, page);
         memcpy(&hdl->page[pos], buf, n);
-        if (FLSOPSKD_write(&hdl->flsopskd, page_addr, hdl->page, page) != SystemP_SUCCESS) {
+
+        remap_off();
+        int32_t status = Flash_write(hdl->flash, page_addr, hdl->page, page);
+        remap_on(hdl);
+
+        if (status != SystemP_SUCCESS) {
+            MABY_PRINT(MABY_LOG_ERROR, "flash: write page 0x%08x failed, status %d", (unsigned)page_addr, (int)status);
             ret = MABY_ERR;
             break;
         }
@@ -161,7 +164,6 @@ MABY_RET maby_flash_write(MABY_FLASH_HDL* hdl, uint32_t addr, const uint8_t* buf
         buf += n;
         len -= n;
     }
-    remap_on(hdl);
 
     return ret;
 }

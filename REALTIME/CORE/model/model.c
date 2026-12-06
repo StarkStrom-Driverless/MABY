@@ -64,7 +64,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     const MABY_CLI_OPTION_NODE* node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_XCP, NULL);
     if (node != NULL) {
         if (node->option.xcp.flash) {
-            hdl->flash = maby_flash_create(&g_maby_flash_cfg);
+            hdl->flash = maby_flash_create(0);
             hdl->boot = maby_boot_create(&g_maby_boot_cfg, hdl->flash);
             if (hdl->boot == NULL) MABY_PRINT(MABY_LOG_ERROR, "XCP flash disabled: boot create failed");
         }

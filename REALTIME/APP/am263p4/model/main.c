@@ -29,10 +29,20 @@ static char* cmd_args[] = {
 
 #define MAIN_ARGC ((int)(sizeof(cmd_args) / sizeof(cmd_args[0])) - 1)
 
+static void main_flash_reset(void) {
+    OSPI_Handle ospi = gOspiHandle[CONFIG_OSPI0];
+
+    board_flash_reset(ospi);
+    OSPI_enableSDR(ospi);
+    OSPI_clearDualOpCodeMode(ospi);
+    OSPI_setProtocol(ospi, OSPI_NOR_PROTOCOL(1, 1, 1, 0));
+}
+
 static void main_task(void* args) {
     (void)args;
 
     Drivers_open();
+    main_flash_reset();
     Board_driversOpen();
 
     DebugP_log("MABY image %s, boot region %c\r\n", MABY_IMAGE_TAG,
