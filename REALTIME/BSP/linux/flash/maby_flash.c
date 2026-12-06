@@ -3,10 +3,8 @@
 
 #include <stddef.h>
 
-const MABY_FLASH_CFG g_maby_flash_cfg = { 0 };
-
-MABY_FLASH_HDL* maby_flash_create(const MABY_FLASH_CFG* cfg) {
-    (void)cfg;
+MABY_FLASH_HDL* maby_flash_create(uint32_t instance) {
+    (void)instance;
     MABY_PRINT(MABY_LOG_ERROR, "flash not supported on linux");
     return NULL;
 }

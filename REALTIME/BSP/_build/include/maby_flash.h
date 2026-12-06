@@ -5,18 +5,9 @@
 
 #include <stdint.h>
 
-typedef struct {
-    uint32_t flash_size;
-    uint32_t sector_size;
-    uint32_t page_size;
-    uint8_t erase_opcode;
-} MABY_FLASH_CFG;
-
 typedef struct MABY_FLASH_HDL MABY_FLASH_HDL;
 
-extern const MABY_FLASH_CFG g_maby_flash_cfg;
-
-MABY_FLASH_HDL* maby_flash_create(const MABY_FLASH_CFG* cfg);
+MABY_FLASH_HDL* maby_flash_create(uint32_t instance);
 MABY_RET maby_flash_free(MABY_FLASH_HDL* hdl);
 
 MABY_RET maby_flash_read(MABY_FLASH_HDL* hdl, uint32_t addr, uint32_t len, uint8_t* buf);
