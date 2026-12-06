@@ -22,7 +22,6 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/adc/maby_adc.c
     ${MABY_ROOT}/BSP/am263p4/common/pwm/maby_pwm.c
     ${MABY_ROOT}/BSP/am263p4/common/flash/maby_flash.c
-    ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/flash/maby_flash_cfg.c
     ${MABY_ROOT}/BSP/am263p4/common/boot_ll/maby_boot_ll.c
     ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/boot_ll/maby_boot_cfg.c
     ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/can_stb/maby_can_stb.c

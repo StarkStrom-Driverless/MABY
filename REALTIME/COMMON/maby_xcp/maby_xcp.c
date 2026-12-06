@@ -3,6 +3,7 @@
 #include "maby_mem.h"
 #include "maby_sem.h"
 #include "maby_thread.h"
+#include "maby_print.h"
 
 #include "platform.h"
 #include "queue.h"
@@ -17,6 +18,7 @@
 #include <string.h>
 
 #define MABY_XCP_PADDING 0x55u
+#define MABY_XCP_PGM_RESET_DELAY_MS 10u
 
 struct MABY_XCP_HDL {
     MABY_CANFD_HDL* can;
@@ -25,6 +27,9 @@ struct MABY_XCP_HDL {
     tQueueHandle queue;
     tXcpEventId event;
     MABY_BOOT_HDL* boot;
+    bool pgm;
+    bool pgm_done;
+    uint32_t mta;
 };
 
 static MABY_XCP_HDL* g_xcp = NULL;
@@ -92,6 +97,112 @@ bool XcpTlWaitForTransmitQueueEmpty(uint16_t timeout_ms) {
     }
 }
 
+static void maby_xcp_pgm_res(void) {
+    const uint8_t crm[] = {PID_RES};
+    XcpTlSendCrm(crm, sizeof(crm));
+}
+
+static void maby_xcp_pgm_err(uint8_t code) {
+    const uint8_t crm[] = {PID_ERR, code};
+    MABY_PRINT(MABY_LOG_ERROR, "xcp pgm: error 0x%02x", (unsigned)code);
+    XcpTlSendCrm(crm, sizeof(crm));
+}
+
+static bool maby_xcp_pgm(MABY_XCP_HDL* hdl, const uint8_t* cro, uint8_t len) {
+    if (hdl->boot == NULL) return false;
+
+    switch (cro[0]) {
+        case CC_PROGRAM_START: {
+            const uint8_t crm[CRM_PROGRAM_START_LEN] = {PID_RES, 0u, 0u, XCPTL_MAX_CTO_SIZE, 0u, 0u, 0u};
+            hdl->pgm = true;
+            hdl->pgm_done = false;
+            hdl->mta = 0u;
+            XcpTlSendCrm(crm, sizeof(crm));
+            return true;
+        }
+
+        case CC_SET_MTA:
+            if (!hdl->pgm) return false;
+            if (len < 8u) {
+                maby_xcp_pgm_err(CRC_CMD_SYNTAX);
+                return true;
+            }
+            memcpy(&hdl->mta, &cro[4], sizeof(hdl->mta));
+            maby_xcp_pgm_res();
+            return true;
+
+        case CC_PROGRAM_CLEAR: {
+            uint32_t size = 0u;
+            if (!hdl->pgm) {
+                maby_xcp_pgm_err(CRC_SEQUENCE);
+                return true;
+            }
+            if (len < CRO_PROGRAM_CLEAR_LEN) {
+                maby_xcp_pgm_err(CRC_CMD_SYNTAX);
+                return true;
+            }
+            if (cro[1] != 0u) {
+                maby_xcp_pgm_err(CRC_MODE_NOT_VALID);
+                return true;
+            }
+            memcpy(&size, &cro[4], sizeof(size));
+            if (maby_boot_erase(hdl->boot, hdl->mta, size) != MABY_OK) {
+                MABY_PRINT(MABY_LOG_ERROR, "xcp pgm: clear of 0x%08x bytes at 0x%08x failed", (unsigned)size, (unsigned)hdl->mta);
+                maby_xcp_pgm_err(CRC_GENERIC);
+                return true;
+            }
+            maby_xcp_pgm_res();
+            return true;
+        }
+
+        case CC_PROGRAM: {
+            if (!hdl->pgm) {
+                maby_xcp_pgm_err(CRC_SEQUENCE);
+                return true;
+            }
+            if (len < CRO_PROGRAM_LEN || cro[1] > len - CRO_PROGRAM_LEN) {
+                maby_xcp_pgm_err(CRC_CMD_SYNTAX);
+                return true;
+            }
+            if (cro[1] == 0u) {
+                hdl->pgm_done = true;
+                maby_xcp_pgm_res();
+                return true;
+            }
+            if (maby_boot_write(hdl->boot, hdl->mta, &cro[CRO_PROGRAM_LEN], cro[1]) != MABY_OK) {
+                MABY_PRINT(MABY_LOG_ERROR, "xcp pgm: write of %u bytes at 0x%08x failed", (unsigned)cro[1], (unsigned)hdl->mta);
+                maby_xcp_pgm_err(CRC_GENERIC);
+                return true;
+            }
+            hdl->mta += cro[1];
+            maby_xcp_pgm_res();
+            return true;
+        }
+
+        case CC_PROGRAM_RESET:
+            if (!hdl->pgm) {
+                maby_xcp_pgm_err(CRC_SEQUENCE);
+                return true;
+            }
+            if (hdl->pgm_done && maby_boot_activate(hdl->boot) != MABY_OK) {
+                maby_xcp_pgm_err(CRC_GENERIC);
+                return true;
+            }
+            maby_xcp_pgm_res();
+            maby_sem_timed_wait(hdl->idle, MABY_XCP_PGM_RESET_DELAY_MS);
+            maby_boot_reset(hdl->boot);
+            return true;
+
+        case CC_CONNECT:
+        case CC_DISCONNECT:
+            hdl->pgm = false;
+            return false;
+
+        default:
+            return false;
+    }
+}
+
 static void maby_xcp_command(MABY_XCP_HDL* hdl, const MABY_CANFD_FRAME* frame) {
     uint32_t cro[XCPTL_MAX_CTO_SIZE / sizeof(uint32_t)];
     uint8_t len = frame->len;
@@ -100,9 +211,10 @@ static void maby_xcp_command(MABY_XCP_HDL* hdl, const MABY_CANFD_FRAME* frame) {
     memcpy(cro, frame->data, len);
 
     if (XcpIsConnected()) {
-        XcpCommand(cro, len);
+        if (!maby_xcp_pgm(hdl, frame->data, len)) XcpCommand(cro, len);
     }
     else if (len >= 2u && frame->data[0] == CC_CONNECT) {
+        hdl->pgm = false;
         queueClear(hdl->queue);
         XcpCommand(cro, len);
     }
