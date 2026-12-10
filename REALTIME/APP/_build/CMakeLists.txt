@@ -4,6 +4,7 @@ include(${MABY_ROOT}/COMMON/maby_common/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/simulink/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/shm_orga/_build/sources.cmake)
 include(${MABY_ROOT}/COMMON/maby_perf_mon/_build/sources.cmake)
+include(${MABY_ROOT}/COMMON/maby_info/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/can/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/model/_build/sources.cmake)
 include(${MABY_ROOT}/CORE/eth/_build/sources.cmake)
@@ -23,6 +24,7 @@ add_executable(can
     ${MABY_COMMON_SOURCES}
     ${MABY_COMMON_SHM_SOURCES}
     ${MABY_COMMON_PERF_MON_SOURCES}
+    ${MABY_COMMON_INFO_SOURCES}
     ${MABY_CORE_CAN_SOURCES}
     ${MABY_COMMON_RING_SOURCES}
     ${MABY_COMMON_CLI_SOURCES}
@@ -35,12 +37,14 @@ target_include_directories(can PRIVATE
     ${MABY_COMMON_INCLUDES}
     ${MABY_COMMON_SHM_INCLUDES}
     ${MABY_COMMON_PERF_MON_INCLUDES}
+    ${MABY_COMMON_INFO_INCLUDES}
     ${MABY_CORE_CAN_INCLUDES}
     ${MABY_COMMON_RING_INCLUDES}
     ${MABY_COMMON_CLI_INCLUDES}
 )
 target_link_libraries(can PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_can})
 set_target_properties(can PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_can}")
+add_dependencies(can maby_info_date)
 
 # ---- eth ---------------------------------------------------------------
 if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
@@ -53,6 +57,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_SOURCES}
         ${MABY_COMMON_SHM_SOURCES}
         ${MABY_COMMON_PERF_MON_SOURCES}
+        ${MABY_COMMON_INFO_SOURCES}
         ${MABY_COMMON_RING_SOURCES}
         ${MABY_COMMON_NANOPB_SOURCES}
         ${MABY_CORE_ETH_SOURCES}
@@ -66,6 +71,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
         ${MABY_COMMON_INCLUDES}
         ${MABY_COMMON_SHM_INCLUDES}
         ${MABY_COMMON_PERF_MON_INCLUDES}
+        ${MABY_COMMON_INFO_INCLUDES}
         ${MABY_COMMON_RING_INCLUDES}
         ${MABY_COMMON_NANOPB_INCLUDES}
         ${MABY_ROOT}/_BUILD/gen/can
@@ -74,6 +80,7 @@ if(EXISTS ${MABY_ROOT}/APP/${TGTSYS}/eth/main.c)
     )
     target_link_libraries(eth PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_eth})
     set_target_properties(eth PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_eth}")
+    add_dependencies(eth maby_info_date)
 endif()
 
 # ---- model -------------------------------------------------------------
@@ -85,6 +92,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_COMMON_SOURCES}
         ${MABY_COMMON_SHM_SOURCES}
         ${MABY_COMMON_PERF_MON_SOURCES}
+        ${MABY_COMMON_INFO_SOURCES}
         ${MABY_SL_SOURCES}
         ${MABY_CORE_MODEL_SOURCES}
         ${MABY_COMMON_RING_SOURCES}
@@ -103,6 +111,7 @@ if(MABY_MODEL_AVAILABLE)
         ${MABY_COMMON_INCLUDES} 
         ${MABY_COMMON_SHM_INCLUDES} 
         ${MABY_COMMON_PERF_MON_INCLUDES} 
+        ${MABY_COMMON_INFO_INCLUDES}
         ${MABY_COMMON_RING_INCLUDES} 
         ${MABY_COMMON_CAN_INCLUDES}
         ${MABY_COMMON_CANFD_INCLUDES}
@@ -115,6 +124,7 @@ if(MABY_MODEL_AVAILABLE)
     target_compile_definitions(model PRIVATE PORTABLE_WORDSIZES)
     target_link_libraries(model PRIVATE ${MABY_LINK_LIBRARIES} ${MABY_BSP_LINK_model})
     set_target_properties(model PROPERTIES LINK_DEPENDS "${MABY_BSP_LINK_DEPENDS_model}")
+    add_dependencies(model maby_info_date)
 endif()
 
 maby_bsp_add_image_targets()

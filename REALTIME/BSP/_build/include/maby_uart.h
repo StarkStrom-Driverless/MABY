@@ -21,4 +21,6 @@ MABY_RET maby_uart_init(MABY_UART_T type, uint32_t baudrate, uint8_t interface);
 
 MABY_RET maby_uart_write(const char* buf, size_t len);
 
+MABY_RET maby_uart_read(char* buf, size_t* len, size_t max);
+
 #endif

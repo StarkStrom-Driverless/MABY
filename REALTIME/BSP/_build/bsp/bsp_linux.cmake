@@ -12,6 +12,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/can_stb/maby_can_stb.c
     ${MABY_ROOT}/BSP/linux/tim/maby_tim.c
     ${MABY_ROOT}/BSP/linux/uart/maby_uart.c
+    ${MABY_ROOT}/BSP/linux/info/maby_hw_info.c
 
     ${MABY_ROOT}/BSP/linux/input/maby_input.c
     ${MABY_ROOT}/BSP/linux/output/maby_output.c

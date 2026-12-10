@@ -26,6 +26,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/boot_ll/maby_boot_cfg.c
     ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/can_stb/maby_can_stb.c
     ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/can_map/maby_can_map.c
+    ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/info/maby_hw_info.c
 )
 
 set(MABY_BSP_INCLUDES_COMMON
