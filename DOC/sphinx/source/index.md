@@ -41,10 +41,17 @@ realtime/cache
 ```{toctree}
 :maxdepth: 2
 :caption: Master Project 2
+:numbered:
 
+mp2/abstract
+mp2/introduction
 mp2/requirements
-mp2/motivation
-intro/hardware
-intro/software
-realtime/index
+mp2/fundamentals
+mp2/state_of_the_art
+mp2/architecture
+mp2/platform_evaluation
+mp2/platform_results
+mp2/mcu_architecture
+mp2/mcu_evaluation
+mp2/conclusion
 ```
