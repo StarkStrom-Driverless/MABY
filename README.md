@@ -1,6 +1,6 @@
 # MABY
 ## Description
-The MABY (Micro Auto Boy) is a self developed "Vehicle Control Unit" (VCU) used in formula student.
+The MABY (Micro Auto Box Evolution Y) is a self developed "Vehicle Control Unit" (VCU) used in formula student.
 
 ## Overview
 - [Software Overview](DOC/Software-Overview.md)
