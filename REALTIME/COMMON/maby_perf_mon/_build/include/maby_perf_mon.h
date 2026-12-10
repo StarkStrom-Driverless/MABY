@@ -87,6 +87,7 @@ typedef struct {
     MABY_THREAD_HDL* thread;
     MABY_SEM_HDL* sem;
     volatile bool running;
+    struct OTL_TUI_HDL* tui;
 }MABY_PERF_MON_HDL;
 
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src);
