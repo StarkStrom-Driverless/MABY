@@ -1,0 +1,21 @@
+{
+    "version": "1.0",
+    "entries": [
+        {
+            "type": "Action",
+            "id": "mabyBuildAction",
+            "text": "Build",
+            "description": "Model und Target bauen",
+            "commandType": "Callback",
+            "command": "maby_toolstrip_build"
+        },
+        {
+            "type": "Action",
+            "id": "mabyFlashAction",
+            "text": "Flash",
+            "description": "Image auf das Target flashen",
+            "commandType": "Callback",
+            "command": "maby_toolstrip_flash"
+        }
+    ]
+}

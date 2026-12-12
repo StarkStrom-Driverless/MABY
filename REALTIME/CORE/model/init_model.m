@@ -1,5 +1,9 @@
 function init_model(mdl)
 
+    if nargin < 1 || isempty(mdl)
+        mdl = 'model';
+    end
+
     here = fileparts(mfilename('fullpath'));
 
     root = fileparts(fileparts(here));
@@ -31,6 +35,7 @@ function init_model(mdl)
     set_param(mdl, 'SupportContinuousTime', 'on');
     set_param(mdl, 'ProdEqTarget', 'on');
     set_param(mdl, 'PortableWordSizes', 'on');
+    set_param(mdl, 'PostLoadFcn', 'addpath(fileparts(get_param(bdroot, ''FileName''))); model_open(bdroot);');
     save_system(mdl);
 
 end
