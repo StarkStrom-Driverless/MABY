@@ -7,13 +7,16 @@
 typedef enum {
     MABY_CAN_LL_ON,
     MABY_CAN_LL_OFF,
-    MABY_CAN_LL_ERROR
+    MABY_CAN_LL_WARNING,
+    MABY_CAN_LL_PASSIVE,
+    MABY_CAN_LL_BUSOFF
 } MABY_CAN_LL_STATES;
 
 typedef struct {
     uint64_t rx_cnt;
     uint64_t tx_cnt;
     uint64_t error_cnt;
+    uint64_t dropped_cnt;
     MABY_CAN_LL_STATES states;
 } MABY_CAN_LL_STATUS;
 

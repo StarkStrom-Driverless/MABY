@@ -11,7 +11,7 @@
 #define MABY_PERF_MON_TUI_CAN_VALUES 2
 #define MABY_PERF_MON_TUI_COLUMNS 3
 #define MABY_PERF_MON_TUI_CAN_TIMES 3
-#define MABY_PERF_MON_TUI_CAN_INFOS 4
+#define MABY_PERF_MON_TUI_CAN_INFOS 5
 #define MABY_PERF_MON_TUI_HELP_COUNT 4
 #define MABY_PERF_MON_TUI_INFO_COUNT 5
 
@@ -50,6 +50,7 @@ typedef struct {
     OTL_TUI_WIDGET value_tx;
     OTL_TUI_WIDGET value_state;
     OTL_TUI_WIDGET value_error;
+    OTL_TUI_WIDGET value_dropped;
 } MABY_PERF_MON_TUI_CAN;
 
 typedef struct {
