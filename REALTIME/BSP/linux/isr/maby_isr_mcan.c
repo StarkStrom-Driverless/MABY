@@ -34,40 +34,40 @@ void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_HDL* hdl, int fd) {
 
 void* maby_isr_mcan0_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan1_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan2_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan3_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan4_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan5_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan6_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcan7_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CAN_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_can_ll_get_fd(hdl->args));
 }

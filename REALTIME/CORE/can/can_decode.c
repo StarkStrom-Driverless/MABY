@@ -55,6 +55,16 @@ static void maby_can_pass(MABY_CAN_CHANNEL* ch, MABY_CANFD_FRAME* frame) {
     maby_ring_copy_push(ch->ring, (uint8_t*)&raw, sizeof(MABY_CAN_FRAME));
 }
 
+static void maby_can_status(MABY_CAN_CHANNEL* ch) {
+    MABY_CAN_LL_STATUS status;
+    MABY_RET ret = (ch->type == MABY_CAN_CHANNEL_CANFD) ? maby_canfd_ll_get_status(ch->can_type.canfd, &status)
+                                                       : maby_can_ll_get_status(ch->can_type.can, &status);
+
+    if (ret != MABY_OK) return;
+
+    maby_perf_mon_can_status(ch->owner->perf_mon_hdl, (uint8_t)ch->idx, &status);
+}
+
 void* maby_can_decode_task(MABY_THREAD_HDL* self, void* args) {
     MABY_CAN_CHANNEL* ch = (MABY_CAN_CHANNEL*)args;
     MABY_CAN* hdl = ch->owner;
@@ -65,6 +75,7 @@ void* maby_can_decode_task(MABY_THREAD_HDL* self, void* args) {
 
     while (maby_thread_alive(self)) {
         if (maby_sem_timed_wait(ch->sem, MABY_CAN_POLL_MS) != MABY_OK) {
+            maby_can_status(ch);
             continue;
         }
 
@@ -78,6 +89,7 @@ void* maby_can_decode_task(MABY_THREAD_HDL* self, void* args) {
         }
 
         maby_perf_mon_update(hdl->perf_mon_hdl, det, maby_tim_get());
+        maby_can_status(ch);
     }
 
     return NULL;

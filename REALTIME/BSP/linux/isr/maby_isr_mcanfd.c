@@ -3,40 +3,40 @@
 
 void* maby_isr_mcanfd0_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd1_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd2_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd3_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd4_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd5_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd6_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }
 
 void* maby_isr_mcanfd7_task(MABY_THREAD_HDL* self, void* args) {
     MABY_ISR_HDL* hdl = args;
-    return maby_isr_poll_fd(self, hdl, ((MABY_CANFD_LL_HDL*)hdl->args)->fd);
+    return maby_isr_poll_fd(self, hdl, maby_canfd_ll_get_fd(hdl->args));
 }

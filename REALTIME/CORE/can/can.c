@@ -4,6 +4,7 @@
 #include "maby_tim.h"
 #include "maby_can_ll.h"
 #include "maby_canfd_ll.h"
+#include "maby_tgtcfg.h"
 
 #include "can.h"
 #include "can_decode.h"
@@ -36,8 +37,34 @@ void maby_engine_can_destroy_hdl(MABY_CAN* hdl) {
 
 
 
+static bool maby_can_tgtcfg_find(unsigned int idx, bool* fd) {
+    uint8_t count = 0;
+
+    if (maby_tgtcfg(MABY_TGTCFG_CAN_CNT, &count) != MABY_OK) return false;
+
+    for (int i = 0; i < count; i++) {
+        uint8_t id;
+
+        if (maby_tgtcfg(MABY_TGTCFG_CAN_CFG, i, &id, NULL, NULL, fd) != MABY_OK) continue;
+        if (id == idx) return true;
+    }
+
+    return false;
+}
+
 static MABY_RET maby_can_channel_check(MABY_CAN* hdl, const MABY_CLI_OPTION_NODE* cfg) {
     unsigned int idx = cfg->option.can.channel;
+    bool fd = false;
+
+    if (!maby_can_tgtcfg_find(idx, &fd)) {
+        MABY_PRINT(MABY_LOG_ERROR, "can%u: not part of the target config", idx);
+        return MABY_ERR;
+    }
+
+    if (cfg->type == MABY_CLI_OPTION_CANFD && !fd) {
+        MABY_PRINT(MABY_LOG_ERROR, "can%u: target does not support CAN-FD on this channel", idx);
+        return MABY_ERR;
+    }
 
     if (idx >= MABY_CAN_NUM_CHANNELS) {
         MABY_PRINT(MABY_LOG_ERROR, "can%u: channel out of range (0..%u)", idx, MABY_CAN_NUM_CHANNELS - 1u);
@@ -196,7 +223,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      *      create performance monitor and handle the shared memory interface to it
      */
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
-    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN);
+    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl);
     if (hdl->perf_mon_hdl == NULL) goto err_3;
 
     /**

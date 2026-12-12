@@ -9,7 +9,30 @@
 #include <sys/socket.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
+#include <linux/can/error.h>
+#include <stdbool.h>
 
+
+struct MABY_CANFD_LL_HDL {
+    int fd;
+    uint8_t channel;
+    MABY_CAN_LL_STATUS status;
+};
+
+
+static void canfd_ll_error(MABY_CANFD_LL_HDL* hdl, const struct canfd_frame* raw) {
+    hdl->status.error_cnt++;
+
+    if (raw->can_id & CAN_ERR_BUSOFF) {
+        hdl->status.states = MABY_CAN_LL_ERROR;
+    } else if (raw->can_id & CAN_ERR_RESTARTED) {
+        hdl->status.states = MABY_CAN_LL_ON;
+    }
+}
+
+int maby_canfd_ll_get_fd(MABY_CANFD_LL_HDL* hdl) {
+    return (hdl == NULL) ? -1 : hdl->fd;
+}
 
 MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
     struct ifreq ifr = {0};
@@ -30,6 +53,11 @@ MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
     if (ioctl(hdl->fd, SIOCGIFINDEX, &ifr) < 0) goto err_3;
     addr.can_ifindex = ifr.ifr_ifindex;
     if (bind(hdl->fd, (struct sockaddr*) &addr, sizeof(addr)) < 0) goto err_3;
+
+    can_err_mask_t err_mask = CAN_ERR_MASK;
+    if (setsockopt(hdl->fd, SOL_CAN_RAW, CAN_RAW_ERR_FILTER, &err_mask, sizeof(err_mask)) < 0) goto err_3;
+
+    hdl->status.states = MABY_CAN_LL_OFF;
 
     MABY_PRINT(MABY_LOG_DEBUG, "canfd%u: init baudrate %u (not applied on linux)", channel, baudrate);
 
@@ -63,6 +91,7 @@ MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
 MABY_RET maby_canfd_ll_start(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
+    hdl->status.states = MABY_CAN_LL_ON;
     MABY_PRINT(MABY_LOG_DEBUG, "canfd%d started", hdl->channel);
 
     return MABY_OK;
@@ -71,6 +100,7 @@ MABY_RET maby_canfd_ll_start(MABY_CANFD_LL_HDL* hdl) {
 MABY_RET maby_canfd_ll_stop(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
+    hdl->status.states = MABY_CAN_LL_OFF;
     MABY_PRINT(MABY_LOG_DEBUG, "canfd%d stoped", hdl->channel);
 
     return MABY_OK;
@@ -81,13 +111,20 @@ MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CANFD_FRAME* fram
 
     if (hdl == NULL || hdl->fd < 0 || frame == NULL) return MABY_ERR;
 
-    ssize_t n = read(hdl->fd, &raw, sizeof(raw));
-    if (n != CAN_MTU && n != CANFD_MTU) return MABY_ERR;
+    ssize_t n;
+
+    while (true) {
+        n = read(hdl->fd, &raw, sizeof(raw));
+        if (n != CAN_MTU && n != CANFD_MTU) return MABY_ERR;
+        if (!(raw.can_id & CAN_ERR_FLAG)) break;
+        canfd_ll_error(hdl, &raw);
+    }
 
     frame->id = raw.can_id;
     frame->len = raw.len;
     frame->flags = (n == CANFD_MTU) ? raw.flags : 0;
     memcpy(frame->data, raw.data, raw.len);
+    hdl->status.rx_cnt++;
 
     return MABY_OK;
 }
@@ -103,6 +140,7 @@ MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAM
     memcpy(raw.data, frame->data, frame->len);
 
     if (write(hdl->fd, &raw, sizeof(raw)) != sizeof(raw)) return MABY_ERR;
+    hdl->status.tx_cnt++;
 
     return MABY_OK;
 }
@@ -110,4 +148,12 @@ MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAM
 int32_t maby_canfd_ll_get_received_frames(MABY_CANFD_LL_HDL* hdl) {
     (void) hdl;
     return -1;
+}
+
+MABY_RET maby_canfd_ll_get_status(MABY_CANFD_LL_HDL* hdl, MABY_CAN_LL_STATUS* status) {
+    if (hdl == NULL || status == NULL) return MABY_ERR;
+
+    *status = hdl->status;
+
+    return MABY_OK;
 }

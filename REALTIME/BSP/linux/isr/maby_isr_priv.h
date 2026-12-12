@@ -3,6 +3,8 @@
 
 #include "maby_isr.h"
 #include "maby_thread.h"
+#include "maby_can_ll.h"
+#include "maby_canfd_ll.h"
 
 #define MABY_ISR_PRIO       11
 #define MABY_ISR_TIMER_PRIO 81
@@ -18,6 +20,9 @@ struct MABY_ISR_HDL {
     MABY_PERF_MON_STATICS_T stat;
 };
 
+
+int maby_can_ll_get_fd(MABY_CAN_LL_HDL* hdl);
+int maby_canfd_ll_get_fd(MABY_CANFD_LL_HDL* hdl);
 
 void* maby_isr_poll_fd(MABY_THREAD_HDL* self, MABY_ISR_HDL* hdl, int fd);
 

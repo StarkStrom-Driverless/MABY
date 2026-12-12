@@ -5,6 +5,8 @@
 #include "maby_mtx.h"
 #include "maby_sem.h"
 #include "maby_thread.h"
+#include "maby_cli.h"
+#include "maby_can_ll.h"
 
 #include <stdint.h>
 #include <stdatomic.h>
@@ -15,6 +17,7 @@
 #define MABY_PERF_MON_STACK 16384
 #define MABY_PERF_MON_FLUSH_DIV 50u
 #define MABY_PERF_MON_WARMUP 100u
+#define MABY_PERF_MON_CAN_CHANNELS 8u
 
 typedef enum {
     MABY_PERF_MON_MODEL,
@@ -74,6 +77,9 @@ typedef struct {
 
 typedef struct {
     MABY_PERF_STATIC stat[MABY_PERF_MON_COUNT];
+    uint32_t can_available;
+    uint32_t can_status_valid;
+    MABY_CAN_LL_STATUS can_status[MABY_PERF_MON_CAN_CHANNELS];
 }MABY_PERF_MON;
 
 typedef struct {
@@ -88,10 +94,12 @@ typedef struct {
     MABY_SEM_HDL* sem;
     volatile bool running;
     struct OTL_TUI_HDL* tui;
+    const MABY_CLI_HDL* cli;
 }MABY_PERF_MON_HDL;
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src);
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli);
 MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl);
 MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts);
+MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status);
 
 #endif

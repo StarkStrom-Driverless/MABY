@@ -35,13 +35,13 @@
 #define MABY_CANFD_LL_FDF               0x04u
 
 
-typedef struct {
-    MABY_CANFD_LL_HDL pub;
+struct MABY_CANFD_LL_HDL {
     uint32_t base;
     uint32_t baudrate;
     bool running;
     MABY_CAN_STB_HDL* stb;
-} MABY_CANFD_LL_PRIV;
+    MABY_CAN_LL_STATUS status;
+};
 
 
 static const uint8_t canfd_ll_dlc2len[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
@@ -105,7 +105,7 @@ static MABY_RET canfd_ll_bit_time(uint32_t baudrate, MCAN_BitTimingParams* bt, M
     return MABY_OK;
 }
 
-static MABY_RET canfd_ll_configure(MABY_CANFD_LL_PRIV* priv) {
+static MABY_RET canfd_ll_configure(MABY_CANFD_LL_HDL* priv) {
     MCAN_InitParams init;
     MCAN_ConfigParams cfg;
     MCAN_MsgRAMConfigParams ram;
@@ -168,14 +168,13 @@ MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
     int mcan = maby_can_map(channel);
     if (mcan < 0 || mcan >= (int)MABY_CANFD_LL_NUM_CHANNELS) goto err_1;
 
-    MABY_CANFD_LL_PRIV* priv = maby_mem_calloc(sizeof(MABY_CANFD_LL_PRIV));
+    MABY_CANFD_LL_HDL* priv = maby_mem_calloc(sizeof(MABY_CANFD_LL_HDL));
     if (priv == NULL) goto err_1;
 
-    priv->pub.fd = -1;
-    priv->pub.channel = channel;
     priv->base = CSL_MCAN0_MSG_RAM_U_BASE + ((uint32_t)mcan * MABY_CANFD_LL_BASE_STRIDE);
     priv->baudrate = baudrate;
     priv->running = false;
+    priv->status.states = MABY_CAN_LL_OFF;
 
     if (canfd_ll_configure(priv) != MABY_OK) goto err_2;
 
@@ -183,7 +182,7 @@ MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
     if (priv->stb == NULL) goto err_2;
     if (maby_can_stb_deactivate(priv->stb) != MABY_OK) goto err_3;
 
-    return &priv->pub;
+    return priv;
 
 err_3:
     maby_can_stb_free(priv->stb);
@@ -196,7 +195,7 @@ err_1:
 MABY_RET maby_canfd_ll_deinit(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
 
     canfd_ll_set_mode(priv->base, MCAN_OPERATION_MODE_SW_INIT);
     MCAN_enableIntrLine(priv->base, MCAN_INTR_LINE_NUM_0, (uint32_t)FALSE);
@@ -212,7 +211,7 @@ MABY_RET maby_canfd_ll_deinit(MABY_CANFD_LL_HDL* hdl) {
 MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
     if (hdl == NULL) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
     MCAN_InitParams init;
     MCAN_BitTimingParams bt;
 
@@ -237,10 +236,11 @@ MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
 MABY_RET maby_canfd_ll_start(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
 
     if (canfd_ll_set_mode(priv->base, MCAN_OPERATION_MODE_NORMAL) != MABY_OK) return MABY_ERR;
     priv->running = true;
+    priv->status.states = MABY_CAN_LL_ON;
 
     return MABY_OK;
 }
@@ -248,9 +248,10 @@ MABY_RET maby_canfd_ll_start(MABY_CANFD_LL_HDL* hdl) {
 MABY_RET maby_canfd_ll_stop(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
 
     priv->running = false;
+    priv->status.states = MABY_CAN_LL_OFF;
 
     return canfd_ll_set_mode(priv->base, MCAN_OPERATION_MODE_SW_INIT);
 }
@@ -258,7 +259,7 @@ MABY_RET maby_canfd_ll_stop(MABY_CANFD_LL_HDL* hdl) {
 MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CANFD_FRAME* frame) {
     if (hdl == NULL || frame == NULL) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
     MCAN_RxFIFOStatus st;
     MCAN_RxBufElement rx;
 
@@ -288,6 +289,7 @@ MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CANFD_FRAME* fram
 
     memcpy(frame->data, rx.data, frame->len);
     frame->timestamp = (uint32_t)maby_tim_get();
+    priv->status.rx_cnt++;
 
     return MABY_OK;
 }
@@ -295,7 +297,7 @@ MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CANFD_FRAME* fram
 MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAME* frame) {
     if (hdl == NULL || frame == NULL || frame->len > MABY_CANFD_MAX_DLEN) return MABY_ERR;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
     MCAN_TxFIFOStatus st;
     MCAN_TxBufElement tx;
     bool fd = (frame->len > 8u) || (frame->flags & (MABY_CANFD_LL_FDF | MABY_CANFD_LL_BRS));
@@ -335,6 +337,7 @@ MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAM
 
     MCAN_writeMsgRam(priv->base, MCAN_MEM_TYPE_FIFO, 0u, &tx);
     if (MCAN_txBufAddReq(priv->base, st.putIdx) != CSL_PASS) return MABY_ERR;
+    priv->status.tx_cnt++;
 
     return MABY_OK;
 }
@@ -342,11 +345,35 @@ MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAM
 int32_t maby_canfd_ll_get_received_frames(MABY_CANFD_LL_HDL* hdl) {
     if (hdl == NULL) return -1;
 
-    MABY_CANFD_LL_PRIV* priv = (MABY_CANFD_LL_PRIV*)hdl;
+    MABY_CANFD_LL_HDL* priv = hdl;
     MCAN_RxFIFOStatus st;
 
     st.num = MCAN_RX_FIFO_NUM_0;
     MCAN_getRxFIFOStatus(priv->base, &st);
 
     return (int32_t)st.fillLvl;
+}
+
+MABY_RET maby_canfd_ll_get_status(MABY_CANFD_LL_HDL* hdl, MABY_CAN_LL_STATUS* status) {
+    if (hdl == NULL || status == NULL) return MABY_ERR;
+
+    MCAN_ErrCntStatus err;
+    MCAN_ProtocolStatus ps;
+
+    MCAN_getErrCounters(hdl->base, &err);
+    MCAN_getProtocolStatus(hdl->base, &ps);
+
+    hdl->status.error_cnt += err.canErrLogCnt;
+
+    if (!hdl->running) {
+        hdl->status.states = MABY_CAN_LL_OFF;
+    } else if (ps.busOffStatus != 0u) {
+        hdl->status.states = MABY_CAN_LL_ERROR;
+    } else {
+        hdl->status.states = MABY_CAN_LL_ON;
+    }
+
+    *status = hdl->status;
+
+    return MABY_OK;
 }

@@ -5,7 +5,10 @@
 #include "maby_hw_info.h"
 #include "maby_plat_info.h"
 #include "maby_info.h"
+#include "maby_tim.h"
+#include "maby_tgtcfg.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -16,11 +19,27 @@
 #define TUI_COL_STEP 11
 #define TUI_LINE_X1 68
 #define TUI_PAGE_Y 2
+#define TUI_STATE_W 11
 
 #define TUI_COL_START(c) (TUI_COL_X0 + TUI_COL_STEP * (c))
 #define TUI_COL_END(c) (TUI_COL_START(c) + TUI_COL_W - 1)
 
 static MABY_PERF_MON_TUI tui;
+
+static const MABY_PERF_MON_STATICS_T stat_model[MABY_PERF_MON_TUI_MODEL_COUNT] = {
+    MABY_PERF_MON_MCI,
+    MABY_PERF_MON_MTJ,
+    MABY_PERF_MON_MET,
+    MABY_PERF_MON_MXET
+};
+
+static const MABY_PERF_MON_STATICS_T stat_can_time[MABY_PERF_MON_TUI_CAN_TIMES] = {
+    MABY_PERF_MON_C0ITTJ,
+    MABY_PERF_MON_C0DET,
+    MABY_PERF_MON_CxEET
+};
+
+static const int stat_can_time_per_channel[MABY_PERF_MON_TUI_CAN_TIMES] = {1, 1, 0};
 
 static const char* const label_model_text[MABY_PERF_MON_TUI_MODEL_COUNT] = {
     "MCI   Model Cyclic Interval",
@@ -109,6 +128,26 @@ static bool tui_headers(MABY_PERF_MON_HDL* hdl, OTL_TUI_WIDGET group, OTL_TUI_WI
     return true;
 }
 
+static uint32_t tui_can_present_mask(void) {
+    uint8_t count = 0;
+    uint32_t mask = 0;
+
+    if (maby_tgtcfg(MABY_TGTCFG_CAN_CNT, &count) != MABY_OK) return 0;
+
+    for (int i = 0; i < count; i++) {
+        uint8_t id;
+
+        if (maby_tgtcfg(MABY_TGTCFG_CAN_CFG, i, &id, NULL, NULL, NULL) != MABY_OK) continue;
+        if (id < MABY_PERF_MON_TUI_CAN_COUNT) mask |= 1u << id;
+    }
+
+    return mask;
+}
+
+static bool tui_can_present(int ch) {
+    return (tui.can_present & (1u << ch)) != 0u;
+}
+
 static void tui_show_page(OTL_TUI_HDL* otl, void* args) {
     OTL_TUI_WIDGET page = args;
 
@@ -170,18 +209,27 @@ static bool tui_overview_design(MABY_PERF_MON_HDL* hdl) {
     if (!tui_headers(hdl, o->group, o->header_can, header_can_text, TUI_PAGE_Y + 1)) return false;
     if (!tui_headers(hdl, o->group, o->header_model, header_time_text, TUI_PAGE_Y + 12)) return false;
 
-    for (int i = 0; i < MABY_PERF_MON_TUI_CAN_COUNT; i++) {
-        snprintf(label, sizeof(label), "CAN %d", i);
-        o->label_can[i] = tui_text(hdl, o->group, TUI_LABEL_X0, TUI_LABEL_X1, TUI_PAGE_Y + 2 + i, label);
-        if (o->label_can[i] == NULL) return false;
+    o->can_rows = 0;
+
+    for (int ch = 0; ch < MABY_PERF_MON_TUI_CAN_COUNT; ch++) {
+        if (!tui_can_present(ch)) continue;
+
+        int r = o->can_rows++;
+        int y = TUI_PAGE_Y + 2 + r;
+
+        o->can_id[r] = (uint8_t)ch;
+
+        snprintf(label, sizeof(label), "CAN %d", ch);
+        o->label_can[r] = tui_text(hdl, o->group, TUI_LABEL_X0, TUI_LABEL_X1, y, label);
+        if (o->label_can[r] == NULL) return false;
 
         for (int v = 0; v < MABY_PERF_MON_TUI_CAN_VALUES; v++) {
-            o->value_can[i][v] = tui_widget(hdl, o->group, OTL_TUI_WIDGET_INT, TUI_COL_START(v), TUI_COL_END(v), TUI_PAGE_Y + 2 + i);
-            if (o->value_can[i][v] == NULL) return false;
+            o->value_can[r][v] = tui_widget(hdl, o->group, OTL_TUI_WIDGET_INT, TUI_COL_START(v), TUI_COL_END(v), y);
+            if (o->value_can[r][v] == NULL) return false;
         }
 
-        o->status_can[i] = tui_text(hdl, o->group, TUI_COL_START(2), TUI_COL_END(2), TUI_PAGE_Y + 2 + i, "OFF");
-        if (o->status_can[i] == NULL) return false;
+        o->status_can[r] = tui_text(hdl, o->group, TUI_COL_START(2), TUI_COL_START(2) + TUI_STATE_W - 1, y, "UNAVAILABLE");
+        if (o->status_can[r] == NULL) return false;
     }
 
     o->line = tui_widget(hdl, o->group, OTL_TUI_WIDGET_LINE, TUI_LABEL_X0, TUI_LINE_X1, TUI_PAGE_Y + 11);
@@ -238,7 +286,7 @@ static bool tui_can_design(MABY_PERF_MON_HDL* hdl, int ch) {
     c->value_tx = tui_widget(hdl, c->group, OTL_TUI_WIDGET_INT, TUI_COL_START(0), TUI_COL_END(0), TUI_PAGE_Y + 9);
     if (c->value_tx == NULL) return false;
 
-    c->value_state = tui_text(hdl, c->group, TUI_COL_START(0), TUI_COL_END(0), TUI_PAGE_Y + 10, "OFF");
+    c->value_state = tui_text(hdl, c->group, TUI_COL_START(0), TUI_COL_START(0) + TUI_STATE_W - 1, TUI_PAGE_Y + 10, "UNAVAILABLE");
     if (c->value_state == NULL) return false;
 
     c->value_error = tui_widget(hdl, c->group, OTL_TUI_WIDGET_INT, TUI_COL_START(0), TUI_COL_END(0), TUI_PAGE_Y + 11);
@@ -296,6 +344,8 @@ static bool tui_input_design(MABY_PERF_MON_HDL* hdl) {
     if (in->overview == NULL) return false;
 
     for (int i = 0; i < MABY_PERF_MON_TUI_CAN_COUNT; i++) {
+        if (!tui_can_present(i)) continue;
+
         in->can[i] = otl_input_create(hdl->tui, (char)('0' + i), tui_show_page, tui.can[i].group);
         if (in->can[i] == NULL) return false;
     }
@@ -314,11 +364,14 @@ bool maby_perf_mon_tui_create(MABY_PERF_MON_HDL* hdl) {
 
     if (!otl_tui_create(hdl->tui, perf_mon_tui_malloc, perf_mon_tui_free, perf_mon_tui_tx, perf_mon_tui_rx)) goto err_2;
 
+    tui.can_present = tui_can_present_mask();
+
     if (!tui_base_design(hdl)) goto err_3;
 
     if (!tui_overview_design(hdl)) goto err_3;
 
     for (int i = 0; i < MABY_PERF_MON_TUI_CAN_COUNT; i++) {
+        if (!tui_can_present(i)) continue;
         if (!tui_can_design(hdl, i)) goto err_3;
     }
 
@@ -350,8 +403,109 @@ void maby_perf_mon_tui_free(MABY_PERF_MON_HDL* hdl) {
     memset(&tui, 0, sizeof(tui));
 }
 
+static int tui_clamp(uint64_t v) {
+    return v > (uint64_t)INT_MAX ? INT_MAX : (int)v;
+}
+
+static int tui_scale(uint64_t ticks) {
+    uint32_t res = maby_tim_resolution_ns();
+    uint64_t ns = ticks * res;
+
+    return tui_clamp(res < 1000u ? ns : ns / 1000u);
+}
+
+static void tui_stat_read(MABY_PERF_MON_HDL* hdl, int idx, MABY_PERF_STATIC* out) {
+    maby_mtx_lock(hdl->mtx);
+    *out = hdl->mon->stat[idx];
+    maby_mtx_unlock(hdl->mtx);
+}
+
+static void tui_stat_show(MABY_PERF_MON_HDL* hdl, int idx, OTL_TUI_WIDGET* w) {
+    MABY_PERF_STATIC s;
+
+    tui_stat_read(hdl, idx, &s);
+
+    if (s.count <= MABY_PERF_MON_WARMUP) {
+        otl_widget_ctl(w[0], 0);
+        otl_widget_ctl(w[1], 0);
+        otl_widget_ctl(w[2], 0);
+        return;
+    }
+
+    otl_widget_ctl(w[0], tui_scale(s.min));
+    otl_widget_ctl(w[1], tui_scale(s.max));
+    otl_widget_ctl(w[2], tui_scale(s.last));
+}
+
+static void tui_update_time(void) {
+    uint64_t ns = maby_tim_get() * maby_tim_resolution_ns();
+
+    otl_widget_ctl(tui.base.time_value, tui_clamp(ns / 1000000000u));
+}
+
+static bool tui_can_status(MABY_PERF_MON_HDL* hdl, int ch, MABY_CAN_LL_STATUS* status) {
+    if (!(hdl->mon->can_available & (1u << ch))) return false;
+    if (!(hdl->mon->can_status_valid & (1u << ch))) return false;
+
+    *status = hdl->mon->can_status[ch];
+
+    return true;
+}
+
+static const char* tui_can_state(MABY_PERF_MON_HDL* hdl, int ch, const MABY_CAN_LL_STATUS* status) {
+    if (!(hdl->mon->can_available & (1u << ch))) return "UNAVAILABLE";
+    if (status == NULL) return "OFF";
+
+    switch (status->states) {
+        case MABY_CAN_LL_ON:    return "ON";
+        case MABY_CAN_LL_ERROR: return "ERROR";
+        default:                return "OFF";
+    }
+}
+
+static void tui_update_overview(MABY_PERF_MON_HDL* hdl) {
+    for (int i = 0; i < MABY_PERF_MON_TUI_MODEL_COUNT; i++) {
+        tui_stat_show(hdl, stat_model[i], tui.overview.value_model[i]);
+    }
+
+    for (int r = 0; r < tui.overview.can_rows; r++) {
+        int ch = tui.overview.can_id[r];
+        MABY_CAN_LL_STATUS s = {0};
+        bool valid = tui_can_status(hdl, ch, &s);
+
+        otl_widget_ctl(tui.overview.value_can[r][0], tui_clamp(s.rx_cnt));
+        otl_widget_ctl(tui.overview.value_can[r][1], tui_clamp(s.tx_cnt));
+        otl_widget_ctl(tui.overview.status_can[r], tui_can_state(hdl, ch, valid ? &s : NULL));
+    }
+}
+
+static void tui_update_can(MABY_PERF_MON_HDL* hdl) {
+    for (int ch = 0; ch < MABY_PERF_MON_TUI_CAN_COUNT; ch++) {
+        MABY_PERF_MON_TUI_CAN* c = &tui.can[ch];
+
+        if (c->group == NULL) continue;
+
+        MABY_CAN_LL_STATUS s = {0};
+        bool valid = tui_can_status(hdl, ch, &s);
+
+        otl_widget_ctl(c->value_rx, tui_clamp(s.rx_cnt));
+        otl_widget_ctl(c->value_tx, tui_clamp(s.tx_cnt));
+        otl_widget_ctl(c->value_error, tui_clamp(s.error_cnt));
+        otl_widget_ctl(c->value_state, tui_can_state(hdl, ch, valid ? &s : NULL));
+
+        for (int i = 0; i < MABY_PERF_MON_TUI_CAN_TIMES; i++) {
+            int idx = stat_can_time[i] + (stat_can_time_per_channel[i] ? ch : 0);
+            tui_stat_show(hdl, idx, c->value_time[i]);
+        }
+    }
+}
+
 void maby_perf_mon_tui_update(MABY_PERF_MON_HDL* hdl) {
-    if (hdl == NULL || hdl->tui == NULL) return;
+    if (hdl == NULL || hdl->tui == NULL || hdl->mon == NULL) return;
+
+    tui_update_time();
+    tui_update_overview(hdl);
+    tui_update_can(hdl);
 
     otl_update(hdl->tui);
 }
