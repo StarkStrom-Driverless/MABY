@@ -1,7 +1,10 @@
 # Requirements
 
-## Formula Student
-
-## TTZ Landsberg
-
-## Real-Time Capability
+```{todo}
+- Hardware platform
+- Software platform
+  - Simulink
+  - Real-time capability
+  - CAN
+  - Ethernet
+```

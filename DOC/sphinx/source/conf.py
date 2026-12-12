@@ -1,3 +1,5 @@
+from furo.navigation import get_navigation_tree
+
 project = "MABY"
 author = "Maximilian Hoffmann"
 copyright = "2026, Maximilian Hoffmann"
@@ -54,3 +56,25 @@ latex_engine = "xelatex"
 latex_elements = {
     "sphinxsetup": "iconpackage=none",
 }
+latex_documents = [
+    ("DOC/sphinx/source/system/index", "maby.tex", "MABY System Documentation", author, "manual"),
+    ("DOC/sphinx/source/mp1/index", "mp1.tex", "Master Project 1", author, "manual"),
+    ("DOC/sphinx/source/mp2/index", "mp2.tex", "Master Project 2", author, "manual"),
+    ("DOC/sphinx/source/mp_cs/index", "mp_cs.tex", "Master Project (Computer Science)", author, "manual"),
+]
+
+
+def _top_level_navigation(app, pagename, templatename, context, doctree):
+    if "toctree" in context:
+        context["furo_navigation_tree"] = get_navigation_tree(
+            context["toctree"](
+                collapse=True,
+                titles_only=True,
+                maxdepth=1,
+                includehidden=True,
+            )
+        )
+
+
+def setup(app):
+    app.connect("html-page-context", _top_level_navigation, priority=600)
