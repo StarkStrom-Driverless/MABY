@@ -76,7 +76,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_PERF, NULL);
     if (node != NULL) {
-        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL);
+        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL, hdl->cli_hdl);
         if (hdl->perf_mon_hdl == NULL) goto err_3;
     }
     

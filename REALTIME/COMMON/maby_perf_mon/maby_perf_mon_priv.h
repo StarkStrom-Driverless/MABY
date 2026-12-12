@@ -27,6 +27,8 @@ typedef struct {
 typedef struct {
     OTL_TUI_WIDGET group;
     OTL_TUI_WIDGET line;
+    int can_rows;
+    uint8_t can_id[MABY_PERF_MON_TUI_CAN_COUNT];
     OTL_TUI_WIDGET header_can[MABY_PERF_MON_TUI_COLUMNS];
     OTL_TUI_WIDGET header_model[MABY_PERF_MON_TUI_COLUMNS];
     OTL_TUI_WIDGET label_can[MABY_PERF_MON_TUI_CAN_COUNT];
@@ -68,6 +70,7 @@ typedef struct {
 } MABY_PERF_MON_TUI_INPUTS;
 
 typedef struct {
+    uint32_t can_present;
     MABY_PERF_MON_TUI_BASE base;
     MABY_PERF_MON_TUI_OVERVIEW overview;
     MABY_PERF_MON_TUI_CAN can[MABY_PERF_MON_TUI_CAN_COUNT];

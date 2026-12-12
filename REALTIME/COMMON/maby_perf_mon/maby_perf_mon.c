@@ -50,6 +50,23 @@ static void perf_mon_reset(MABY_PERF_STATIC* stat) {
     atomic_store(&stat->ts, 0);
 }
 
+static uint32_t perf_mon_can_available(const MABY_CLI_HDL* cli) {
+    static const MABY_CLI_OPTION_T types[] = {MABY_CLI_OPTION_CAN, MABY_CLI_OPTION_CANFD};
+    uint32_t mask = 0;
+
+    if (cli == NULL) return 0;
+
+    for (size_t t = 0; t < sizeof(types) / sizeof(types[0]); t++) {
+        const MABY_CLI_OPTION_NODE* node = maby_cli_next(cli, types[t], NULL);
+
+        for (; node != NULL; node = maby_cli_next(cli, types[t], node)) {
+            if (node->option.can.channel < 32u) mask |= 1u << node->option.can.channel;
+        }
+    }
+
+    return mask;
+}
+
 void maby_perf_mon_flush(MABY_PERF_MON_HDL* hdl) {
     if (hdl->first < 0) return;
 
@@ -57,7 +74,17 @@ void maby_perf_mon_flush(MABY_PERF_MON_HDL* hdl) {
            (size_t)(hdl->last - hdl->first + 1) * sizeof(MABY_PERF_STATIC));
 }
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
+MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status) {
+    if (hdl == NULL || hdl->mon == NULL || status == NULL) return MABY_ERR;
+    if (channel >= MABY_PERF_MON_CAN_CHANNELS) return MABY_ERR;
+
+    hdl->mon->can_status[channel] = *status;
+    hdl->mon->can_status_valid |= 1u << channel;
+
+    return MABY_OK;
+}
+
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli) {
     if (shm == NULL) goto err_1;
 
     MABY_PERF_MON_HDL* hdl = maby_mem_calloc(sizeof(MABY_PERF_MON_HDL));
@@ -70,6 +97,7 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
     if (hdl->local == NULL) goto err_3;
 
     hdl->src = src;
+    hdl->cli = cli;
     hdl->mon = (MABY_PERF_MON*)shm;
     hdl->first = -1;
     hdl->last = -1;
@@ -79,6 +107,12 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src) {
             perf_mon_reset(&hdl->local->stat[i]);
         }
         maby_perf_mon_flush(hdl);
+    }
+
+    if (src == MABY_PERF_MON_CAN) {
+        hdl->mon->can_available = perf_mon_can_available(cli);
+        hdl->mon->can_status_valid = 0;
+        memset(hdl->mon->can_status, 0, sizeof(hdl->mon->can_status));
     }
 
     if (src == MABY_PERF_MON_MODEL) {
