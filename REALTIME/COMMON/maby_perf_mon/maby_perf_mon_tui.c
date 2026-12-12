@@ -58,7 +58,8 @@ static const char* const label_can_info_text[MABY_PERF_MON_TUI_CAN_INFOS] = {
     "RX",
     "TX",
     "State",
-    "Error-Frames"
+    "Error-Frames",
+    "Dropped"
 };
 
 static const char* const header_can_text[MABY_PERF_MON_TUI_COLUMNS] = {"[RX]", "[TX]", "[STATE]"};
@@ -292,6 +293,9 @@ static bool tui_can_design(MABY_PERF_MON_HDL* hdl, int ch) {
     c->value_error = tui_widget(hdl, c->group, OTL_TUI_WIDGET_INT, TUI_COL_START(0), TUI_COL_END(0), TUI_PAGE_Y + 11);
     if (c->value_error == NULL) return false;
 
+    c->value_dropped = tui_widget(hdl, c->group, OTL_TUI_WIDGET_INT, TUI_COL_START(0), TUI_COL_END(0), TUI_PAGE_Y + 12);
+    if (c->value_dropped == NULL) return false;
+
     return true;
 }
 
@@ -457,9 +461,11 @@ static const char* tui_can_state(MABY_PERF_MON_HDL* hdl, int ch, const MABY_CAN_
     if (status == NULL) return "OFF";
 
     switch (status->states) {
-        case MABY_CAN_LL_ON:    return "ON";
-        case MABY_CAN_LL_ERROR: return "ERROR";
-        default:                return "OFF";
+        case MABY_CAN_LL_ON:      return "ON";
+        case MABY_CAN_LL_WARNING: return "WARNING";
+        case MABY_CAN_LL_PASSIVE: return "PASSIVE";
+        case MABY_CAN_LL_BUSOFF:  return "BUS-OFF";
+        default:                  return "OFF";
     }
 }
 
@@ -491,6 +497,7 @@ static void tui_update_can(MABY_PERF_MON_HDL* hdl) {
         otl_widget_ctl(c->value_rx, tui_clamp(s.rx_cnt));
         otl_widget_ctl(c->value_tx, tui_clamp(s.tx_cnt));
         otl_widget_ctl(c->value_error, tui_clamp(s.error_cnt));
+        otl_widget_ctl(c->value_dropped, tui_clamp(s.dropped_cnt));
         otl_widget_ctl(c->value_state, tui_can_state(hdl, ch, valid ? &s : NULL));
 
         for (int i = 0; i < MABY_PERF_MON_TUI_CAN_TIMES; i++) {

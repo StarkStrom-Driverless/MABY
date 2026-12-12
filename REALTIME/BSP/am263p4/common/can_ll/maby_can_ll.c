@@ -239,7 +239,7 @@ MABY_RET maby_can_ll_read_frame(MABY_CAN_LL_HDL* hdl, MABY_CAN_FRAME* frame) {
     return MABY_OK;
 }
 
-MABY_RET maby_can_ll_write_frame(MABY_CAN_LL_HDL* hdl, const MABY_CAN_FRAME* frame) {
+static MABY_RET can_ll_write(MABY_CAN_LL_HDL* hdl, const MABY_CAN_FRAME* frame) {
     if (hdl == NULL || frame == NULL || frame->len > MABY_CAN_MAX_DLEN) return MABY_ERR;
 
     MABY_CAN_LL_HDL* priv = hdl;
@@ -272,9 +272,21 @@ MABY_RET maby_can_ll_write_frame(MABY_CAN_LL_HDL* hdl, const MABY_CAN_FRAME* fra
 
     MCAN_writeMsgRam(priv->base, MCAN_MEM_TYPE_FIFO, 0u, &tx);
     if (MCAN_txBufAddReq(priv->base, st.putIdx) != CSL_PASS) return MABY_ERR;
-    priv->status.tx_cnt++;
 
     return MABY_OK;
+}
+
+MABY_RET maby_can_ll_write_frame(MABY_CAN_LL_HDL* hdl, const MABY_CAN_FRAME* frame) {
+    MABY_RET ret = can_ll_write(hdl, frame);
+    if (hdl == NULL) return ret;
+
+    if (ret == MABY_OK) {
+        hdl->status.tx_cnt++;
+    } else {
+        hdl->status.dropped_cnt++;
+    }
+
+    return ret;
 }
 
 int32_t maby_can_ll_get_received_frames(MABY_CAN_LL_HDL* hdl) {
@@ -303,7 +315,11 @@ MABY_RET maby_can_ll_get_status(MABY_CAN_LL_HDL* hdl, MABY_CAN_LL_STATUS* status
     if (!hdl->running) {
         hdl->status.states = MABY_CAN_LL_OFF;
     } else if (ps.busOffStatus != 0u) {
-        hdl->status.states = MABY_CAN_LL_ERROR;
+        hdl->status.states = MABY_CAN_LL_BUSOFF;
+    } else if (ps.errPassive != 0u) {
+        hdl->status.states = MABY_CAN_LL_PASSIVE;
+    } else if (ps.warningStatus != 0u) {
+        hdl->status.states = MABY_CAN_LL_WARNING;
     } else {
         hdl->status.states = MABY_CAN_LL_ON;
     }

@@ -24,9 +24,22 @@ static void canfd_ll_error(MABY_CANFD_LL_HDL* hdl, const struct canfd_frame* raw
     hdl->status.error_cnt++;
 
     if (raw->can_id & CAN_ERR_BUSOFF) {
-        hdl->status.states = MABY_CAN_LL_ERROR;
-    } else if (raw->can_id & CAN_ERR_RESTARTED) {
+        hdl->status.states = MABY_CAN_LL_BUSOFF;
+        return;
+    }
+    if (raw->can_id & CAN_ERR_RESTARTED) {
         hdl->status.states = MABY_CAN_LL_ON;
+    }
+    if (raw->can_id & CAN_ERR_CRTL) {
+        uint8_t ctrl = raw->data[1];
+
+        if (ctrl & (CAN_ERR_CRTL_RX_PASSIVE | CAN_ERR_CRTL_TX_PASSIVE)) {
+            hdl->status.states = MABY_CAN_LL_PASSIVE;
+        } else if (ctrl & (CAN_ERR_CRTL_RX_WARNING | CAN_ERR_CRTL_TX_WARNING)) {
+            hdl->status.states = MABY_CAN_LL_WARNING;
+        } else if (ctrl & CAN_ERR_CRTL_ACTIVE) {
+            hdl->status.states = MABY_CAN_LL_ON;
+        }
     }
 }
 
@@ -129,7 +142,7 @@ MABY_RET maby_canfd_ll_read_frame(MABY_CANFD_LL_HDL* hdl, MABY_CANFD_FRAME* fram
     return MABY_OK;
 }
 
-MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAME* frame) {
+static MABY_RET canfd_ll_write(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAME* frame) {
     struct canfd_frame raw = {0};
 
     if (hdl == NULL || hdl->fd < 0 || frame == NULL || frame->len > sizeof(raw.data)) return MABY_ERR;
@@ -140,9 +153,21 @@ MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAM
     memcpy(raw.data, frame->data, frame->len);
 
     if (write(hdl->fd, &raw, sizeof(raw)) != sizeof(raw)) return MABY_ERR;
-    hdl->status.tx_cnt++;
 
     return MABY_OK;
+}
+
+MABY_RET maby_canfd_ll_write_frame(MABY_CANFD_LL_HDL* hdl, const MABY_CANFD_FRAME* frame) {
+    MABY_RET ret = canfd_ll_write(hdl, frame);
+    if (hdl == NULL) return ret;
+
+    if (ret == MABY_OK) {
+        hdl->status.tx_cnt++;
+    } else {
+        hdl->status.dropped_cnt++;
+    }
+
+    return ret;
 }
 
 int32_t maby_canfd_ll_get_received_frames(MABY_CANFD_LL_HDL* hdl) {
