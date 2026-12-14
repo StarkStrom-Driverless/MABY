@@ -1,0 +1,152 @@
+defmodule MabyUiWeb.LiveTest do
+  @moduledoc "LiveView-Oberfläche gegen den Simulator: Dashboards, Widgets, gemeinsame Messung, Parameter."
+  use ExUnit.Case, async: false
+  import Plug.Conn
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+
+  alias MabyUi.Dashboards
+
+  @endpoint MabyUiWeb.Endpoint
+
+  setup do
+    File.rm_rf!(Dashboards.dir())
+    sim = MabyUi.TestSim.start()
+    start_supervised!({Maby.Device, a2l: sim.a2l, transport: MabyUi.TestSim.transport(sim)})
+    start_supervised!({Maby.Subscriptions, debounce_ms: 30})
+    wait_connected()
+    on_exit(fn -> MabyUi.TestSim.stop(sim) end)
+    %{conn: auth(build_conn())}
+  end
+
+  defp auth(conn), do: put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("maby", "maby"))
+
+  test "ohne Zugangsdaten kein Zugriff auf die Oberfläche" do
+    assert build_conn() |> get("/d/start") |> response(401)
+  end
+
+  test "erster Aufruf legt das Start-Dashboard an und misst dessen Signale", %{conn: conn} do
+    {:ok, view, html} = conn |> live("/") |> follow_redirect(conn)
+    assert html =~ "MABY" and html =~ "Übersicht"
+    assert [%{id: "start", name: "Start"}] = Dashboards.list()
+
+    # Zahlen und Verlauf des Start-Dashboards abonniert -> Messwerte kommen im Browser an
+    assert_push_event(view, "samples", %{t: [_ | _], values: values}, 3000)
+    assert map_size(values) > 0
+    assert %{running: true, subscribers: 1} = Maby.Subscriptions.status()
+  end
+
+  test "Widget hinzufügen: Dialog, Speichern auf dem Pi, neue Signale werden gemessen", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Test")
+    {:ok, view, html} = live(conn, "/d/test")
+    assert html =~ "Dieser Reiter ist leer"
+
+    view |> element("button", "Bearbeiten") |> render_click()
+    view |> element("button.add-widget") |> render_click()
+    view |> form("#widget-form", %{type: "plot"}) |> render_change()
+    view |> form("#widget-form", %{type: "plot", query: "inverter"}) |> render_change()
+
+    html =
+      view
+      |> form("#widget-form", %{type: "plot", signals: ["inverter_temp_c"], opts: %{window_s: "5"}})
+      |> render_submit()
+
+    assert html =~ "inverter_temp_c"
+    {:ok, d} = Dashboards.get("test")
+    assert [%{"type" => "plot", "signals" => ["inverter_temp_c"], "opts" => %{"window_s" => 5}}] = hd(d["tabs"])["widgets"]
+
+    assert_push_event(view, "samples", %{values: %{"inverter_temp_c" => [_ | _]}}, 3000)
+    assert Maby.Subscriptions.status().signals == ["inverter_temp_c"]
+  end
+
+  test "zwei Browser: Änderungen erscheinen beim anderen, gemessen wird die Vereinigung", %{conn: conn} do
+    {:ok, _} = Dashboards.create("A", [Dashboards.widget("value", ["apps_pct"])])
+    {:ok, _} = Dashboards.create("B", [Dashboards.widget("value", ["test_sine"])])
+    {:ok, a, _} = live(conn, "/d/a")
+    {:ok, b, _} = live(conn, "/d/b")
+
+    assert_eventually(fn -> Maby.Subscriptions.status().signals == ["apps_pct", "test_sine"] end)
+
+    # ein dritter Browser auf Dashboard A benennt es um – Browser A sieht es sofort
+    {:ok, c, _} = live(conn, "/d/a")
+    c |> element("button", "Bearbeiten") |> render_click()
+    c |> form("form[phx-submit=rename_dashboard]", %{name: "Antrieb"}) |> render_submit()
+    assert_eventually(fn -> render(a) =~ "Antrieb" end)
+
+    # Browser B schließt -> test_sine wird nicht mehr gemessen
+    GenServer.stop(b.pid)
+    assert_eventually(fn -> Maby.Subscriptions.status().signals == ["apps_pct"] end)
+  end
+
+  test "Reiter anlegen, umbenennen, wechseln und löschen", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Reiter")
+    {:ok, view, _} = live(conn, "/d/reiter")
+    view |> element("button", "Bearbeiten") |> render_click()
+    view |> element("button", "+ Reiter") |> render_click()
+    view |> form("form[phx-submit=rename_tab]", %{name: "Akku"}) |> render_submit()
+
+    {:ok, d} = Dashboards.get("reiter")
+    assert Enum.map(d["tabs"], & &1["name"]) == ["Übersicht", "Akku"]
+
+    view |> element("button", "Reiter löschen") |> render_click()
+    {:ok, d} = Dashboards.get("reiter")
+    assert Enum.map(d["tabs"], & &1["name"]) == ["Übersicht"]
+  end
+
+  test "Widgets verschieben, Größe ändern, löschen", %{conn: conn} do
+    w1 = Dashboards.widget("value", ["apps_pct"])
+    w2 = Dashboards.widget("value", ["test_sine"])
+    {:ok, _} = Dashboards.create("Layout", [w1, w2])
+    {:ok, view, _} = live(conn, "/d/layout")
+    view |> element("button", "Bearbeiten") |> render_click()
+
+    render_hook(view, "reorder", %{"ids" => [w2["id"], w1["id"]]})
+    view |> element(~s(button[phx-value-id="#{w2["id"]}"][phx-value-dw="1"])) |> render_click()
+    view |> element(~s(button[phx-value-id="#{w1["id"]}"][title="Löschen"])) |> render_click()
+
+    {:ok, d} = Dashboards.get("layout")
+    assert [%{"id" => id, "w" => 4}] = hd(d["tabs"])["widgets"]
+    assert id == w2["id"]
+  end
+
+  test "Parameter-Widget schreibt, andere Browser sehen den neuen Wert", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"])])
+    {:ok, a, _} = live(conn, "/d/param")
+    {:ok, params_page, _} = live(conn, "/params")
+
+    a |> form("form.param-form", %{value: "77"}) |> render_submit()
+    assert {:ok, 77.0} = Maby.Device.read("torque_limit_nm")
+    assert_eventually(fn -> render(params_page) =~ "77" end)
+
+    html = a |> form("form.param-form", %{value: "999"}) |> render_submit()
+    assert html =~ "außerhalb"
+  end
+
+  test "Signalliste mit Suche", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/signals")
+    assert html =~ "torque_limit_nm" and html =~ "apps_pct"
+    html = view |> form("form", %{query: "torque", kind: "all"}) |> render_change()
+    assert html =~ "torque_limit_nm"
+    refute html =~ "apps_pct"
+  end
+
+  test "klassische Oberfläche bleibt erreichbar", %{conn: conn} do
+    assert conn |> get("/classic") |> response(200) =~ "MABY"
+  end
+
+  defp wait_connected(tries \\ 50) do
+    cond do
+      Maby.Device.status().connected -> :ok
+      tries == 0 -> flunk("keine Verbindung")
+      true -> Process.sleep(100) && wait_connected(tries - 1)
+    end
+  end
+
+  defp assert_eventually(fun, tries \\ 40) do
+    cond do
+      fun.() -> :ok
+      tries == 0 -> flunk("Bedingung nicht erreicht")
+      true -> Process.sleep(100) && assert_eventually(fun, tries - 1)
+    end
+  end
+end

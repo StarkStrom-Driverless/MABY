@@ -29,8 +29,10 @@ config :maby_ui, MabyUiWeb.Endpoint,
   pubsub_server: MabyUi.PubSub,
   check_origin: false,
   server: false,
-  # Signiert nur das WebSocket-Token. Fester Entwicklungswert (kein Zufall: Konfiguration muss
-  # zwischen Kompilieren und Release gleich bleiben); fürs Auto per Umgebungsvariable setzen.
+  live_view: [signing_salt: "maby-live"],
+  # Signiert Sitzung (LiveView) und WebSocket-Token. Fester Entwicklungswert (kein Zufall:
+  # Konfiguration muss zwischen Kompilieren und Release gleich bleiben); fürs Auto per
+  # Umgebungsvariable setzen.
   secret_key_base:
     System.get_env("MABY_SECRET_KEY_BASE") ||
       "maby-dev-secret-key-base-nur-fuer-entwicklung-0123456789abcdef0123456789abcdef"
@@ -41,6 +43,9 @@ config :maby_ui, :auth,
 
 # Auf dem Host (mix test der Firmware) kein Steuergerät
 config :maby_ui, :device, start: false, a2l: "a2l/maby_sim.a2l"
+
+# Dashboards (JSON); auf dem Gerät in target.exs: /data/dashboards
+config :maby_ui, :dashboards_dir, Path.join(System.tmp_dir!(), "maby_dashboards")
 
 if Mix.target() == :host do
   import_config "host.exs"

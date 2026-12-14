@@ -7,7 +7,11 @@ config :maby_ui, MabyUiWeb.Endpoint,
   pubsub_server: MabyUi.PubSub,
   # Entwicklungswert – auf dem Gerät in config/target.exs der Firmware überschreiben
   secret_key_base: "maby-dev-secret-key-base-only-for-development-0123456789abcdef0123456789abcdef",
+  live_view: [signing_salt: "maby-live"],
   check_origin: false
+
+# Dashboards (JSON-Dateien); auf dem Pi /data/dashboards (siehe Firmware config/target.exs)
+config :maby_ui, :dashboards_dir, Path.expand("../data/dashboards", __DIR__)
 
 # Zugang zur Weboberfläche (HTTP Basic Auth, F-UI-07)
 config :maby_ui, :auth, user: "maby", password: "maby"

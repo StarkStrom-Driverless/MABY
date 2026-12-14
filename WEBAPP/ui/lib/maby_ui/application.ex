@@ -27,8 +27,9 @@ defmodule MabyUi.Application do
   end
 
   defp device_children do
+    # Maby.Subscriptions: mehrere Browser messen gleichzeitig (Vereinigung der Signale)
     if Application.get_env(:maby_ui, :device, [])[:start] != false,
-      do: [{Maby.Device, device_opts()}],
+      do: [{Maby.Device, device_opts()}, Maby.Subscriptions],
       else: []
   end
 end

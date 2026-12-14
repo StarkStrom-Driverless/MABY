@@ -22,7 +22,7 @@ defmodule MabyUiWeb.ApiTest do
   end
 
   test "Startseite und Status" do
-    assert build_conn() |> auth() |> get("/") |> response(200) =~ "MABY"
+    assert build_conn() |> auth() |> get("/classic") |> response(200) =~ "MABY"
     st = build_conn() |> auth() |> get("/api/status") |> json_response(200)
     assert st["connected"] and st["epk_ok"]
   end

@@ -132,6 +132,9 @@ config :maby_ui, :device,
   event_cycles_ms: %{"model_step" => 2},
   transport: {Maby.Xcp.Transport.SocketCan, interface: "vcan0", fd: true, short_as_classic: true}
 
+# Dashboards der Weboberfläche auf der beschreibbaren Datenpartition (übersteht Updates)
+config :maby_ui, :dashboards_dir, "/data/dashboards"
+
 # Import target specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 # Uncomment to use target specific configurations
