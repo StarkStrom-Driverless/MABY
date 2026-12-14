@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MABY · ControlDesk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/uPlot.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">MABY</span>
+      <span class="title">ControlDesk <small>XCP auf CAN · Elixir/Phoenix</small></span>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chip-ws" title="Verbindung Browser ↔ Pi">Browser</span>
+      <span class="chip" id="chip-ecu" title="Verbindung Pi ↔ Steuergerät (XCP)">Steuergerät</span>
+      <span class="chip" id="chip-epk" title="A2L passt zur Firmware?">EPK</span>
+      <span class="chip info" id="chip-rate" title="Empfangene DAQ-Messwerte pro Sekunde">– Hz</span>
+      <span class="chip info" id="chip-load" title="Geschätzte Buslast des XCP-Kanals">Bus –</span>
+      <span class="chip info" id="chip-quality" title="Verlorene Abtastungen seit Messstart (Lücken in der Zeit des Steuergeräts) · längste Empfangspause der letzten Sekunde · Wiederverbindungen">Verlust –</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="signals-panel">
+      <h2>Messgrößen</h2>
+      <input id="search" type="search" placeholder="Signal suchen …" autocomplete="off">
+      <ul id="signal-list" class="list"></ul>
+      <div class="daq-controls">
+        <label>Raster
+          <select id="event"></select>
+        </label>
+        <button id="btn-start" class="primary">Messung starten</button>
+        <button id="btn-stop">Stopp</button>
+      </div>
+      <p class="hint">Tipp: Klick auf eine Kachel legt das Signal auf die rechte y-Achse.</p>
+      <p class="hint" id="daq-hint">Signale auswählen und Messung starten.</p>
+    </section>
+
+    <section class="panel" id="live-panel">
+      <h2>Live <span class="muted" id="live-info"></span></h2>
+      <div id="tiles" class="tiles"></div>
+      <div id="plot"></div>
+    </section>
+
+    <section class="panel" id="params-panel">
+      <h2>Parameter</h2>
+      <table id="param-table">
+        <thead><tr><th>Name</th><th>Wert</th><th>Bereich</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="flash-row">
+        <button id="btn-flash">Im Flash speichern</button>
+        <span class="hint">übernimmt die aktuellen Werte dauerhaft (COPY_CAL_PAGE)</span>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts"></div>
+  <script src="/static/uPlot.iife.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

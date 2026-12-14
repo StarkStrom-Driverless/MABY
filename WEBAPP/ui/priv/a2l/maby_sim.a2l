@@ -1,0 +1,129 @@
+ASAP2_VERSION 1 71
+/begin PROJECT MABY "MABY VCU – simuliertes Steuergerät"
+  /begin MODULE maby_sim "Testmodell für den XCP-Prototyp"
+    /begin MOD_PAR ""
+      EPK "MABY-SIM 0.1 f81c95d2"
+      ADDR_EPK 0x70000000
+    /end MOD_PAR
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+      ALIGNMENT_BYTE 1
+      ALIGNMENT_WORD 2
+      ALIGNMENT_LONG 4
+      ALIGNMENT_FLOAT32_IEEE 4
+    /end MOD_COMMON
+    /begin IF_DATA XCP
+      /begin PROTOCOL_LAYER 0x0101 50 1000 0 0 0 0 0 8 8 BYTE_ORDER_MSB_LAST ADDRESS_GRANULARITY_BYTE
+      /end PROTOCOL_LAYER
+      /begin DAQ DYNAMIC 0xFFFF 3 0 OPTIMISATION_TYPE_DEFAULT ADDRESS_EXTENSION_FREE IDENTIFICATION_FIELD_TYPE_ABSOLUTE GRANULARITY_ODT_ENTRY_SIZE_DAQ_BYTE 7 NO_OVERLOAD_INDICATION
+        /begin TIMESTAMP_SUPPORTED 1 SIZE_DWORD UNIT_1US /end TIMESTAMP_SUPPORTED
+        /begin EVENT "MODEL_2MS" "MODEL_2MS" 0 DAQ 255 2 6 0 /end EVENT
+        /begin EVENT "TASK_10MS" "TASK_10MS" 1 DAQ 255 10 6 0 /end EVENT
+        /begin EVENT "TASK_100MS" "TASK_100MS" 2 DAQ 255 100 6 0 /end EVENT
+      /end DAQ
+      /begin XCP_ON_CAN 0x0100
+        CAN_ID_MASTER 0x7F0
+        CAN_ID_SLAVE 0x7F1
+        BAUDRATE 1000000
+      /end XCP_ON_CAN
+    /end IF_DATA
+    /begin COMPU_METHOD CM__ "" IDENTICAL "%10.3" "%"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_NONE "" IDENTICAL "%10.3" "-"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Hz "" IDENTICAL "%10.3" "Hz"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Nm "" IDENTICAL "%10.3" "Nm"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_V "" IDENTICAL "%10.3" "V"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_degC "" IDENTICAL "%10.3" "degC"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_km_h "" IDENTICAL "%10.3" "km/h"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_rpm "" IDENTICAL "%10.3" "rpm"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_s "" IDENTICAL "%10.3" "s"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_us "" IDENTICAL "%10.3" "us"
+    /end COMPU_METHOD
+    /begin RECORD_LAYOUT RL_FLOAT32_IEEE
+      FNC_VALUES 1 FLOAT32_IEEE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_SWORD
+      FNC_VALUES 1 SWORD COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_UBYTE
+      FNC_VALUES 1 UBYTE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin MEASUREMENT model_counter "Zähler der Modellschritte"
+      ULONG CM_NONE 0 0 0 4294967295
+      ECU_ADDRESS 0x70002000
+    /end MEASUREMENT
+    /begin MEASUREMENT model_time_s "Laufzeit des Modells"
+      FLOAT32_IEEE CM_s 0 0 0 1000000000.0
+      ECU_ADDRESS 0x70002004
+    /end MEASUREMENT
+    /begin MEASUREMENT model_step_us "Gemessene Dauer zwischen zwei Modellschritten"
+      UWORD CM_us 0 0 0 65535
+      ECU_ADDRESS 0x70002008
+    /end MEASUREMENT
+    /begin MEASUREMENT test_sine "Testsinus (Amplitude/Frequenz kalibrierbar)"
+      FLOAT32_IEEE CM_NONE 0 0 -100 100
+      ECU_ADDRESS 0x7000200C
+    /end MEASUREMENT
+    /begin MEASUREMENT apps_pct "Fahrpedalstellung (simuliert)"
+      FLOAT32_IEEE CM__ 0 0 0 100
+      ECU_ADDRESS 0x70002010
+    /end MEASUREMENT
+    /begin MEASUREMENT torque_request_nm "Momentenanforderung nach Begrenzung"
+      FLOAT32_IEEE CM_Nm 0 0 0 250
+      ECU_ADDRESS 0x70002014
+    /end MEASUREMENT
+    /begin MEASUREMENT motor_speed_rpm "Motordrehzahl (vereinfachtes Modell)"
+      FLOAT32_IEEE CM_rpm 0 0 0 20000
+      ECU_ADDRESS 0x70002018
+    /end MEASUREMENT
+    /begin MEASUREMENT vehicle_speed_kmh "Fahrzeuggeschwindigkeit"
+      FLOAT32_IEEE CM_km_h 0 0 0 150
+      ECU_ADDRESS 0x7000201C
+    /end MEASUREMENT
+    /begin MEASUREMENT hv_voltage_v "Spannung Hochvoltbatterie"
+      FLOAT32_IEEE CM_V 0 0 0 600
+      ECU_ADDRESS 0x70002020
+    /end MEASUREMENT
+    /begin MEASUREMENT inverter_temp_c "Invertertemperatur"
+      FLOAT32_IEEE CM_degC 0 0 -20 120
+      ECU_ADDRESS 0x70002024
+    /end MEASUREMENT
+    /begin MEASUREMENT fan_active "Lüfter an (0/1)"
+      UBYTE CM_NONE 0 0 0 1
+      ECU_ADDRESS 0x70002028
+    /end MEASUREMENT
+    /begin MEASUREMENT tc_active "Traktionskontrolle greift (0/1)"
+      UBYTE CM_NONE 0 0 0 1
+      ECU_ADDRESS 0x70002029
+    /end MEASUREMENT
+    /begin CHARACTERISTIC torque_limit_nm "Maximales Antriebsmoment"
+      VALUE 0x70001000 RL_FLOAT32_IEEE 0 CM_Nm 0 250
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC throttle_gain "Verstärkung Fahrpedal -> Momentenanforderung"
+      VALUE 0x70001004 RL_FLOAT32_IEEE 0 CM_NONE 0 2
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC sine_amplitude "Amplitude Testsinus"
+      VALUE 0x70001008 RL_FLOAT32_IEEE 0 CM_NONE 0 100
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC sine_frequency_hz "Frequenz Testsinus"
+      VALUE 0x7000100C RL_FLOAT32_IEEE 0 CM_Hz 0.01 20
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC pedal_cycle_s "Periodendauer des simulierten Pedalverlaufs"
+      VALUE 0x70001010 RL_FLOAT32_IEEE 0 CM_s 0.5 30
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC fan_threshold_c "Lüfter ein ab Invertertemperatur"
+      VALUE 0x70001014 RL_SWORD 0 CM_degC -20 120
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC tc_enable "Traktionskontrolle aktiv (0/1)"
+      VALUE 0x70001016 RL_UBYTE 0 CM_NONE 0 1
+    /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
