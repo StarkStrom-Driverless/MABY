@@ -12,11 +12,12 @@ XCP-Master in Elixir (ohne Abhängigkeiten): CAN-Transporte, XCP-Protokoll, DAQ,
 | `Maby.Xcp.Daq` | Signale auf ODTs verteilen (Reihenfolge bleibt!), DTOs zu Abtastungen zusammensetzen; DTO-Kopf 1–4 Byte (XCPlite: 4), Zeitstempel-Überlauf |
 | `Maby.Xcp.Master` | ein Befehl zur Zeit, zusammengesetzte Abläufe (SET_MTA+DOWNLOAD, DAQ-Konfiguration) atomar |
 | `Maby.A2L` | A2L-Teilmenge: MOD_PAR, MEASUREMENT, CHARACTERISTIC (VALUE), COMPU_METHOD, RECORD_LAYOUT |
+| `Maby.Subscriptions` | mehrere Browser messen gleichzeitig: Vereinigung der abonnierten Signale im schnellsten passenden Raster (`Maby.Device.daq_fit/2`), Verteilung pro Abonnent als Pakete (50 ms), Verlauf (10 s), Ablehnung bei zu hoher Buslast |
 | `Maby.Device` | Verbindung halten (Lebenszeichen, Wiederverbindung, Messung fortsetzen), EPK, Bereichs-/Schreibschutz, Rücklesen, Raster vom Slave (GET_DAQ_EVENT_INFO), Buslast (klassisch/FD); Ereignisse an Abonnenten |
 
 ## Befehle
 ```sh
-mix test      # 30 Tests gegen den Python-Simulator aus ../../xcp-prototype (python-can nötig, z. B. dessen .venv)
+mix test      # 37 Tests gegen den Python-Simulator aus ../../xcp-prototype (python-can nötig, z. B. dessen .venv)
               # + 3 Tests gegen Maximilians echten Slave, nur mit MABY_TI_SLAVE (Linux: ../dev/test_ti_slave.sh)
 ```
 

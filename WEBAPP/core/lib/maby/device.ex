@@ -43,6 +43,9 @@ defmodule Maby.Device do
   @max_signals 40
   # Rate für Events ohne bekannte Zykluszeit (nur für die Buslast-Abschätzung, vorsichtig)
   @unknown_rate 1000.0
+  # Nach dem (Neu-)Start einer Messung zählen Lücken erst ab dann als Verlust: Die Umkonfiguration
+  # selbst ist eine gewollte Pause (z. B. wenn ein weiterer Browser Signale dazunimmt).
+  @settle_ms 300
 
   # ---------------------------------------------------------------- API
   def start_link(opts),
@@ -67,6 +70,13 @@ defmodule Maby.Device do
   def start_daq(dev, names) when is_list(names), do: start_daq(dev, names, nil)
   def start_daq(dev, names, event), do: GenServer.call(dev, {:start_daq, names, event}, 10_000)
   def stop_daq(dev \\ __MODULE__), do: GenServer.call(dev, :stop_daq, 5_000)
+
+  @doc """
+  Schnellstes Raster, mit dem diese Signale unter die Buslast-Grenze passen:
+  `{:ok, %{event: "2ms", load: 0.31}}` oder `{:error, meldung}`. Startet nichts.
+  """
+  def daq_fit(names) when is_list(names), do: daq_fit(__MODULE__, names)
+  def daq_fit(dev, names), do: GenServer.call(dev, {:daq_fit, names})
 
   @doc """
   Grobe Buslast einer Messung. `opts`: `bitrate`, `fd`, `data_bitrate`, `max_dto`,
@@ -222,6 +232,8 @@ defmodule Maby.Device do
       {:error, msg} -> {:reply, {:error, msg}, s}
     end
   end
+
+  def handle_call({:daq_fit, names}, _from, s), do: {:reply, do_daq_fit(names, s), s}
 
   def handle_call(:stop_daq, _from, s) do
     if s.master, do: Master.stop_daq(s.master)
@@ -517,12 +529,39 @@ defmodule Maby.Device do
       {:ok,
        %{
          s
-         | daq: %{names: names, event: event, load: load, period_s: 1 / rate},
+         | daq: %{
+             names: names,
+             event: event,
+             load: load,
+             period_s: 1 / rate,
+             settle_until: now_ms() + @settle_ms
+           },
            samples: 0,
            q: new_quality(),
            rate_t0: now_ms(),
            rate: 0.0
        }}
+    end
+  end
+
+  # Raster nach Rate absteigend (unbekannte Rate zuletzt); das erste, das passt, gewinnt
+  defp do_daq_fit(names, s) do
+    with {:ok, sigs} <- signals_for(names, s) do
+      {known, unknown} = Enum.split_with(s.events, & &1.rate)
+      candidates = Enum.sort_by(known, &(-&1.rate)) ++ unknown
+      loads = Enum.map(candidates, &{&1, bus_load(sigs, &1.rate || @unknown_rate, load_opts(s))})
+
+      case Enum.find(loads, fn {_ev, load} -> load <= @bus_load_limit end) do
+        {ev, load} ->
+          {:ok, %{event: ev.label, load: load}}
+
+        nil ->
+          {ev, load} = List.last(loads)
+
+          {:error,
+           "Geschätzte Buslast #{round(load * 100)} % > #{round(@bus_load_limit * 100)} % " <>
+             "selbst im Raster #{ev.label}: weniger Signale wählen"}
+      end
     end
   end
 
@@ -664,6 +703,10 @@ defmodule Maby.Device do
 
   defp track_quality(q, t, daq) do
     rx = System.monotonic_time(:microsecond)
+    if now_ms() < daq.settle_until, do: %{q | last_t: t, last_rx: rx}, else: count_quality(q, t, daq, rx)
+  end
+
+  defp count_quality(q, t, daq, rx) do
     # Nur echte Ausfälle zählen (Lücke > 5 Raster): einzelne verspätete Modellschritte, die
     # der Slave gleich nachholt, und eine leicht abweichende Taktrate sind kein Verlust.
     lost =
