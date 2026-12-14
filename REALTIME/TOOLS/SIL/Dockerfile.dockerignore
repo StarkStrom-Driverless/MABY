@@ -1,0 +1,9 @@
+# Gilt für den Build-Kontext REALTIME (BuildKit: <Dockerfile>.dockerignore)
+**/.DS_Store
+**/.venv
+**/slprj
+**/*.mex*
+**/*.slxc
+_BUILD/linux
+_BUILD/am263p4
+compile_commands.json

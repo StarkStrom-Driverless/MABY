@@ -1,0 +1,19 @@
+# XCP-Slave (Linux-Emulation mit Simulink-Modell) im Container, ohne Hardware.
+#
+#   cd REALTIME/TOOLS/SIL
+#   docker compose up --build            # Modelländerung = neu bauen
+#   docker compose exec slave candump can6
+#
+# Mit der Weboberfläche als Master: WEBAPP/dev/docker-compose.yml
+services:
+  slave:
+    image: maby-sil
+    build:
+      context: ../..
+      dockerfile: TOOLS/SIL/Dockerfile
+    privileged: true            # vcan-Schnittstellen anlegen, Echtzeit-Prioritäten
+    volumes:
+      - shared:/shared          # /shared/maby.a2l: A2L mit Adressen
+
+volumes:
+  shared:
