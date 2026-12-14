@@ -1,0 +1,155 @@
+defmodule MabySystemCm4.MixProject do
+  use Mix.Project
+
+  @github_organization "nerves-project"
+  @app :maby_system_cm4
+  @source_url "https://github.com/#{@github_organization}/#{@app}"
+  @version Path.join(__DIR__, "VERSION")
+           |> File.read!()
+           |> String.trim()
+
+  def project do
+    [
+      app: @app,
+      version: @version,
+      # Because we're using OTP 27, we need to enforce Elixir 1.17 or later.
+      elixir: "~> 1.17",
+      compilers: Mix.compilers() ++ [:nerves_package],
+      nerves_package: nerves_package(),
+      description: description(),
+      package: package(),
+      deps: deps(),
+      aliases: [
+        generate_fwup_conf: &generate_fwup_conf/1
+      ],
+      docs: docs()
+    ]
+  end
+
+  def application do
+    []
+  end
+
+  def cli do
+    [
+      preferred_envs: %{docs: :docs, "hex.build": :docs, "hex.publish": :docs},
+      default_target: :target
+    ]
+  end
+
+  defp nerves_package do
+    [
+      type: :system,
+      # MABY: kein vorgebautes Artefakt – das System wird lokal (bzw. später in CI) gebaut
+      artifact_sites: [],
+      artifact_checksum: true,
+      build_runner_opts: build_runner_opts(),
+      platform: Nerves.System.BR,
+      platform_config: [
+        defconfig: "nerves_defconfig"
+      ],
+      # The :env key is an optional experimental feature for adding environment
+      # variables to the crosscompile environment. These are intended for
+      # llvm-based tooling that may need more precise processor information.
+      env: [
+        {"TARGET_ARCH", "aarch64"},
+        {"TARGET_CPU", "cortex_a72"},
+        {"TARGET_OS", "linux"},
+        {"TARGET_ABI", "gnu"},
+        {"TARGET_GCC_FLAGS",
+         "-mabi=lp64 -fstack-protector-strong -mcpu=cortex-a72 -fPIE -pie -Wl,-z,now -Wl,-z,relro"}
+      ],
+      checksum: source_finger_print_files()
+    ]
+  end
+
+  defp deps do
+    [
+      {:nerves, "~> 1.11 or ~> 2.0 or ~> 2.0.0-dev", runtime: false},
+      {:nerves_system_br, "1.35.3", runtime: false},
+      {:nerves_toolchain_aarch64_nerves_linux_gnu, "~> 15.3.0", runtime: false},
+      {:nerves_system_linter, "~> 0.4", only: [:dev, :test], runtime: false},
+      {:ex_doc, "~> 0.22", only: :docs, runtime: false}
+    ]
+  end
+
+  defp description do
+    "MABY Nerves System - Raspberry Pi CM4 (64-bits) mit CAN (abgeleitet von nerves_system_rpi4 v2.2.2)"
+  end
+
+  defp docs do
+    [
+      extras: ["README.md", "CHANGELOG.md"],
+      main: "readme",
+      assets: %{"assets" => "./assets"},
+      source_ref: "v#{@version}",
+      source_url: @source_url,
+      skip_undefined_reference_warnings_on: ["CHANGELOG.md"]
+    ]
+  end
+
+  defp package do
+    [
+      files: package_files(),
+      licenses: ["GPL-2.0-only", "GPL-2.0-or-later"],
+      links: %{
+        "GitHub" => @source_url,
+        "REUSE Compliance" =>
+          "https://api.reuse.software/info/github.com/nerves-project/nerves_system_rpi4"
+      }
+    ]
+  end
+
+  defp source_finger_print_files do
+    [
+      "config/config.exs",
+      "fwup_include",
+      "rootfs_overlay",
+      "cmdline-a.txt",
+      "cmdline-b.txt",
+      "config.txt",
+      "fwup-ops.conf",
+      "fwup.conf.eex",
+      "linux-6.18.defconfig",
+      "mix.exs",
+      "nerves_defconfig",
+      "post-build.sh",
+      "post-createfs.sh",
+      "ramoops-pi4-overlay.dts"
+    ]
+  end
+
+  defp package_files do
+    [
+      "CHANGELOG.md",
+      "checksum.exs",
+      "LICENSES/*",
+      "README.md",
+      "REUSE.toml",
+      "VERSION"
+    ] ++ source_finger_print_files()
+  end
+
+  defp build_runner_opts() do
+    # Download source files first to get download errors right away.
+    [make_args: primary_site() ++ ["source", "all", "legal-info"]]
+  end
+
+  defp primary_site() do
+    case System.get_env("BR2_PRIMARY_SITE") do
+      nil -> []
+      primary_site -> ["BR2_PRIMARY_SITE=#{primary_site}"]
+    end
+  end
+
+  defp generate_fwup_conf(_args) do
+    template_path = Path.join(__DIR__, "fwup.conf.eex")
+    output_path = Path.join(__DIR__, "fwup.conf")
+
+    Mix.shell().info("Generating fwup.conf")
+
+    content = EEx.eval_file(template_path)
+    File.write!(output_path, content)
+    Mix.shell().info("Successfully generated #{output_path}")
+  end
+end
