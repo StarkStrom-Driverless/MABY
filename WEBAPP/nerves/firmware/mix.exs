@@ -2,7 +2,11 @@ defmodule Firmware.MixProject do
   use Mix.Project
 
   @app :firmware
-  @version "0.1.0"
+  # Version aus VERSION im Wurzelverzeichnis des Monorepos (Schema <Saison><Fahrzeug>.<minor>.<patch>)
+  @version (case File.read(Path.expand("../../../VERSION", __DIR__)) do
+              {:ok, v} -> String.trim(v)
+              _ -> "0.0.0"
+            end)
   @all_targets [:rpi4, :maby_cm4]
 
   def project do

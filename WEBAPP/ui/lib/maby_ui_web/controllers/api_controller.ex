@@ -8,6 +8,8 @@ defmodule MabyUiWeb.ApiController do
 
   def status(conn, _), do: json(conn, Device.status())
 
+  def version(conn, _), do: json(conn, MabyUi.BuildInfo.info())
+
   def signals(conn, _) do
     %{events: events, default: default} = Device.events()
 

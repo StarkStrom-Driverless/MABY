@@ -22,6 +22,7 @@ header {
 .logo { font-weight: 800; letter-spacing: .12em; color: var(--accent); font-size: 20px; }
 .title { font-weight: 600; }
 .title small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.version { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip {
   padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);

@@ -1,10 +1,13 @@
-# Weboberfläche (ui + core) im Entwicklungsmodus. Build-Kontext: WEBAPP
+# Weboberfläche (ui + core) im Entwicklungsmodus. Build-Kontext: Wurzel des Monorepos,
+# davon gehen nur VERSION, WEBAPP/core und WEBAPP/ui in den Build (Dockerfile.ui.dockerignore).
 FROM elixir:1.18
 
 RUN mix local.hex --force && mix local.rebar --force
+# Ohne .git im Image lautet die Version <VERSION>+nogit
+COPY VERSION /VERSION
 WORKDIR /app
-COPY core/ /app/core/
-COPY ui/ /app/ui/
+COPY WEBAPP/core/ /app/core/
+COPY WEBAPP/ui/ /app/ui/
 WORKDIR /app/ui
 RUN mix deps.get && mix compile
 

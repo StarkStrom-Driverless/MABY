@@ -35,6 +35,6 @@ startet `core/test/ti_slave_test.exs` dagegen.
 | Datei | Zweck |
 |---|---|
 | `docker-compose.yml` | Slave (aus `REALTIME/TOOLS/SIL`) + Oberfläche im selben Netzwerk-Namespace |
-| `Dockerfile.ui`, `Dockerfile.ui.dockerignore` | Oberfläche im Entwicklungsmodus (Build-Kontext `WEBAPP`) |
+| `Dockerfile.ui`, `Dockerfile.ui.dockerignore` | Oberfläche im Entwicklungsmodus (Build-Kontext: Wurzel des Monorepos, davon nur `VERSION`, `core`, `ui`) |
 | `can_udp_bridge.py` | CAN-FD-Brücke `can6` ↔ UDP ↔ Pi (`Firmware.CanUdpBridge`) |
 | `test_ti_slave.sh` | Integrationstest von `core` gegen den echten Slave |

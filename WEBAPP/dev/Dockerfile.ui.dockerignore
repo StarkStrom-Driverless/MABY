@@ -1,7 +1,9 @@
-# Gilt für den Build-Kontext WEBAPP (BuildKit: <Dockerfile>.dockerignore)
+# Gilt für den Build-Kontext = Wurzel des Monorepos (BuildKit: <Dockerfile>.dockerignore)
+*
+!VERSION
+!WEBAPP/core
+!WEBAPP/ui
 **/_build
 **/deps
 **/.DS_Store
 **/.elixir_ls
-nerves
-dev

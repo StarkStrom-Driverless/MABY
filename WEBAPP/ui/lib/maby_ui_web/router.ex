@@ -11,6 +11,7 @@ defmodule MabyUiWeb.Router do
     get "/", PageController, :index
     get "/api/token", ApiController, :token
     get "/api/status", ApiController, :status
+    get "/api/version", ApiController, :version
     get "/api/signals", ApiController, :signals
     get "/api/params", ApiController, :params
     post "/api/param", ApiController, :set_param

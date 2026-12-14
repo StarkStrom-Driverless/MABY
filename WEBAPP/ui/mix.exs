@@ -1,10 +1,16 @@
 defmodule MabyUi.MixProject do
   use Mix.Project
 
+  # Version aus VERSION im Wurzelverzeichnis des Monorepos (Schema <Saison><Fahrzeug>.<minor>.<patch>)
+  @version (case File.read(Path.expand("../../VERSION", __DIR__)) do
+              {:ok, v} -> String.trim(v)
+              _ -> "0.0.0"
+            end)
+
   def project do
     [
       app: :maby_ui,
-      version: "0.1.0",
+      version: @version,
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,

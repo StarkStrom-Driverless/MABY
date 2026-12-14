@@ -258,6 +258,9 @@ function onStatus(st) {
   state.status = st;
   chip("#chip-ecu", st.connected ? "ok" : "bad", st.connected ? "Steuergerät verbunden" : "Steuergerät getrennt");
   chip("#chip-epk", !st.connected ? "" : st.epk_ok ? "ok" : "bad", st.epk_ok ? "EPK ok" : "EPK passt nicht");
+  $("#chip-epk").title = st.connected
+    ? `A2L passt zur Firmware?\nSteuergerät: ${st.epk_ecu ?? "–"}\nA2L: ${st.epk_a2l ?? "–"}`
+    : "A2L passt zur Firmware?";
   chip("#chip-rate", "info", st.daq_running ? `${st.sample_rate_hz} Hz` : "– Hz");
   chip("#chip-load", "info", st.daq_running ? `Bus ${st.bus_load_pct} %` : "Bus –");
   // Messqualität: Verluste beim Steuergerät, Empfangspausen, Wiederverbindungen
@@ -348,4 +351,7 @@ async function connectWs() {
   }
 }
 
+api("GET", "/api/version")
+  .then((v) => ($("#app-version").textContent = v.version))
+  .catch(() => {});
 loadSignals().then(connectWs);
