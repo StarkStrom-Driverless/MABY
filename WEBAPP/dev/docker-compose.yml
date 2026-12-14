@@ -1,0 +1,53 @@
+# Weboberfläche gegen den echten XCP-Slave (REALTIME/TOOLS/SIL) – alles auf dem Mac, ohne Hardware.
+#
+#   cd WEBAPP/dev
+#   docker compose up --build        ->  http://localhost:4000  (maby / maby)
+#
+# Beide Container teilen sich das Netzwerk (und damit can6); die Oberfläche spricht SocketCAN
+# mit CAN FD, genau wie auf dem Pi.
+services:
+  slave:
+    image: maby-sil
+    build:
+      context: ../../REALTIME
+      dockerfile: TOOLS/SIL/Dockerfile
+    privileged: true            # vcan-Schnittstellen anlegen, Echtzeit-Prioritäten
+    volumes:
+      - shared:/shared
+      - ./can_udp_bridge.py:/opt/dev/can_udp_bridge.py:ro
+    environment:
+      # Nur mit Pi: can6 per UDP an vcan0 des Pi anbinden (CAN FD). Dann ist der Pi der Master –
+      # die Oberfläche im Container darf NICHT mitlaufen (zwei Master auf einem Bus):
+      #   MABY_PI_HOST=192.168.1.50 docker compose up --build slave
+      MABY_PI_HOST: ${MABY_PI_HOST:-}
+    # Brücke im selben Container wie der Slave: ein eigener Container mit network_mode
+    # "service:slave" bliebe nach einem Neustart des Slaves am alten Netzwerk-Namespace hängen.
+    command:
+      - /bin/bash
+      - -c
+      - 'if [ -n "$$MABY_PI_HOST" ]; then python3 -u /opt/dev/can_udp_bridge.py & fi; exec /opt/sil/start.sh'
+    ports:
+      - "4000:4000"             # Port der Oberfläche (gleiches Netzwerk)
+    healthcheck:
+      test: ["CMD", "test", "-f", "/shared/maby.a2l"]
+      interval: 1s
+      retries: 30
+
+  ui:
+    build:
+      context: ..
+      dockerfile: dev/Dockerfile.ui
+    network_mode: "service:slave"
+    depends_on:
+      slave:
+        condition: service_healthy
+    volumes:
+      - shared:/shared
+    environment:
+      MABY_CAN_INTERFACE: can6
+      MABY_CAN_FD: "1"
+      MABY_A2L: /shared/maby.a2l
+      MABY_EVENT_CYCLES: model_step=2
+
+volumes:
+  shared:

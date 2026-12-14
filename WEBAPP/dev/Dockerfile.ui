@@ -1,0 +1,12 @@
+# Weboberfläche (ui + core) im Entwicklungsmodus. Build-Kontext: WEBAPP
+FROM elixir:1.18
+
+RUN mix local.hex --force && mix local.rebar --force
+WORKDIR /app
+COPY core/ /app/core/
+COPY ui/ /app/ui/
+WORKDIR /app/ui
+RUN mix deps.get && mix compile
+
+ENV PORT=4000
+CMD ["mix", "phx.server"]

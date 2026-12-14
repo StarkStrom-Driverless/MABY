@@ -1,0 +1,7 @@
+# Gilt für den Build-Kontext WEBAPP (BuildKit: <Dockerfile>.dockerignore)
+**/_build
+**/deps
+**/.DS_Store
+**/.elixir_ls
+nerves
+dev
