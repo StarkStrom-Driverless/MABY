@@ -4,7 +4,7 @@
 :maxdepth: 2
 :numbered:
 
-hardware
+hardware/index
 embedded_software
 monitoring_software
 ```

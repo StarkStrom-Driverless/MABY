@@ -15,8 +15,8 @@
 ```{toctree}
 :maxdepth: 1
 
-../intro/installation
-../intro/usage
-../architecture/build_matlab
-../architecture/build_cmake
+installation
+usage
+build_matlab
+build_cmake
 ```

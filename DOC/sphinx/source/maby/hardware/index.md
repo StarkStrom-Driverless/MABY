@@ -3,6 +3,6 @@
 ```{toctree}
 :maxdepth: 1
 
-../intro/hardware
+overview
 pinout
 ```

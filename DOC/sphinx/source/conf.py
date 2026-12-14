@@ -57,10 +57,10 @@ latex_elements = {
     "sphinxsetup": "iconpackage=none",
 }
 latex_documents = [
-    ("DOC/sphinx/source/system/index", "maby.tex", "MABY System Documentation", author, "manual"),
+    ("DOC/sphinx/source/maby/index", "maby.tex", "MABY System Documentation", author, "manual"),
     ("DOC/sphinx/source/mp1/index", "mp1.tex", "Master Project 1", author, "manual"),
     ("DOC/sphinx/source/mp2/index", "mp2.tex", "Master Project 2", author, "manual"),
-    ("DOC/sphinx/source/mp_cs/index", "mp_cs.tex", "Master Project (Computer Science)", author, "manual"),
+    ("DOC/sphinx/source/mp/index", "mp.tex", "Master Project (Computer Science)", author, "manual"),
 ]
 
 

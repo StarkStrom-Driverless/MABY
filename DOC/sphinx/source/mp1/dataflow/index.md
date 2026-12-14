@@ -3,5 +3,5 @@
 ```{toctree}
 :maxdepth: 1
 
-../architecture/processing_flow
+processing_flow
 ```

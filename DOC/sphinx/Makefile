@@ -6,7 +6,7 @@ BUILDDIR = _build
 PDF_maby_pdf = maby
 PDF_mp1_pdf = mp1
 PDF_mp2_pdf = mp2
-PDF_mp_pdf = mp_cs
+PDF_mp_pdf = mp
 
 .PHONY: help clean Makefile maby_pdf mp1_pdf mp2_pdf mp_pdf
 

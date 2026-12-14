@@ -10,7 +10,7 @@ research_question
 requirements
 state_of_the_art
 fundamentals
-platform_evaluation
+platform_evaluation/index
 mcu_platform
 mcu_tests
 summary

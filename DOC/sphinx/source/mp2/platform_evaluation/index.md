@@ -15,9 +15,9 @@
 ```{toctree}
 :maxdepth: 1
 
-../realtime/cyclic_execution
-../realtime/jitter
-../realtime/cache
+cyclic_execution
+jitter
+cache
 /LINUX_RT/sphinx/measurements
 /LINUX_RT/sphinx/results
 /LINUX_RT/sphinx/conclusion

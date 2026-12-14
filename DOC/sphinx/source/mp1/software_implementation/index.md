@@ -12,7 +12,7 @@
 ```{toctree}
 :maxdepth: 1
 
-../architecture/layers
+layers
 /REALTIME/COMMON/shm_orga/_build/sphinx/doc
 /REALTIME/COMMON/maby_ring/_build/sphinx/doc
 /REALTIME/COMMON/maby_perf_mon/_build/sphinx/doc

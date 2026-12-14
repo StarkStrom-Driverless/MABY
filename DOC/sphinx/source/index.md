@@ -5,7 +5,7 @@ Der MABY (Micro Auto Boy) ist eine selbst entwickelte Vehicle Control Unit (VCU)
 ```{toctree}
 :maxdepth: 1
 
-system/index
+maby/index
 ```
 
 ```{toctree}
@@ -15,5 +15,5 @@ system/index
 mp1/index
 mp2/index
 fsd/index
-mp_cs/index
+mp/index
 ```
