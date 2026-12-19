@@ -1,6 +1,6 @@
 <mxfile host="Electron">
   <diagram name="Seite-1" id="wE-pEx6cHGa2Ptpn9A4e">
-    <mxGraphModel dx="1905" dy="751" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1999" dy="718" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -171,6 +171,15 @@
             <mxPoint x="440" y="610" as="sourcePoint" />
             <mxPoint x="439.86" y="600" as="targetPoint" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="JIF4zIDBLdGiVYlsbb5M-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="XCP" vertex="1">
+          <mxGeometry height="40" width="120" x="650" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="5Nu68A21dv2H-0Ul2iEu-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;i&gt;async&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="150" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="5Nu68A21dv2H-0Ul2iEu-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;i&gt;sync&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="260" y="360" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
