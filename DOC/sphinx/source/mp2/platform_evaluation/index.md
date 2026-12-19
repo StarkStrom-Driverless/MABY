@@ -1,12 +1,13 @@
-# Platform Evaluation (Based on Raspberry Pi)
+# Platform Evaluation
 
 ```{todo}
 - Test conditions
   - `cyclictest`
   - `stress-ng`
 - Test cases
-  - Standard Raspberry Pi image
+  - Linux
   - Linux PREEMPT_RT
+  - FreeRTOS
 - Results explanation
   - Scheduling is only one approach to meet real-time requirements
   - Cache misses
