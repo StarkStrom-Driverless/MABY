@@ -16,6 +16,9 @@ defmodule MabyUiWeb.ApiTest do
 
   defp auth(conn), do: put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("maby", "maby"))
 
+  # Schreiben ist nur nach Freischalten erlaubt (gleiche Sitzung wie die Oberfläche)
+  defp writer(conn), do: init_test_session(conn, %{"writer_until" => System.os_time(:second) + 600})
+
   test "ohne Zugangsdaten kein Zugriff" do
     assert build_conn() |> get("/") |> response(401)
     assert build_conn() |> put_req_header("authorization", Plug.BasicAuth.encode_basic_auth("maby", "falsch")) |> get("/api/status") |> response(401)
@@ -35,11 +38,13 @@ defmodule MabyUiWeb.ApiTest do
   end
 
   test "Parameter schreiben: gültig, außerhalb des Bereichs, nicht kalibrierbar" do
-    assert %{"value" => 66.0} = build_conn() |> auth() |> post("/api/param", %{name: "torque_limit_nm", value: 66}) |> json_response(200)
+    assert %{"detail" => locked} = build_conn() |> auth() |> post("/api/param", %{name: "torque_limit_nm", value: 66}) |> json_response(403)
+    assert locked =~ "gesperrt"
+    assert %{"value" => 66.0} = build_conn() |> auth() |> writer() |> post("/api/param", %{name: "torque_limit_nm", value: 66}) |> json_response(200)
     assert %{"torque_limit_nm" => 66.0} = build_conn() |> auth() |> get("/api/params") |> json_response(200)
-    assert %{"detail" => d} = build_conn() |> auth() |> post("/api/param", %{name: "torque_limit_nm", value: 900}) |> json_response(409)
+    assert %{"detail" => d} = build_conn() |> auth() |> writer() |> post("/api/param", %{name: "torque_limit_nm", value: 900}) |> json_response(409)
     assert d =~ "außerhalb"
-    assert build_conn() |> auth() |> post("/api/param", %{name: "apps_pct", value: 1}) |> json_response(409)
+    assert build_conn() |> auth() |> writer() |> post("/api/param", %{name: "apps_pct", value: 1}) |> json_response(409)
   end
 
   test "Messung starten und stoppen" do

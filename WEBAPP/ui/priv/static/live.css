@@ -1,5 +1,8 @@
-/* MABY ControlDesk – LiveView-Oberfläche. Farben wie die bisherige Oberfläche (style.css). */
+/* MABY ControlDesk – LiveView-Oberfläche.
+   Darstellung dunkel (Standard) oder hell (data-theme="light", für Sonne an der Rennstrecke:
+   weißer Grund, kräftige Kontraste); "auto" folgt dem Betriebssystem. */
 :root {
+  --scheme: dark;
   --bg: #0f1216;
   --panel: #171b21;
   --panel-2: #1d222a;
@@ -11,10 +14,53 @@
   --ok: #3fb950;
   --bad: #f85149;
   --warn: #d29922;
-  --radius: 10px;
-  --row: 64px;
+  --header: #12161b;
+  --input: #0f1318;
+  --on-accent: #111;
+  --radius: 8px;
+  --row: 28px;
+  --gap: 6px;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
+}
+/* Hell: Kontrast vor Eleganz – dunkle Schrift, dunkle Ränder, gesättigte Zustandsfarben */
+:root[data-theme="light"] {
+  --scheme: light;
+  --bg: #eef0f3;
+  --panel: #ffffff;
+  --panel-2: #e4e7eb;
+  --line: #b9c0c9;
+  --line-2: #8a939f;
+  --text: #05070a;
+  --muted: #3d4651;
+  --accent: #a35400;
+  --ok: #116329;
+  --bad: #b3141f;
+  --warn: #8a5300;
+  --header: #ffffff;
+  --input: #ffffff;
+  --on-accent: #fff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    --scheme: light;
+    --bg: #eef0f3;
+    --panel: #ffffff;
+    --panel-2: #e4e7eb;
+    --line: #b9c0c9;
+    --line-2: #8a939f;
+    --text: #05070a;
+    --muted: #3d4651;
+    --accent: #a35400;
+    --ok: #116329;
+    --bad: #b3141f;
+    --warn: #8a5300;
+    --header: #ffffff;
+    --input: #ffffff;
+    --on-accent: #fff;
+    color-scheme: light;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
@@ -28,7 +74,7 @@ a { color: inherit; }
 /* ---------------------------------------------------------------- Kopfzeile */
 header.top {
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-  padding: 10px 18px; border-bottom: 1px solid var(--line); background: #12161b;
+  padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--header);
   position: sticky; top: 0; z-index: 10;
 }
 .brand { display: flex; align-items: baseline; gap: 10px; }
@@ -46,23 +92,32 @@ header.top {
 }
 .chip::before { content: "●"; margin-right: 6px; }
 .chip.info::before { content: ""; margin: 0; }
-.chip.ok { color: var(--ok); border-color: #23462c; }
-.chip.bad { color: var(--bad); border-color: #5a2a28; }
-.chip.warn { color: var(--warn); border-color: #5a4720; }
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+.chip.bad { color: var(--bad); border-color: var(--bad); }
+.chip.warn { color: var(--warn); border-color: var(--warn); }
 /* Browser ↔ Pi: Zustand der LiveView-Verbindung (Klassen setzt LiveView am Container) */
-.phx-connected .chip-ws { color: var(--ok); border-color: #23462c; }
-.phx-loading .chip-ws, .phx-client-error .chip-ws, .phx-server-error .chip-ws { color: var(--bad); border-color: #5a2a28; }
+.phx-connected .chip-ws { color: var(--ok); border-color: var(--ok); }
+.phx-loading .chip-ws, .phx-client-error .chip-ws, .phx-server-error .chip-ws { color: var(--bad); border-color: var(--bad); }
+.header-tools { display: flex; gap: 6px; align-items: center; position: relative; }
+button.icon { padding: 3px 9px; font-size: 15px; }
+.write-off { color: var(--muted); }
+.write-on { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.unlock {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 25; padding: 10px;
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.unlock input { width: 190px; }
 .phx-client-error .chip-ws::after { content: " getrennt – verbinde neu …"; }
 
 /* ---------------------------------------------------------------- Bedienelemente */
 input, select, button {
-  font: inherit; color: var(--text); background: #0f1318; border: 1px solid var(--line);
+  font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--line);
   border-radius: 6px; padding: 6px 8px;
 }
 button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--line-2); }
 button:disabled, input:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 button.danger { color: var(--bad); }
 form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
 .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
@@ -70,12 +125,12 @@ form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
 label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
 label input, label select { color: var(--text); font-size: 14px; }
 
-.page { padding: 14px; }
+.page { padding: 10px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .flashes { padding: 0 14px; }
 .flash { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); }
-.flash.error { border-color: #5a2a28; color: var(--bad); background: #2a1615; }
-.flash.info { border-color: #23462c; color: var(--ok); background: #142219; }
+.flash.error { border-color: var(--bad); color: var(--bad); background: var(--panel); }
+.flash.info { border-color: var(--ok); color: var(--ok); background: var(--panel); }
 .form-error { color: var(--bad); }
 
 /* ---------------------------------------------------------------- Dashboard */
@@ -89,36 +144,45 @@ label input, label select { color: var(--text); font-size: 14px; }
 .tab.add { color: var(--accent); }
 .tab-edit { margin-left: auto; padding-bottom: 4px; }
 
+/* 24 Spalten, Zeilen zu 28 px: kleine Widgets für hohe Informationsdichte möglich */
 .grid {
-  display: grid; gap: 12px;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  display: grid; gap: var(--gap);
+  grid-template-columns: repeat(24, minmax(0, 1fr));
   grid-auto-rows: var(--row);
   grid-auto-flow: row dense;
 }
 .widget {
+  position: relative;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  padding: 3px 6px 4px; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+}
+.widget.resizing { outline: 2px solid var(--accent); z-index: 5; }
+.resize-handle {
+  position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 3;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 60%, transparent 60%,
+              transparent 70%, var(--accent) 70%, var(--accent) 80%, transparent 80%);
 }
 .grid.editing .widget { border-style: dashed; cursor: grab; }
 .widget.dragging { opacity: .4; }
-.widget-head { display: flex; align-items: center; gap: 6px; min-height: 22px; }
-.widget-title { flex: 1; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-head { display: flex; align-items: center; gap: 6px; min-height: 16px; line-height: 16px; }
+.widget-title { flex: 1; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 2px; }
 .tools button { padding: 1px 6px; font-size: 12px; }
 .add-widget {
-  grid-column: span 3; grid-row: span 2; border: 1px dashed var(--line-2); border-radius: var(--radius);
+  grid-column: span 4; grid-row: span 3; border: 1px dashed var(--line-2); border-radius: var(--radius);
   background: none; color: var(--accent); font-size: 15px;
 }
 .empty { grid-column: 1 / -1; color: var(--muted); }
 .missing { color: var(--warn); font-size: 13px; margin: auto; }
 
-.big { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.value, .param-current { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
+/* Schriftgröße setzt live.js passend zur Widgetgröße (fitText) */
+.big { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.value, .param-current { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
 
-.bar { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-.bar-value { display: flex; align-items: baseline; gap: 6px; }
-.bar-value .big { font-size: 22px; }
-.bar-track { height: 14px; border-radius: 7px; background: #0f1318; border: 1px solid var(--line); overflow: hidden; }
+.bar { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.bar-value { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+.bar-track { flex: 0 0 auto; height: 12px; border-radius: 6px; background: var(--input); border: 1px solid var(--line); overflow: hidden; }
 .bar-fill { height: 100%; width: 0; background: var(--ok); transition: width .1s linear; }
 .bar[data-state="warn"] .bar-fill { background: var(--warn); }
 .bar[data-state="crit"] .bar-fill { background: var(--bad); }
@@ -129,8 +193,9 @@ label input, label select { color: var(--text); font-size: 14px; }
 .plot .u-legend { font-size: 11px; text-align: left; }
 
 .param-form { flex: 1; display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.param-current .big { font-size: 24px; }
-.param-input { display: flex; gap: 6px; }
+.param-form { min-height: 0; }
+.param-input { display: flex; gap: 4px; }
+.param-input input, .param-input button { padding: 3px 6px; }
 .param-input input { flex: 1; min-width: 0; }
 
 /* ---------------------------------------------------------------- Dialog */
@@ -147,7 +212,14 @@ label input, label select { color: var(--text); font-size: 14px; }
 .pick-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
 .pick-list label { flex-direction: row; align-items: center; gap: 8px; padding: 4px; border-radius: 6px; color: var(--text); font-size: 13px; }
 .pick-list label:hover { background: var(--panel-2); }
-.tag { font-size: 11px; color: var(--accent); border: 1px solid #5a4720; border-radius: 4px; padding: 0 4px; }
+.tag { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; }
+.axes-pick { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+.axes-pick legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.axes-pick table { border-collapse: collapse; margin-bottom: 8px; }
+.axes-pick td { padding: 2px 8px 2px 0; }
+.axes-pick .row { align-items: center; margin-bottom: 6px; }
+.axis-name { min-width: 60px; color: var(--muted); }
+.axes-pick input { width: 110px; }
 
 /* ---------------------------------------------------------------- Tabellen */
 .table-wrap { overflow: auto; max-height: calc(100vh - 200px); }
@@ -162,7 +234,8 @@ label input, label select { color: var(--text); font-size: 14px; }
 
 /* ---------------------------------------------------------------- Smartphone/Tablet (F-UI-06) */
 @media (max-width: 900px) {
-  .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .widget, .add-widget { grid-column: span 6 !important; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .widget, .add-widget { grid-column: span 2 !important; }
+  .widget-value, .widget-bar, .widget-param { grid-column: span 1 !important; }
   .chips { margin-left: 0; }
 }

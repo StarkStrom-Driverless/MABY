@@ -24,7 +24,7 @@ defmodule MabyUiWeb.SignalsLive do
     assigns = assign(assigns, shown: shown)
 
     ~H"""
-    <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:signals}>
+    <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:signals} writer_until={@writer_until}>
       <div class="panel">
         <form id="signals-filter" phx-change="filter" class="row">
           <input name="query" value={@query} placeholder="Name oder Beschreibung suchen …" autocomplete="off" phx-debounce="150" class="grow" />

@@ -4,6 +4,15 @@ defmodule MabyUiWeb.ApiController do
 
   alias Maby.Device
 
+  # Schreiben nur nach Freischalten in der Oberfläche (gleiche Sitzung, siehe MabyUiWeb.WriteAccess)
+  plug :require_write when action in [:set_param, :flash]
+
+  defp require_write(conn, _) do
+    if MabyUiWeb.WriteAccess.conn_allowed?(conn),
+      do: conn,
+      else: conn |> put_status(403) |> json(%{detail: "Schreiben gesperrt: in der Oberfläche freischalten"}) |> halt()
+  end
+
   def token(conn, _), do: json(conn, %{token: Phoenix.Token.sign(MabyUiWeb.Endpoint, "ws", conn.assigns.user)})
 
   def status(conn, _), do: json(conn, Device.status())

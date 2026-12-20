@@ -21,6 +21,13 @@ defmodule MabyUiWeb.LiveTest do
 
   defp auth(conn), do: put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("maby", "maby"))
 
+  # Schreibrechte wie im Browser freischalten (Passwort aus config/test.exs); Sitzung bleibt im conn
+  defp unlock(conn) do
+    conn = post(conn, "/write/unlock", %{"password" => "geheim"})
+    assert get_session(conn, "writer_until")
+    conn |> recycle() |> auth()
+  end
+
   test "ohne Zugangsdaten kein Zugriff auf die Oberfläche" do
     assert build_conn() |> get("/d/start") |> response(401)
   end
@@ -93,25 +100,93 @@ defmodule MabyUiWeb.LiveTest do
     assert Enum.map(d["tabs"], & &1["name"]) == ["Übersicht"]
   end
 
-  test "Widgets verschieben, Größe ändern, löschen", %{conn: conn} do
+  test "Widgets verschieben, Größe per Ziehen ändern, löschen", %{conn: conn} do
     w1 = Dashboards.widget("value", ["apps_pct"])
     w2 = Dashboards.widget("value", ["test_sine"])
     {:ok, _} = Dashboards.create("Layout", [w1, w2])
     {:ok, view, _} = live(conn, "/d/layout")
     view |> element("button", "Bearbeiten") |> render_click()
+    assert has_element?(view, ~s(.resize-handle[data-resize="#{w2["id"]}"]))
 
     render_hook(view, "reorder", %{"ids" => [w2["id"], w1["id"]]})
-    view |> element(~s(button[phx-value-id="#{w2["id"]}"][phx-value-dw="1"])) |> render_click()
-    view |> element(~s(button[phx-value-id="#{w1["id"]}"][title="Löschen"])) |> render_click()
-
+    render_hook(view, "resize_to", %{"id" => w2["id"], "w" => 7, "h" => 5})
+    render_hook(view, "resize_to", %{"id" => w1["id"], "w" => 99, "h" => 0})
     {:ok, d} = Dashboards.get("layout")
-    assert [%{"id" => id, "w" => 4}] = hd(d["tabs"])["widgets"]
+    assert [%{"w" => 7, "h" => 5}, %{"w" => 24, "h" => 1}] = hd(d["tabs"])["widgets"]
+
+    view |> element(~s(button[phx-value-id="#{w1["id"]}"][title="Löschen"])) |> render_click()
+    {:ok, d} = Dashboards.get("layout")
+    assert [%{"id" => id}] = hd(d["tabs"])["widgets"]
     assert id == w2["id"]
   end
 
-  test "Parameter-Widget schreibt, andere Browser sehen den neuen Wert", %{conn: conn} do
+  test "Zeitverlauf mit zwei y-Achsen (nach Einheit) und festem Bereich", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Achsen")
+    {:ok, view, _} = live(conn, "/d/achsen")
+    view |> element("button", "Bearbeiten") |> render_click()
+    view |> element("button.add-widget") |> render_click()
+    view |> form("#widget-form", %{type: "plot"}) |> render_change()
+
+    html =
+      view
+      |> form("#widget-form", %{type: "plot", signals: ["apps_pct", "hv_voltage_v", "test_sine"]})
+      |> render_change()
+
+    # unterschiedliche Einheiten -> eigene Achsen, Eingabe für Min/Max je Achse
+    assert html =~ "axes[0][min]" and html =~ "axes[1][max]"
+
+    view
+    |> form("#widget-form", %{
+      type: "plot",
+      signals: ["apps_pct", "hv_voltage_v", "test_sine"],
+      axis: %{"apps_pct" => "0", "hv_voltage_v" => "1", "test_sine" => "0"},
+      axes: %{"0" => %{min: "0", max: "100"}, "1" => %{min: "", max: ""}}
+    })
+    |> render_submit()
+
+    {:ok, d} = Dashboards.get("achsen")
+    [w] = hd(d["tabs"])["widgets"]
+    assert w["opts"]["series_axis"] == %{"apps_pct" => 0, "hv_voltage_v" => 1, "test_sine" => 0}
+    assert [%{"min" => 0, "max" => 100}, %{"min" => nil, "max" => nil} | _] = w["opts"]["axes"]
+    assert render(view) =~ "data-axes="
+  end
+
+  test "Dashboards aus dem ersten Raster (12 Spalten) werden umgerechnet" do
+    File.mkdir_p!(Dashboards.dir())
+    old = Map.merge(Dashboards.widget("value", ["x"]), %{"w" => 3, "h" => 2})
+
+    File.write!(
+      Path.join(Dashboards.dir(), "alt.json"),
+      Jason.encode!(%{"id" => "alt", "name" => "Alt", "tabs" => [%{"id" => "t1", "name" => "A", "widgets" => [old]}]})
+    )
+
+    {:ok, d} = Dashboards.get("alt")
+    assert [%{"w" => 6, "h" => 4}] = hd(d["tabs"])["widgets"]
+    assert d["grid"] == 2
+  end
+
+  test "Schreiben ist gesperrt, bis es mit dem Passwort freigeschaltet wird", %{conn: conn} do
     {:ok, _} = Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"])])
-    {:ok, a, _} = live(conn, "/d/param")
+    {:ok, view, html} = live(conn, "/d/param")
+    assert html =~ "Nur ansehen"
+    assert has_element?(view, "form.param-form button[disabled]")
+
+    # auch ein manipuliertes Formular schreibt nicht
+    html = render_submit(view, "write_param", %{"name" => "torque_limit_nm", "value" => "77"})
+    assert html =~ "Schreiben gesperrt"
+    assert {:ok, 120.0} = Maby.Device.read("torque_limit_nm")
+
+    # falsches Passwort
+    conn2 = post(conn, "/write/unlock", %{"password" => "falsch"})
+    assert redirected_to(conn2) == "/"
+    refute get_session(conn2, "writer_until")
+  end
+
+  test "Parameter-Widget schreibt nach Freischalten, andere Browser sehen den neuen Wert", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"])])
+    conn = unlock(conn)
+    {:ok, a, html} = live(conn, "/d/param")
+    assert html =~ "Schreiben frei"
     {:ok, params_page, _} = live(conn, "/params")
 
     a |> form("form.param-form", %{value: "77"}) |> render_submit()
@@ -120,12 +195,16 @@ defmodule MabyUiWeb.LiveTest do
 
     html = a |> form("form.param-form", %{value: "999"}) |> render_submit()
     assert html =~ "außerhalb"
+
+    # wieder sperren
+    conn = conn |> recycle() |> auth() |> post("/write/lock")
+    refute get_session(conn, "writer_until")
   end
 
   test "Signalliste mit Suche", %{conn: conn} do
     {:ok, view, html} = live(conn, "/signals")
     assert html =~ "torque_limit_nm" and html =~ "apps_pct"
-    html = view |> form("form", %{query: "torque", kind: "all"}) |> render_change()
+    html = view |> form("#signals-filter", %{query: "torque", kind: "all"}) |> render_change()
     assert html =~ "torque_limit_nm"
     refute html =~ "apps_pct"
   end

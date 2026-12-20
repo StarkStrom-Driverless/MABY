@@ -27,11 +27,18 @@ defmodule MabyUiWeb.Router do
       live "/signals", SignalsLive, :index
       live "/params", ParamsLive, :index
     end
+
+    post "/write/unlock", WriteAccessController, :unlock
+    post "/write/lock", WriteAccessController, :lock
+  end
+
+  pipeline :api_session do
+    plug :fetch_session
   end
 
   # Bisherige Oberfläche (HTML/JS), bis die neue alles kann
   scope "/", MabyUiWeb do
-    pipe_through :auth
+    pipe_through [:auth, :api_session]
 
     get "/classic", PageController, :index
     get "/api/token", ApiController, :token

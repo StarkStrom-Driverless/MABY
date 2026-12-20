@@ -76,6 +76,7 @@ defmodule MabyUiWeb.DashboardLive do
       measurement={@measurement}
       version={@version}
       page={:dashboard}
+      writer_until={@writer_until}
     >
       <div :if={@dash} class="dash">
         <div class="dash-bar">
@@ -130,7 +131,7 @@ defmodule MabyUiWeb.DashboardLive do
           </form>
         </div>
 
-        <div id="grid" class={["grid", @edit && "editing"]} phx-hook="Reorder" data-edit={to_string(@edit)}>
+        <div id="grid" class={["grid", @edit && "editing"]} phx-hook="Grid" data-edit={to_string(@edit)}>
           <section
             :for={w <- current_tab(assigns)["widgets"]}
             id={"w-" <> w["id"]}
@@ -143,10 +144,6 @@ defmodule MabyUiWeb.DashboardLive do
               <span class="widget-title" title={Enum.join(w["signals"], ", ")}>{title(w)}</span>
               <span :if={@edit} class="tools">
                 <button phx-click="edit_widget" phx-value-id={w["id"]} title="Einstellungen">⚙</button>
-                <button phx-click="resize" phx-value-id={w["id"]} phx-value-dw="-1" title="schmaler">⇠</button>
-                <button phx-click="resize" phx-value-id={w["id"]} phx-value-dw="1" title="breiter">⇢</button>
-                <button phx-click="resize" phx-value-id={w["id"]} phx-value-dh="-1" title="niedriger">⇡</button>
-                <button phx-click="resize" phx-value-id={w["id"]} phx-value-dh="1" title="höher">⇣</button>
                 <button
                   phx-click="delete_widget"
                   phx-value-id={w["id"]}
@@ -158,11 +155,19 @@ defmodule MabyUiWeb.DashboardLive do
                 </button>
               </span>
             </header>
+            <div
+              :if={@edit}
+              class="resize-handle"
+              data-resize={w["id"]}
+              draggable="false"
+              title="Ziehen ändert die Größe"
+            >
+            </div>
             <.widget_body
               w={w}
               signals={@signals}
               params={@params}
-              write_allowed={@status.write_allowed}
+              write_allowed={@status.write_allowed and MabyUiWeb.WriteAccess.allowed?(@writer_until)}
             />
           </section>
           <button :if={@edit} class="add-widget" phx-click="open_add">+ Widget</button>
@@ -196,8 +201,8 @@ defmodule MabyUiWeb.DashboardLive do
     <div :if={@sig == nil} class="missing">Parameter fehlt in der A2L</div>
     <form :if={@sig} phx-submit="write_param" class="param-form">
       <input type="hidden" name="name" value={@name} />
-      <div class="param-current">
-        <span class="big">{format(@params[@name])}</span> <span class="unit">{@sig.unit}</span>
+      <div class="param-current" id={"fit-" <> @w["id"]} phx-hook="Fit">
+        <span class="big" data-role="value">{format(@params[@name])}</span> <span class="unit">{@sig.unit}</span>
       </div>
       <div class="param-input">
         <input
@@ -217,10 +222,15 @@ defmodule MabyUiWeb.DashboardLive do
   end
 
   defp widget_body(%{w: %{"type" => "plot"}} = assigns) do
-    assigns =
-      assign(assigns,
-        series: for(n <- assigns.w["signals"], m = assigns.signals[n], do: %{name: n, unit: m.unit})
-      )
+    o = assigns.w["opts"]
+    sa = o["series_axis"] || %{}
+    series = for n <- assigns.w["signals"], m = assigns.signals[n], do: %{name: n, unit: m.unit, axis: sa[n] || 0}
+
+    axes =
+      for {a, i} <- Enum.with_index(o["axes"] || []),
+          do: %{min: a["min"], max: a["max"], label: series |> Enum.filter(&(&1.axis == i)) |> Enum.map(& &1.unit) |> Enum.uniq() |> Enum.join(", ")}
+
+    assigns = assign(assigns, series: series, axes: axes)
 
     ~H"""
     <div
@@ -229,6 +239,7 @@ defmodule MabyUiWeb.DashboardLive do
       phx-hook="Plot"
       phx-update="ignore"
       data-series={Jason.encode!(@series)}
+      data-axes={Jason.encode!(@axes)}
       data-window={@w["opts"]["window_s"] || 10}
     >
     </div>
@@ -351,6 +362,33 @@ defmodule MabyUiWeb.DashboardLive do
             Zeitfenster (s) <input name="opts[window_s]" type="number" min="1" max="60" value={@d.opts["window_s"]} />
           </label>
         </div>
+        <fieldset :if={@d.type == "plot" and @d.signals != []} class="axes-pick">
+          <legend>y-Achsen (leer = automatisch)</legend>
+          <table>
+            <tr :for={n <- @d.signals}>
+              <td class="mono">{n}</td>
+              <td class="unit">{@signals[n] && @signals[n].unit}</td>
+              <td>
+                <select name={"axis[#{n}]"} aria-label={"Achse für #{n}"}>
+                  <option :for={i <- 0..3} value={i} selected={@d.opts["series_axis"][n] == i}>
+                    Achse {i + 1}
+                  </option>
+                </select>
+              </td>
+            </tr>
+          </table>
+          <div :for={i <- used_axes(@d)} class="row">
+            <span class="axis-name">Achse {i + 1}</span>
+            <label>
+              Min
+              <input name={"axes[#{i}][min]"} type="number" step="any" value={axis_val(@d, i, "min")} placeholder="auto" />
+            </label>
+            <label>
+              Max
+              <input name={"axes[#{i}][max]"} type="number" step="any" value={axis_val(@d, i, "max")} placeholder="auto" />
+            </label>
+          </div>
+        </fieldset>
         <div :if={@d.type == "value"} class="row">
           <label>
             Nachkommastellen
@@ -426,10 +464,10 @@ defmodule MabyUiWeb.DashboardLive do
   def handle_event("close_dialog", _, socket), do: {:noreply, assign(socket, dialog: nil)}
 
   def handle_event("dialog_change", params, socket),
-    do: {:noreply, assign(socket, dialog: dialog_from_params(socket.assigns.dialog, params))}
+    do: {:noreply, assign(socket, dialog: dialog_from_params(socket.assigns.dialog, params, socket.assigns.signals))}
 
   def handle_event("dialog_save", params, socket) do
-    d = dialog_from_params(socket.assigns.dialog, params)
+    d = dialog_from_params(socket.assigns.dialog, params, socket.assigns.signals)
     opts = clean_opts(d.type, d.opts)
 
     case d.mode do
@@ -454,20 +492,19 @@ defmodule MabyUiWeb.DashboardLive do
   def handle_event("delete_widget", %{"id" => id}, socket),
     do: {:noreply, socket |> update_widgets(&Enum.reject(&1, fn w -> w["id"] == id end)) |> refresh_tab()}
 
-  def handle_event("resize", %{"id" => id} = p, socket) do
-    dw = String.to_integer(p["dw"] || "0")
-    dh = String.to_integer(p["dh"] || "0")
-
+  # Größe per Ziehen an der Ecke unten rechts (Hook "Grid"), in Rasterzellen
+  def handle_event("resize_to", %{"id" => id, "w" => w, "h" => h}, socket)
+      when is_integer(w) and is_integer(h) do
     {:noreply,
      update_widgets(socket, fn ws ->
        Enum.map(ws, fn
-         %{"id" => ^id} = w -> %{w | "w" => clamp(w["w"] + dw, 1, 12), "h" => clamp(w["h"] + dh, 1, 8)}
-         w -> w
+         %{"id" => ^id} = x -> %{x | "w" => clamp(w, 1, Dashboards.cols()), "h" => clamp(h, 1, 40)}
+         x -> x
        end)
      end)}
   end
 
-  # Neue Reihenfolge per Ziehen und Ablegen (Hook "Reorder")
+  # Neue Reihenfolge per Ziehen und Ablegen (Hook "Grid")
   def handle_event("reorder", %{"ids" => ids}, socket) when is_list(ids) do
     {:noreply,
      update_widgets(socket, fn ws ->
@@ -479,7 +516,8 @@ defmodule MabyUiWeb.DashboardLive do
 
   # ---------------------------------------------------------------- Ereignisse: Parameter
   def handle_event("write_param", %{"name" => name, "value" => value}, socket) do
-    with {v, ""} <- Float.parse(String.trim(value)),
+    with :ok <- check_writer(socket),
+         {v, ""} <- Float.parse(String.trim(value)),
          {:ok, back} <- Maby.Device.write(name, v) do
       MabyUi.Bridge.push(%{type: "param", name: name, value: back, by: socket.assigns.user})
       {:noreply, assign(socket, params: Map.put(socket.assigns.params, name, back))}
@@ -522,6 +560,13 @@ defmodule MabyUiWeb.DashboardLive do
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # Schreibschutz (MabyUiWeb.WriteAccess): Freischaltung kann inzwischen abgelaufen sein
+  defp check_writer(socket) do
+    if MabyUiWeb.WriteAccess.allowed?(socket.assigns.writer_until),
+      do: :ok,
+      else: {:error, "Schreiben gesperrt: oben rechts mit Passwort freischalten"}
+  end
 
   # ---------------------------------------------------------------- Hilfen: Zustand
   defp current_tab(%{dash: dash, tab: tab}), do: find_tab(dash, tab) || hd(dash["tabs"])
@@ -602,7 +647,7 @@ defmodule MabyUiWeb.DashboardLive do
     %{mode: mode, type: w["type"], title: w["title"], signals: w["signals"], opts: w["opts"], query: "", error: nil}
   end
 
-  defp dialog_from_params(d, params) do
+  defp dialog_from_params(d, params, meta) do
     type = if params["type"] in Dashboards.types(), do: params["type"], else: d.type
     picked = Enum.reject(List.wrap(params["signals"]), &(&1 == ""))
     picked = if params["_target"] == ["type"] and type != d.type, do: d.signals, else: picked
@@ -618,7 +663,49 @@ defmodule MabyUiWeb.DashboardLive do
         do: Dashboards.default_opts(type),
         else: Map.merge(d.opts, params["opts"] || %{})
 
+    opts = if type == "plot", do: plot_axes(opts, params, signals, meta), else: opts
+
     %{d | type: type, title: params["title"] || d.title, signals: signals, opts: opts, query: params["query"] || "", error: nil}
+  end
+
+  # Achse je Signal: Auswahl aus dem Formular, sonst gleiche Einheit = gleiche Achse,
+  # sonst die nächste freie (höchstens 4 Achsen); Min/Max je Achse als eingegebener Text
+  defp plot_axes(opts, params, signals, meta) do
+    chosen =
+      for {n, v} <- params["axis"] || %{}, {i, ""} <- [Integer.parse(to_string(v))], i in 0..3, into: %{}, do: {n, i}
+
+    known = opts |> Map.get("series_axis", %{}) |> Map.merge(chosen) |> Map.take(signals)
+
+    series_axis =
+      Enum.reduce(signals, known, fn n, acc ->
+        if Map.has_key?(acc, n) do
+          acc
+        else
+          unit = meta[n] && meta[n].unit
+          same = Enum.find_value(acc, fn {m, i} -> if meta[m] && meta[m].unit == unit, do: i end)
+          free = Enum.find(0..3, 3, &(&1 not in Map.values(acc)))
+          Map.put(acc, n, same || free)
+        end
+      end)
+
+    axes =
+      for i <- 0..3 do
+        old = Enum.at(opts["axes"] || [], i) || %{"min" => nil, "max" => nil}
+        Map.merge(old, get_in(params, ["axes", "#{i}"]) || %{})
+      end
+
+    Map.merge(opts, %{"series_axis" => series_axis, "axes" => axes})
+  end
+
+  defp used_axes(d), do: d.opts["series_axis"] |> Map.take(d.signals) |> Map.values() |> Enum.uniq() |> Enum.sort()
+  defp axis_val(d, i, k), do: (Enum.at(d.opts["axes"], i) || %{})[k]
+
+  defp clean_opts("plot", opts) do
+    %{
+      "window_s" => number(opts["window_s"], 10),
+      "series_axis" => opts["series_axis"] || %{},
+      "axes" => for(a <- opts["axes"] || [], do: %{"min" => number(a["min"], nil), "max" => number(a["max"], nil)})
+    }
   end
 
   defp clean_opts(type, opts) do

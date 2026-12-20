@@ -20,6 +20,7 @@ defmodule MabyUiWeb.LiveStatus do
     sample_rate_hz: 0.0,
     bus_load_pct: 0.0,
     lost_samples: 0,
+    incomplete_samples: 0,
     max_gap_ms: 0,
     reconnects: 0,
     last_error: "Kein Steuergerät"

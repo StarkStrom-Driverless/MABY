@@ -17,14 +17,28 @@ defmodule MabyUi.Dashboards do
 
   Widget-Typen: `value` (Zahl, F-WID-01), `param` (Parameter-Eingabe, F-WID-02),
   `plot` (Zeitverlauf, F-WID-03), `bar` (Balken mit Warn-/Kritisch-Grenze, F-WID-04).
-  Breite `w` in Spalten (1–12), Höhe `h` in Zeilen (1–8).
+
+  Raster (`"grid" => 2`): 24 Spalten, Zeilen zu 28 px – fein genug für dichte Dashboards.
+  Breite `w` in Spalten (1–24), Höhe `h` in Zeilen (1–40). Dateien aus dem ersten Raster
+  (12 Spalten, Zeilen zu 64 px, ohne `"grid"`) werden beim Laden umgerechnet.
+
+  Zeitverlauf: `opts["axes"]` – bis zu 4 y-Achsen, je `%{"min", "max"}` (`nil` = automatisch);
+  `opts["series_axis"]` – Signal → Achse (0–3). Ohne Angabe teilen sich Signale mit gleicher
+  Einheit eine Achse.
   """
+
+  @grid 2
+  @cols 24
+  @max_rows 40
+  @max_axes 4
 
   @topic "dashboards"
   @types ~w(value param plot bar)
 
   def topic, do: @topic
   def types, do: @types
+  def cols, do: @cols
+  def max_axes, do: @max_axes
 
   def dir, do: Application.fetch_env!(:maby_ui, :dashboards_dir)
 
@@ -78,7 +92,7 @@ defmodule MabyUi.Dashboards do
   def create(name, widgets \\ []) do
     name = clean_name(name, "Dashboard")
     tab = %{"id" => new_id("t"), "name" => "Übersicht", "widgets" => widgets}
-    save(%{"id" => unique_id(slug(name)), "name" => name, "tabs" => [tab]})
+    save(%{"id" => unique_id(slug(name)), "name" => name, "grid" => @grid, "tabs" => [tab]})
   end
 
   @doc """
@@ -95,9 +109,9 @@ defmodule MabyUi.Dashboards do
         param = Enum.find(signals, &Maby.A2L.Signal.writable?/1)
 
         widgets =
-          Enum.map(Enum.take(meas, 4), &widget("value", [&1], w: 3, h: 2)) ++
-            if(meas != [], do: [widget("plot", Enum.take(meas, 3), w: 8, h: 4)], else: []) ++
-            if(param, do: [widget("param", [param.name], w: 4, h: 2)], else: [])
+          Enum.map(Enum.take(meas, 6), &widget("value", [&1])) ++
+            if(meas != [], do: [widget("plot", Enum.take(meas, 3), w: 16, h: 10)], else: []) ++
+            if(param, do: [widget("param", [param.name], w: 8, h: 4)], else: [])
 
         {:ok, d} = create("Start", widgets)
         {:ok, d["id"]}
@@ -119,11 +133,14 @@ defmodule MabyUi.Dashboards do
     }
   end
 
-  def default_size("plot"), do: {6, 4}
-  def default_size("bar"), do: {3, 2}
-  def default_size(_), do: {3, 2}
+  def default_size("plot"), do: {12, 8}
+  def default_size("bar"), do: {6, 3}
+  def default_size("param"), do: {6, 4}
+  def default_size(_), do: {4, 3}
 
-  def default_opts("plot"), do: %{"window_s" => 10}
+  def default_opts("plot"),
+    do: %{"window_s" => 10, "axes" => List.duplicate(%{"min" => nil, "max" => nil}, @max_axes), "series_axis" => %{}}
+
   def default_opts("bar"), do: %{"min" => 0, "max" => 100, "warn" => nil, "crit" => nil}
   def default_opts("value"), do: %{"decimals" => nil}
   def default_opts(_), do: %{}
@@ -133,14 +150,17 @@ defmodule MabyUi.Dashboards do
 
   # ---------------------------------------------------------------- intern
   defp normalize(d) do
+    # erstes Raster (12 Spalten, 64-px-Zeilen) auf das feinere umrechnen
+    {sx, sy} = if d["grid"] == @grid, do: {1, 1}, else: {2, 2}
+
     tabs =
       for t <- List.wrap(d["tabs"]) do
         widgets =
           for w <- List.wrap(t["widgets"]), w["type"] in @types do
             %{
               w
-              | "w" => clamp(w["w"], 1, 12),
-                "h" => clamp(w["h"], 1, 8)
+              | "w" => clamp(int(w["w"]) * sx, 1, @cols),
+                "h" => clamp(int(w["h"]) * sy, 1, @max_rows)
             }
             |> Map.put_new("title", "")
             |> Map.put_new("signals", [])
@@ -151,8 +171,11 @@ defmodule MabyUi.Dashboards do
       end
 
     tabs = if tabs == [], do: [%{"id" => new_id("t"), "name" => "Übersicht", "widgets" => []}], else: tabs
-    %{"id" => d["id"], "name" => d["name"] || d["id"], "tabs" => tabs}
+    %{"id" => d["id"], "name" => d["name"] || d["id"], "grid" => @grid, "tabs" => tabs}
   end
+
+  defp int(v) when is_integer(v), do: v
+  defp int(_), do: 1
 
   defp clamp(v, lo, hi) when is_integer(v), do: v |> max(lo) |> min(hi)
   defp clamp(_, lo, _hi), do: lo

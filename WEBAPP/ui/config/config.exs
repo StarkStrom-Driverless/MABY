@@ -16,6 +16,10 @@ config :maby_ui, :dashboards_dir, Path.expand("../data/dashboards", __DIR__)
 # Zugang zur Weboberfläche (HTTP Basic Auth, F-UI-07)
 config :maby_ui, :auth, user: "maby", password: "maby"
 
+# Parameter schreiben nur nach Freischalten mit diesem Passwort (F-UI-08); gilt für
+# `minutes` Minuten pro Browser. Ohne Freischalten ist die Oberfläche nur zum Ansehen.
+config :maby_ui, :write_access, password: "parametrieren", minutes: 480
+
 # Steuergerät: A2L (relativ zu priv/ von maby_ui oder absolut) und Transport zum CAN-Bus
 config :maby_ui, :device,
   start: true,

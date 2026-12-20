@@ -6,8 +6,10 @@ defmodule MabyUiWeb.LiveAuth do
   """
   import Phoenix.Component, only: [assign: 3]
 
-  def on_mount(:default, _params, %{"user" => user}, socket) when is_binary(user),
-    do: {:cont, assign(socket, :user, user)}
+  def on_mount(:default, _params, %{"user" => user} = session, socket) when is_binary(user) do
+    until = session[MabyUiWeb.WriteAccess.session_key()]
+    {:cont, socket |> assign(:user, user) |> assign(:writer_until, until)}
+  end
 
   def on_mount(:default, _params, _session, socket),
     do: {:halt, Phoenix.LiveView.redirect(socket, to: "/")}

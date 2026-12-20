@@ -28,17 +28,18 @@ defmodule MabyUiWeb.ParamsLive do
   @impl true
   def render(assigns) do
     q = String.downcase(assigns.query)
+    assigns = assign(assigns, can_write: assigns.status.write_allowed and MabyUiWeb.WriteAccess.allowed?(assigns.writer_until))
     assigns = assign(assigns, shown: Enum.filter(assigns.params, &(q == "" or String.contains?(String.downcase(&1.name), q))))
 
     ~H"""
-    <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:params}>
+    <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:params} writer_until={@writer_until}>
       <div class="panel">
         <div class="row">
           <form id="params-filter" phx-change="filter" class="grow">
             <input name="query" value={@query} placeholder="Parameter suchen …" autocomplete="off" phx-debounce="150" class="grow" />
           </form>
           <button phx-click="reload">Neu lesen</button>
-          <button phx-click="flash" disabled={not @status.write_allowed} data-confirm="Alle Parameter dauerhaft im Flash speichern?">
+          <button phx-click="flash" disabled={not @can_write} data-confirm="Alle Parameter dauerhaft im Flash speichern?">
             Im Flash speichern
           </button>
         </div>
@@ -55,8 +56,8 @@ defmodule MabyUiWeb.ParamsLive do
                 <td>
                   <form phx-submit="write" class="inline">
                     <input type="hidden" name="name" value={p.name} />
-                    <input name="value" type="number" step="any" min={p.lower} max={p.upper} disabled={not @status.write_allowed or not Maby.A2L.Signal.writable?(p)} aria-label={"Neuer Wert für #{p.name}"} />
-                    <button disabled={not @status.write_allowed or not Maby.A2L.Signal.writable?(p)}>Schreiben</button>
+                    <input name="value" type="number" step="any" min={p.lower} max={p.upper} disabled={not @can_write or not Maby.A2L.Signal.writable?(p)} aria-label={"Neuer Wert für #{p.name}"} />
+                    <button disabled={not @can_write or not Maby.A2L.Signal.writable?(p)}>Schreiben</button>
                   </form>
                 </td>
               </tr>
@@ -73,7 +74,8 @@ defmodule MabyUiWeb.ParamsLive do
   def handle_event("reload", _, socket), do: {:noreply, load(socket)}
 
   def handle_event("write", %{"name" => name, "value" => value}, socket) do
-    with {v, ""} <- Float.parse(String.trim(value)),
+    with :ok <- check_writer(socket),
+         {v, ""} <- Float.parse(String.trim(value)),
          {:ok, back} <- Maby.Device.write(name, v) do
       MabyUi.Bridge.push(%{type: "param", name: name, value: back, by: socket.assigns.user})
       {:noreply, assign(socket, values: Map.put(socket.assigns.values, name, back))}
@@ -86,7 +88,10 @@ defmodule MabyUiWeb.ParamsLive do
   end
 
   def handle_event("flash", _, socket) do
-    case LiveStatus.safe(fn -> Maby.Device.save_to_flash() end) do
+    case check_writer(socket) == :ok && LiveStatus.safe(fn -> Maby.Device.save_to_flash() end) do
+      false ->
+        {:noreply, put_flash(socket, :error, "Schreiben gesperrt: oben rechts mit Passwort freischalten")}
+
       :ok ->
         MabyUi.Bridge.push(%{type: "info", message: "Parameter im Flash gespeichert (#{socket.assigns.user})"})
         {:noreply, socket}
@@ -104,6 +109,12 @@ defmodule MabyUiWeb.ParamsLive do
     do: {:noreply, assign(socket, values: Map.put(socket.assigns.values, n, v))}
 
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp check_writer(socket) do
+    if MabyUiWeb.WriteAccess.allowed?(socket.assigns.writer_until),
+      do: :ok,
+      else: {:error, "Schreiben gesperrt: oben rechts mit Passwort freischalten"}
+  end
 
   defp format(nil), do: "–"
   defp format(v) when is_float(v), do: :erlang.float_to_binary(v, [:compact, decimals: 4])

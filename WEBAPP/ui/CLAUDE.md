@@ -7,17 +7,18 @@ Phoenix-Weboberfläche des ControlDesk-Ersatzes (LiveView, ohne Datenbank, ohne 
 - `MabyUi.Bridge`: Gerätestatus und Meldungen → alle Browser über PubSub (Thema `"maby"`); Messwerte für die klassische Oberfläche
 - `MabyUi.Dashboards`: benannte Dashboards als JSON in `:dashboards_dir` (Pi: `/data/dashboards`), Änderungen per PubSub (`"dashboards"`)
 - `MabyUi.BuildInfo`: Version `<VERSION>+<commit>`
+- `MabyUiWeb.WriteAccess` + `WriteAccessController`: Schreibschutz (F-UI-08). Ohne Freischalten nur ansehen; `POST /write/unlock` mit Passwort (`config :maby_ui, :write_access`) legt `"writer_until"` in die signierte Sitzung, `POST /write/lock` nimmt es weg. Geprüft in `DashboardLive`/`ParamsLive` (`check_writer/1`) und in der REST-API (`/api/param`, `/api/flash` → 403).
 - LiveViews (`lib/maby_ui_web/live/`), alle in `live_session :default` mit `LiveAuth` (Benutzer aus der Sitzung) und `LiveStatus` (Statusleiste):
-  - `DashboardLive` (`/`, `/d/:id?tab=…`): Reiter, Widgets (`value`, `param`, `plot`, `bar`), Bearbeitungsmodus, Dialog. Abonniert bei `Maby.Subscriptions` die Signale des sichtbaren Reiters und reicht sie als Ereignis `samples` an den Browser.
+  - `DashboardLive` (`/`, `/d/:id?tab=…`): Reiter, Widgets (`value`, `param`, `plot`, `bar`), Bearbeitungsmodus, Dialog. Raster 24 Spalten × 28-px-Zeilen; Größe per Ziehen an der Ecke (`resize_to`), Reihenfolge per Ziehen (`reorder`). Zeitverlauf mit bis zu 4 y-Achsen (Signal → Achse, Standard: gleiche Einheit = gleiche Achse) und festen Min/Max je Achse. Abonniert bei `Maby.Subscriptions` die Signale des sichtbaren Reiters und reicht sie als Ereignis `samples` an den Browser.
   - `SignalsLive` (`/signals`), `ParamsLive` (`/params`)
-- `priv/static/live.js`: LiveSocket, gemeinsamer Messwert-Speicher (`Store`, 60 s) und Hooks `Plot` (uPlot), `Value`, `Bar`, `Reorder` (Ziehen im Bearbeitungsmodus). `live.css`: Aussehen.
+- `priv/static/live.js`: LiveSocket, gemeinsamer Messwert-Speicher (`Store`, 60 s) und Hooks `Plot` (uPlot, mehrere Achsen), `Value`/`Fit` (Schriftgröße passt sich der Widgetgröße an), `Bar`, `Grid` (Verschieben, Größe ändern). Darstellung Auto/Hell/Dunkel pro Browser (`localStorage`). `live.css`: Farben als CSS-Variablen, helle Variante mit hohem Kontrast für Sonnenlicht.
 - Phoenix- und LiveView-JS kommen direkt aus den Paketen (`/assets/phoenix`, `/assets/live_view`, siehe Endpoint) – kein Build-Schritt.
 - Bisherige Oberfläche (HTML/JS) unter `/classic` mit REST `/api/*` und WebSocket `/ws?token=…`; Start/Stopp dort steuert das Gerät direkt (übersteuert die Abonnements, nur für den Übergang).
 
 ## Befehle
 ```sh
 mix deps.get
-mix test                                   # 18 Tests gegen den Simulator (LiveView-Tests brauchen lazy_html)
+mix test                                   # 21 Tests gegen den Simulator (LiveView-Tests brauchen lazy_html)
 # Entwicklung ohne Pi:
 (cd ../../../xcp-prototype && .venv/bin/python -m maby_xcp.simserver --port 29536) &
 mix phx.server                             # http://localhost:4000  (maby/maby)
@@ -29,5 +30,7 @@ MABY_CAN_HOST=192.168.1.50 mix phx.server
 ## Regeln
 - Auf dem Gerät kommt die Konfiguration aus `../nerves/firmware/config/` (Poncho-Aufbau), nicht aus `config/` hier – neue Einstellungen dort ebenfalls eintragen.
 - Messwerte nie über Assigns rendern (500 Hz): nur `push_event` an die Hooks; der Server rendert Aufbau und Formulare.
+- Formulare an Controller (nicht an die LiveView) bekommen die Klasse `csrf-form`; das CSRF-Token setzt `live.js` aus dem Meta-Tag.
+- Neue Farben nur als CSS-Variable mit Wert für Hell und Dunkel.
 - Hook-Elemente mit `phx-update="ignore"`; ändert sich die Konfiguration eines Widgets, ändert sich die DOM-ID (`hook_id/2`), damit der Hook neu startet.
 - Neue Funktion = LiveView-Test gegen den Simulator (`test/live_test.exs`).

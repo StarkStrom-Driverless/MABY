@@ -41,6 +41,11 @@ config :maby_ui, :auth,
   user: System.get_env("MABY_UI_USER", "maby"),
   password: System.get_env("MABY_UI_PASSWORD", "maby")
 
+# Parameter schreiben erst nach Freischalten mit diesem Passwort (gilt `minutes` pro Browser)
+config :maby_ui, :write_access,
+  password: System.get_env("MABY_WRITE_PASSWORD", "parametrieren"),
+  minutes: 480
+
 # Auf dem Host (mix test der Firmware) kein Steuergerät
 config :maby_ui, :device, start: false, a2l: "a2l/maby_sim.a2l"
 

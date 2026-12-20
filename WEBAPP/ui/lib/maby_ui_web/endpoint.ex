@@ -12,7 +12,7 @@ defmodule MabyUiWeb.Endpoint do
   plug Plug.Static, at: "/assets/live_view", from: {:phoenix_live_view, "priv/static"}, gzip: false, only: ~w(phoenix_live_view.min.js)
 
   plug Plug.RequestId
-  plug Plug.Parsers, parsers: [:json], pass: ["*/*"], json_decoder: Phoenix.json_library()
+  plug Plug.Parsers, parsers: [:urlencoded, :json], pass: ["*/*"], json_decoder: Phoenix.json_library()
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options

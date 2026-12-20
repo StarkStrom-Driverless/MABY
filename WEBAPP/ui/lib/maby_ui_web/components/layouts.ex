@@ -1,6 +1,8 @@
 defmodule MabyUiWeb.Layouts do
   @moduledoc "Seitengerüst: HTML-Kopf (root) und Kopfzeile mit Navigation und Statusleiste (app)."
   use Phoenix.Component
+  alias Phoenix.LiveView.JS
+  alias MabyUiWeb.WriteAccess
 
   attr :inner_content, :any, required: true
 
@@ -13,6 +15,10 @@ defmodule MabyUiWeb.Layouts do
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Phoenix.Controller.get_csrf_token()} />
         <title>MABY · ControlDesk</title>
+        <script>
+          // Hell/Dunkel vor dem ersten Zeichnen setzen (gespeichert pro Browser, siehe live.js)
+          document.documentElement.dataset.theme = localStorage.getItem("maby-theme") || "auto";
+        </script>
         <link rel="icon" href="data:," />
         <link rel="stylesheet" href="/static/uPlot.min.css" />
         <link rel="stylesheet" href="/static/live.css" />
@@ -38,6 +44,7 @@ defmodule MabyUiWeb.Layouts do
   attr :measurement, :map, required: true
   attr :version, :string, required: true
   attr :page, :atom, default: nil
+  attr :writer_until, :integer, default: nil
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -55,11 +62,64 @@ defmodule MabyUiWeb.Layouts do
         <a href="/classic" title="Bisherige Oberfläche">Klassisch</a>
       </nav>
       <.status_bar status={@status} measurement={@measurement} />
+      <div class="header-tools">
+        <.write_access writer_until={@writer_until} />
+        <button
+          type="button"
+          id="theme-toggle"
+          phx-update="ignore"
+          title="Darstellung: automatisch / hell / dunkel (klicken zum Wechseln)"
+        >
+          Darstellung
+        </button>
+      </div>
     </header>
     <.flash_messages flash={@flash} />
     <main class="page">
       {render_slot(@inner_block)}
     </main>
+    """
+  end
+
+  attr :writer_until, :integer, default: nil
+
+  # Schreibschutz: gesperrt = nur ansehen; Freischalten per Passwort (Formular an den Controller).
+  # Das CSRF-Token setzt live.js beim Absenden aus dem Meta-Tag der Seite: Das Token aus dem
+  # LiveView-Prozess passt nicht zur Sitzung des Browsers.
+  def write_access(assigns) do
+    assigns = assign(assigns, :allowed, WriteAccess.allowed?(assigns.writer_until))
+
+    ~H"""
+    <form :if={@allowed} action="/write/lock" method="post" class="inline csrf-form">
+      <input type="hidden" name="_csrf_token" value="" />
+      <button class="write-on" title="Parameter schreiben ist freigeschaltet – klicken zum Sperren">
+        🔓 Schreiben frei · {WriteAccess.minutes_left(@writer_until)} min
+      </button>
+    </form>
+    <button
+      :if={not @allowed}
+      type="button"
+      class="write-off"
+      title="Nur ansehen – zum Schreiben von Parametern freischalten"
+      phx-click={JS.show(to: "#unlock-dialog") |> JS.focus(to: "#unlock-password")}
+    >
+      🔒 Nur ansehen
+    </button>
+    <div id="unlock-dialog" class="unlock" style="display: none">
+      <form action="/write/unlock" method="post" class="inline csrf-form">
+        <input type="hidden" name="_csrf_token" value="" />
+        <input
+          id="unlock-password"
+          type="password"
+          name="password"
+          placeholder="Passwort zum Schreiben"
+          autocomplete="current-password"
+          aria-label="Passwort zum Schreiben"
+        />
+        <button class="primary">Freischalten</button>
+        <button type="button" phx-click={JS.hide(to: "#unlock-dialog")}>Abbrechen</button>
+      </form>
+    </div>
     """
   end
 
@@ -89,9 +149,15 @@ defmodule MabyUiWeb.Layouts do
       <span
         :if={@status.daq_running}
         class={["chip", quality_class(@status)]}
-        title="Abtastrate · verlorene Abtastungen seit Messstart · längste Empfangspause der letzten Sekunde"
+        title={"Abtastrate · längste Empfangspause der letzten Sekunde · seit Messstart:\n" <>
+          "Lücken: #{@status.lost_samples} Abtastungen fehlen in der Zeit des Slaves (Slave hat nicht gesendet oder mehrere Abtastungen am Stück gingen verloren)\n" <>
+          "Unvollständig: #{Map.get(@status, :incomplete_samples, 0)} Abtastungen, bei denen CAN-Frames unterwegs verloren gingen (Transport)"}
       >
-        {@status.sample_rate_hz} Hz · Verlust {@status.lost_samples} · Pause {@status.max_gap_ms} ms
+        {@status.sample_rate_hz} Hz · Pause {@status.max_gap_ms} ms · Lücken {@status.lost_samples} · unvollständig {Map.get(
+          @status,
+          :incomplete_samples,
+          0
+        )}
       </span>
     </div>
     """
@@ -116,7 +182,9 @@ defmodule MabyUiWeb.Layouts do
   end
 
   defp quality_class(st) do
-    if st.lost_samples > 0 or st.max_gap_ms > 100 or st.reconnects > 0, do: "warn", else: "ok"
+    if st.lost_samples > 0 or Map.get(st, :incomplete_samples, 0) > 0 or st.max_gap_ms > 100 or st.reconnects > 0,
+      do: "warn",
+      else: "ok"
   end
 
   attr :flash, :map, required: true
