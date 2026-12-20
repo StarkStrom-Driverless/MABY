@@ -147,6 +147,7 @@ defmodule Maby.Device do
       daq: nil,
       restore: nil,
       samples: 0,
+      timeline: Maby.Timeline.new(),
       q: new_quality(),
       rate: 0.0,
       rate_t0: now_ms(),
@@ -254,10 +255,14 @@ defmodule Maby.Device do
         {sig.name, raw_to_value(sig, Daq.decode_value(raw, sig.type, s.db.byte_order))}
       end)
 
-    t = ts_ns / 1.0e9
+    {t, tl} = Maby.Timeline.advance(s.timeline, ts_ns / 1.0e9, System.monotonic_time(:microsecond) / 1.0e6)
     broadcast(s, {:maby, :daq, %{t: t, values: values}})
-    {:noreply, %{s | samples: s.samples + 1, q: track_quality(s.q, t, s.daq)}}
+    {:noreply, %{s | samples: s.samples + 1, timeline: tl, q: track_quality(s.q, t, s.daq)}}
   end
+
+  # Master meldet unvollständige Abtastungen (CAN-Frames unterwegs verloren). Im Unterschied zu
+  # lost_samples (Lücken in der Zeit des Slaves) liegt die Ursache dann sicher beim Transport.
+  def handle_info({:xcp_daq_incomplete, n}, s), do: {:noreply, %{s | q: %{s.q | incomplete: s.q.incomplete + n}}}
 
   def handle_info({:EXIT, pid, reason}, %{master: pid} = s) do
     {:noreply, lost(s, "Verbindung verloren: #{short(reason)}") |> broadcast_status()}
@@ -685,6 +690,7 @@ defmodule Maby.Device do
       sample_rate_hz: Float.round(s.rate * 1.0, 1),
       # seit Messstart verlorene Abtastungen (Steuergerät) / längste Empfangspause der letzten Sekunde
       lost_samples: s.q.lost,
+      incomplete_samples: s.q.incomplete,
       max_gap_ms: round(s.last_gap_ms),
       gaps_over_100ms: s.q.gaps,
       heartbeat_misses: s.missed_total,
@@ -697,7 +703,7 @@ defmodule Maby.Device do
   # Messqualität: verlorene Abtastungen (Lücken in der Zeit des Steuergeräts) und Pausen beim
   # Empfang (Zeit des Pi). So lässt sich unterscheiden, ob der Slave Daten verliert oder die
   # Übertragung stockt.
-  defp new_quality, do: %{last_t: nil, last_rx: nil, lost: 0, max_gap_ms: 0, gaps: 0}
+  defp new_quality, do: %{last_t: nil, last_rx: nil, lost: 0, incomplete: 0, max_gap_ms: 0, gaps: 0}
 
   defp track_quality(q, _t, nil), do: q
 

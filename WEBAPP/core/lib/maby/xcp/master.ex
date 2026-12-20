@@ -329,14 +329,21 @@ defmodule Maby.Xcp.Master do
 
   defp handle_frame(<<pid, _::binary>> = data, %{decoder: dec} = s)
        when dec != nil and pid < 0xFC do
-    case Daq.feed(dec, data) do
-      {:sample, ts, values, dec} ->
-        send(s.daq_to, {:xcp_daq, ts, values})
-        %{s | decoder: dec}
+    before = s.decoder.dropped
 
-      {:more, dec} ->
-        %{s | decoder: dec}
-    end
+    s =
+      case Daq.feed(dec, data) do
+        {:sample, ts, values, dec} ->
+          send(s.daq_to, {:xcp_daq, ts, values})
+          %{s | decoder: dec}
+
+        {:more, dec} ->
+          %{s | decoder: dec}
+      end
+
+    # Abtastung unvollständig (ein ODT-Frame fehlte): Frames sind unterwegs verloren gegangen
+    if s.decoder.dropped > before, do: send(s.daq_to, {:xcp_daq_incomplete, s.decoder.dropped - before})
+    s
   end
 
   defp handle_frame(_data, s), do: s

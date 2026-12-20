@@ -147,10 +147,20 @@ defmodule Maby.Xcp.Daq do
 
   defp unwrap(dec, <<>>), do: {0, dec}
 
+  # Überlauf nur zählen, wenn der Zähler wirklich von „fast voll“ auf „fast leer“ springt
+  # (Rücksprung über mehr als den halben Bereich). Ein leicht kleinerer Wert ist eine Abtastung,
+  # die verspätet ankommt – würde man dort einen Überlauf zählen, spränge die Zeit um den ganzen
+  # Bereich vor (bei 32 Bit und 1 ns um 4,3 s) und die Verlustanzeige um Tausende.
   defp unwrap(dec, ts_raw) do
     raw = :binary.decode_unsigned(ts_raw, dec.order)
-    wraps = if dec.ts_last != nil and raw < dec.ts_last, do: dec.ts_wraps + 1, else: dec.ts_wraps
-    {raw + wraps * Bitwise.bsl(1, 8 * byte_size(ts_raw)), %{dec | ts_last: raw, ts_wraps: wraps}}
+    range = Bitwise.bsl(1, 8 * byte_size(ts_raw))
+
+    wraps =
+      if dec.ts_last != nil and dec.ts_last - raw > div(range, 2),
+        do: dec.ts_wraps + 1,
+        else: dec.ts_wraps
+
+    {raw + wraps * range, %{dec | ts_last: raw, ts_wraps: wraps}}
   end
 
   defp collect(dec, idx, payload) do

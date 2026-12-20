@@ -43,6 +43,7 @@ defmodule Maby.Xcp.Transport.SocketCan do
     with {:ok, ifindex} <- ifindex(interface),
          {:ok, sock} <- :socket.open(@pf_can, :raw, @can_raw),
          :ok <- enable_fd(sock, fd),
+         :ok <- big_receive_buffer(sock),
          :ok <- :socket.bind(sock, Frame.sockaddr(ifindex)),
          :ok <-
            :socket.setopt_native(
@@ -116,6 +117,20 @@ defmodule Maby.Xcp.Transport.SocketCan do
 
   defp enable_fd(sock, true),
     do: :socket.setopt_native(sock, {@sol_can_raw, @can_raw_fd_frames}, <<1::native-32>>)
+
+  # Großer Empfangspuffer (1 MiB): Kurze Pausen der BEAM (GC, viel Last in der Oberfläche)
+  # dürfen keine CAN-Frames kosten – bei 500 Hz und CAN FD kommen über 1000 Frames/s.
+  # SO_RCVBUFFORCE (braucht root, auf dem Pi gegeben) umgeht die Grenze net.core.rmem_max;
+  # klappt das nicht, bleibt es beim normalen SO_RCVBUF (vom Kernel begrenzt).
+  @sol_socket 1
+  @so_rcvbufforce 33
+  @rcvbuf 1_048_576
+  defp big_receive_buffer(sock) do
+    case :socket.setopt_native(sock, {@sol_socket, @so_rcvbufforce}, <<@rcvbuf::native-32>>) do
+      :ok -> :ok
+      {:error, _} -> with({:error, _} <- :socket.setopt(sock, {:socket, :rcvbuf}, @rcvbuf), do: :ok)
+    end
+  end
 
   defp ifindex(interface) do
     case File.read("/sys/class/net/#{interface}/ifindex") do
