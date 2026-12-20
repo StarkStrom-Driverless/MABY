@@ -177,6 +177,18 @@ label input, label select { color: var(--text); font-size: 14px; }
 .missing { color: var(--warn); font-size: 13px; margin: auto; }
 
 /* Schriftgröße setzt live.js passend zur Widgetgröße (fitText) */
+/* Widgets, deren Wert ein Parameter ist: Klick öffnet das Popup zum Schreiben */
+.widget[data-clickable="true"] { cursor: pointer; }
+.widget[data-clickable="true"]:hover { border-color: var(--accent); }
+.edit-hint { color: var(--muted); font-size: 11px; }
+.param-modal { width: min(420px, 94vw); }
+.param-modal h2 { margin-bottom: 4px; word-break: break-all; }
+.param-modal p { margin: 4px 0; }
+.param-now { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 2px; }
+.param-now .big { font-size: 40px; }
+.param-modal input[name=value] { width: 100%; font-size: 22px; padding: 8px 10px; margin-top: 10px; }
+.param-modal .locked { margin-top: 12px; }
+.param-modal .locked form { align-items: center; margin-top: 8px; }
 .big { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .value, .param-current { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
 
@@ -233,6 +245,11 @@ label input, label select { color: var(--text); font-size: 14px; }
 .toast { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 12px; }
 
 /* ---------------------------------------------------------------- Smartphone/Tablet (F-UI-06) */
+/* Smartphone: Popups als Blatt am unteren Rand, gut mit dem Daumen erreichbar */
+@media (max-width: 600px) {
+  .modal { top: auto; bottom: 0; left: 0; transform: none; width: 100vw; max-height: 85vh; border-radius: 14px 14px 0 0; }
+  .param-modal button { padding: 10px 14px; }
+}
 @media (max-width: 900px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .widget, .add-widget { grid-column: span 2 !important; }

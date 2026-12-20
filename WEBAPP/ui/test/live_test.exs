@@ -165,13 +165,19 @@ defmodule MabyUiWeb.LiveTest do
     assert d["grid"] == 2
   end
 
-  test "Schreiben ist gesperrt, bis es mit dem Passwort freigeschaltet wird", %{conn: conn} do
+  test "Parameter-Popup im Ansichtsmodus: Wert sichtbar, Schreiben gesperrt, Freischalten angeboten", %{conn: conn} do
     {:ok, _} = Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"])])
     {:ok, view, html} = live(conn, "/d/param")
     assert html =~ "Nur ansehen"
-    assert has_element?(view, "form.param-form button[disabled]")
+    # Layout ohne Eingabefeld – gleich wie freigeschaltet
+    refute has_element?(view, ".widget input")
 
-    # auch ein manipuliertes Formular schreibt nicht
+    html = view |> element(~s(section[phx-value-name="torque_limit_nm"])) |> render_click()
+    assert html =~ "Bereich 0.0 … 250.0"
+    assert has_element?(view, ".param-modal form[action='/write/unlock']")
+    refute has_element?(view, "#param-dialog-form")
+
+    # auch ein manipuliertes Ereignis schreibt nicht
     html = render_submit(view, "write_param", %{"name" => "torque_limit_nm", "value" => "77"})
     assert html =~ "Schreiben gesperrt"
     assert {:ok, 120.0} = Maby.Device.read("torque_limit_nm")
@@ -182,19 +188,36 @@ defmodule MabyUiWeb.LiveTest do
     refute get_session(conn2, "writer_until")
   end
 
-  test "Parameter-Widget schreibt nach Freischalten, andere Browser sehen den neuen Wert", %{conn: conn} do
-    {:ok, _} = Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"])])
+  test "Parameter im Popup schreiben (auch aus einem Zahl-Widget), andere Browser sehen den Wert", %{conn: conn} do
+    {:ok, _} =
+      Dashboards.create("Param", [Dashboards.widget("param", ["torque_limit_nm"]), Dashboards.widget("value", ["throttle_gain"])])
+
     conn = unlock(conn)
     {:ok, a, html} = live(conn, "/d/param")
     assert html =~ "Schreiben frei"
     {:ok, params_page, _} = live(conn, "/params")
 
-    a |> form("form.param-form", %{value: "77"}) |> render_submit()
+    a |> element(~s(section[phx-value-name="torque_limit_nm"])) |> render_click()
+    a |> form("#param-dialog-form", %{value: "77"}) |> render_submit()
     assert {:ok, 77.0} = Maby.Device.read("torque_limit_nm")
+    refute has_element?(a, ".param-modal")
     assert_eventually(fn -> render(params_page) =~ "77" end)
 
-    html = a |> form("form.param-form", %{value: "999"}) |> render_submit()
+    # Fehler bleibt im Popup stehen
+    a |> element(~s(section[phx-value-name="torque_limit_nm"])) |> render_click()
+    html = a |> form("#param-dialog-form", %{value: "999"}) |> render_submit()
     assert html =~ "außerhalb"
+    assert has_element?(a, ".param-modal .form-error")
+    render_click(a, "close_param", %{})
+
+    # Zahl-Widget, das einen Parameter zeigt, öffnet ebenfalls das Popup
+    a |> element(~s(section[phx-value-name="throttle_gain"])) |> render_click()
+    a |> form("#param-dialog-form", %{value: "1.5"}) |> render_submit()
+    assert {:ok, 1.5} = Maby.Device.read("throttle_gain")
+
+    # im Bearbeitungsmodus öffnet ein Klick nichts (dort wird verschoben)
+    a |> element("button", "Bearbeiten") |> render_click()
+    refute has_element?(a, ~s(section[phx-click="open_param"]))
 
     # wieder sperren
     conn = conn |> recycle() |> auth() |> post("/write/lock")

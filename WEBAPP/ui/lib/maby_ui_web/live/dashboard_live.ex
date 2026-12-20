@@ -37,6 +37,7 @@ defmodule MabyUiWeb.DashboardLive do
        edit: false,
        dialog: nil,
        params: %{},
+       param_dialog: nil,
        subscribed: nil,
        default_signals: signals
      )}
@@ -139,9 +140,14 @@ defmodule MabyUiWeb.DashboardLive do
             data-id={w["id"]}
             draggable={to_string(@edit)}
             style={"grid-column: span #{w["w"]}; grid-row: span #{w["h"]}"}
+            phx-click={param_target(w, @signals, @edit) && "open_param"}
+            phx-value-name={param_target(w, @signals, @edit)}
+            title={param_target(w, @signals, @edit) && "Klicken: Parameter ansehen und schreiben"}
+            data-clickable={to_string(param_target(w, @signals, @edit) != nil)}
           >
             <header class="widget-head">
               <span class="widget-title" title={Enum.join(w["signals"], ", ")}>{title(w)}</span>
+              <span :if={param_target(w, @signals, @edit)} class="edit-hint" aria-hidden="true">✎</span>
               <span :if={@edit} class="tools">
                 <button phx-click="edit_widget" phx-value-id={w["id"]} title="Einstellungen">⚙</button>
                 <button
@@ -163,12 +169,7 @@ defmodule MabyUiWeb.DashboardLive do
               title="Ziehen ändert die Größe"
             >
             </div>
-            <.widget_body
-              w={w}
-              signals={@signals}
-              params={@params}
-              write_allowed={@status.write_allowed and MabyUiWeb.WriteAccess.allowed?(@writer_until)}
-            />
+            <.widget_body w={w} signals={@signals} params={@params} />
           </section>
           <button :if={@edit} class="add-widget" phx-click="open_add">+ Widget</button>
           <p :if={not @edit and current_tab(assigns)["widgets"] == []} class="empty">
@@ -183,6 +184,15 @@ defmodule MabyUiWeb.DashboardLive do
         signals={@signals}
         signal_names={@signal_names}
       />
+
+      <.param_dialog
+        :if={@param_dialog}
+        dialog={@param_dialog}
+        sig={@signals[@param_dialog.name]}
+        value={@params[@param_dialog.name]}
+        device_ok={@status.write_allowed}
+        unlocked={MabyUiWeb.WriteAccess.allowed?(@writer_until)}
+      />
     </Layouts.app>
     """
   end
@@ -191,33 +201,17 @@ defmodule MabyUiWeb.DashboardLive do
   attr :w, :map, required: true
   attr :signals, :map, required: true
   attr :params, :map, required: true
-  attr :write_allowed, :boolean, required: true
 
+  # Parameter: nur der Wert (sieht im Ansichtsmodus genauso aus); Schreiben im Popup
   defp widget_body(%{w: %{"type" => "param"}} = assigns) do
     assigns = assign(assigns, name: List.first(assigns.w["signals"]))
     assigns = assign(assigns, sig: assigns.signals[assigns.name])
 
     ~H"""
     <div :if={@sig == nil} class="missing">Parameter fehlt in der A2L</div>
-    <form :if={@sig} phx-submit="write_param" class="param-form">
-      <input type="hidden" name="name" value={@name} />
-      <div class="param-current" id={"fit-" <> @w["id"]} phx-hook="Fit">
-        <span class="big" data-role="value">{format(@params[@name])}</span> <span class="unit">{@sig.unit}</span>
-      </div>
-      <div class="param-input">
-        <input
-          name="value"
-          type="number"
-          step="any"
-          min={@sig.lower}
-          max={@sig.upper}
-          placeholder={"#{format(@sig.lower)} … #{format(@sig.upper)}"}
-          disabled={not @write_allowed or not @sig.writable}
-          aria-label={"Neuer Wert für #{@name}"}
-        />
-        <button class="primary" disabled={not @write_allowed or not @sig.writable}>Schreiben</button>
-      </div>
-    </form>
+    <div :if={@sig} class="param-current" id={"fit-" <> @w["id"]} phx-hook="Fit">
+      <span class="big" data-role="value">{format(@params[@name])}</span> <span class="unit">{@sig.unit}</span>
+    </div>
     """
   end
 
@@ -280,6 +274,81 @@ defmodule MabyUiWeb.DashboardLive do
       <div class="bar-value"><span class="big" data-role="value">–</span> <span class="unit">{@sig.unit}</span></div>
       <div class="bar-track"><div class="bar-fill" data-role="fill"></div></div>
       <div class="bar-scale"><span>{@o["min"]}</span><span>{@o["max"]}</span></div>
+    </div>
+    """
+  end
+
+  # Popup zum Ansehen und Schreiben eines Parameters. Gesperrt: Freischalten direkt hier.
+  attr :dialog, :map, required: true
+  attr :sig, :map, required: true
+  attr :value, :any, required: true
+  attr :device_ok, :boolean, required: true
+  attr :unlocked, :boolean, required: true
+
+  defp param_dialog(assigns) do
+    ~H"""
+    <div class="modal-backdrop" phx-click="close_param"></div>
+    <div
+      class="modal param-modal"
+      role="dialog"
+      aria-label={"Parameter #{@dialog.name}"}
+      phx-window-keydown="close_param"
+      phx-key="Escape"
+    >
+      <h2 class="mono">{@dialog.name}</h2>
+      <p :if={@sig && @sig.description not in [nil, ""]} class="muted">{@sig.description}</p>
+      <div class="param-now">
+        <span class="big">{format(@value)}</span> <span class="unit">{@sig && @sig.unit}</span>
+      </div>
+      <p :if={@sig} class="muted range">
+        Bereich {format(@sig.lower)} … {format(@sig.upper)} {@sig.unit}
+      </p>
+
+      <p :if={@sig && not @sig.writable} class="muted">Dieser Parameter ist schreibgeschützt.</p>
+      <p :if={@dialog.error} class="form-error">{@dialog.error}</p>
+
+      <form :if={@unlocked and @device_ok and @sig && @sig.writable} id="param-dialog-form" phx-submit="write_param">
+        <input type="hidden" name="name" value={@dialog.name} />
+        <input
+          id="param-dialog-value"
+          name="value"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          min={@sig && @sig.lower}
+          max={@sig && @sig.upper}
+          value={@value}
+          aria-label={"Neuer Wert für #{@dialog.name}"}
+          phx-mounted={Phoenix.LiveView.JS.focus()}
+          autocomplete="off"
+        />
+        <div class="row end">
+          <button type="button" phx-click="close_param">Abbrechen</button>
+          <button class="primary">Schreiben</button>
+        </div>
+      </form>
+
+      <div :if={not @device_ok and @sig && @sig.writable} class="locked">
+        <p>Schreiben ist gerade nicht möglich (Steuergerät getrennt oder A2L passt nicht zur Firmware).</p>
+        <div class="row end"><button type="button" phx-click="close_param">Schließen</button></div>
+      </div>
+
+      <div :if={@device_ok and not @unlocked and @sig && @sig.writable} class="locked">
+        <p>🔒 Nur ansehen. Zum Schreiben mit dem Passwort freischalten:</p>
+        <form action="/write/unlock" method="post" class="row csrf-form">
+          <input type="hidden" name="_csrf_token" value="" />
+          <input
+            type="password"
+            name="password"
+            placeholder="Passwort"
+            autocomplete="current-password"
+            aria-label="Passwort zum Schreiben"
+            class="grow"
+          />
+          <button class="primary">Freischalten</button>
+          <button type="button" phx-click="close_param">Abbrechen</button>
+        </form>
+      </div>
     </div>
     """
   end
@@ -515,18 +584,29 @@ defmodule MabyUiWeb.DashboardLive do
   end
 
   # ---------------------------------------------------------------- Ereignisse: Parameter
+  # Popup öffnen: aktuellen Wert frisch lesen (auch für Parameter in Zahl-/Balken-Widgets)
+  def handle_event("open_param", %{"name" => name}, socket) do
+    if socket.assigns.edit or not Map.has_key?(socket.assigns.signals, name) do
+      {:noreply, socket}
+    else
+      {:noreply, socket |> read_params([name]) |> assign(param_dialog: %{name: name, error: nil})}
+    end
+  end
+
+  def handle_event("close_param", _, socket), do: {:noreply, assign(socket, param_dialog: nil)}
+
   def handle_event("write_param", %{"name" => name, "value" => value}, socket) do
     with :ok <- check_writer(socket),
          {v, ""} <- Float.parse(String.trim(value)),
          {:ok, back} <- Maby.Device.write(name, v) do
       MabyUi.Bridge.push(%{type: "param", name: name, value: back, by: socket.assigns.user})
-      {:noreply, assign(socket, params: Map.put(socket.assigns.params, name, back))}
+      {:noreply, assign(socket, params: Map.put(socket.assigns.params, name, back), param_dialog: nil)}
     else
-      {:error, msg} -> {:noreply, put_flash(socket, :error, msg)}
-      _ -> {:noreply, put_flash(socket, :error, "#{name}: „#{value}“ ist keine Zahl")}
+      {:error, msg} -> {:noreply, write_error(socket, msg)}
+      _ -> {:noreply, write_error(socket, "„#{value}“ ist keine Zahl")}
     end
   catch
-    :exit, _ -> {:noreply, put_flash(socket, :error, "Steuergerät antwortet nicht")}
+    :exit, _ -> {:noreply, write_error(socket, "Steuergerät antwortet nicht")}
   end
 
   # ---------------------------------------------------------------- Nachrichten
@@ -560,6 +640,22 @@ defmodule MabyUiWeb.DashboardLive do
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # Fehler im offenen Popup anzeigen, sonst als Hinweis oben
+  defp write_error(%{assigns: %{param_dialog: %{} = d}} = socket, msg),
+    do: assign(socket, param_dialog: %{d | error: msg})
+
+  defp write_error(socket, msg), do: put_flash(socket, :error, msg)
+
+  # Parameter, den ein Klick auf das Widget öffnet: Parameter-Widget oder Zahl/Balken, die einen
+  # schreibbaren Parameter anzeigen; nicht im Bearbeitungsmodus (dort wird verschoben)
+  defp param_target(_w, _signals, true), do: nil
+
+  defp param_target(%{"type" => t, "signals" => [n | _]}, signals, false) when t in ~w(param value bar) do
+    if signals[n] && signals[n].kind == :characteristic, do: n
+  end
+
+  defp param_target(_w, _signals, _edit), do: nil
 
   # Schreibschutz (MabyUiWeb.WriteAccess): Freischaltung kann inzwischen abgelaufen sein
   defp check_writer(socket) do
@@ -732,6 +828,7 @@ defmodule MabyUiWeb.DashboardLive do
       lower: s.lower,
       upper: s.upper,
       writable: Maby.A2L.Signal.writable?(s),
+      description: s.description,
       float: s.type in [:f32, :f64] or s.factor != 1.0 or s.offset != 0.0
     }
   end
