@@ -32,3 +32,6 @@ config :maby_ui, :device,
   event_cycles_ms: event_cycles
 
 if a2l = System.get_env("MABY_A2L"), do: config(:maby_ui, :device, a2l: a2l)
+
+# Dashboards woanders ablegen (Docker: in einem Ordner, der das Neubauen übersteht)
+if dir = System.get_env("MABY_DASHBOARDS_DIR"), do: config(:maby_ui, :dashboards_dir, dir)

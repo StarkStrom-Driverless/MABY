@@ -31,6 +31,12 @@ Zurück zum Python-Simulator: `ssh nerves.local` und `File.rm("/data/maby.a2l")`
 `./test_ti_slave.sh` baut den Slave mit UDP-Testtreiber (`REALTIME/TOOLS/SIL/build_udp.sh`) und
 startet `core/test/ti_slave_test.exs` dagegen.
 
+## Dashboards
+Die Oberfläche im Container speichert Dashboards in `WEBAPP/ui/data/dashboards` auf dem Mac
+(eingebunden als `/data/dashboards`, nicht im Git). Sie überstehen `docker compose up --build`
+und `docker compose down` und sind dieselben wie bei `mix phx.server` ohne Docker. Auf den Pi
+kopieren: `scp WEBAPP/ui/data/dashboards/*.json nerves.local:/data/dashboards/`.
+
 ## Inhalt
 | Datei | Zweck |
 |---|---|

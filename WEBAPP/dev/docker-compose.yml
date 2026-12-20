@@ -43,7 +43,11 @@ services:
         condition: service_healthy
     volumes:
       - shared:/shared
+      # Dashboards liegen auf dem Mac in WEBAPP/ui/data/dashboards (nicht im Git): Sie überstehen
+      # Neubauen und Löschen der Container und gelten auch für "mix phx.server" ohne Docker
+      - ../ui/data/dashboards:/data/dashboards
     environment:
+      MABY_DASHBOARDS_DIR: /data/dashboards
       MABY_CAN_INTERFACE: can6
       MABY_CAN_FD: "1"
       MABY_A2L: /shared/maby.a2l
