@@ -52,7 +52,7 @@ defmodule MabyUiWeb.ParamsLive do
                 <td class="mono" title={p.description}>{p.name}</td>
                 <td class="num">{format(@values[p.name])}</td>
                 <td>{p.unit}</td>
-                <td class="mono">{p.lower} … {p.upper}</td>
+                <td class="mono">{MabyUiWeb.Format.range(p.lower, p.upper)}</td>
                 <td>
                   <form phx-submit="write" class="inline">
                     <input type="hidden" name="name" value={p.name} />
@@ -116,7 +116,5 @@ defmodule MabyUiWeb.ParamsLive do
       else: {:error, "Schreiben gesperrt: oben rechts mit Passwort freischalten"}
   end
 
-  defp format(nil), do: "–"
-  defp format(v) when is_float(v), do: :erlang.float_to_binary(v, [:compact, decimals: 4])
-  defp format(v), do: to_string(v)
+  defp format(v), do: MabyUiWeb.Format.number(v)
 end

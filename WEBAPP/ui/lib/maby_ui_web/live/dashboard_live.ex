@@ -81,7 +81,7 @@ defmodule MabyUiWeb.DashboardLive do
     >
       <div :if={@dash} class="dash">
         <div class="dash-bar">
-          <form id="dashboard-select" phx-change="open_dashboard" class="inline">
+          <form id="dashboard-select" phx-change="open_dashboard" phx-auto-recover="ignore" class="inline">
             <select name="id" aria-label="Dashboard">
               <option :for={d <- @dashboards} value={d.id} selected={d.id == @dash["id"]}>
                 {d.name}
@@ -301,7 +301,7 @@ defmodule MabyUiWeb.DashboardLive do
         <span class="big">{format(@value)}</span> <span class="unit">{@sig && @sig.unit}</span>
       </div>
       <p :if={@sig} class="muted range">
-        Bereich {format(@sig.lower)} … {format(@sig.upper)} {@sig.unit}
+        Bereich {MabyUiWeb.Format.range(@sig.lower, @sig.upper)} {@sig.unit}
       </p>
 
       <p :if={@sig && not @sig.writable} class="muted">Dieser Parameter ist schreibgeschützt.</p>
@@ -485,6 +485,10 @@ defmodule MabyUiWeb.DashboardLive do
 
   # ---------------------------------------------------------------- Ereignisse: Dashboard/Reiter
   @impl true
+  # gleiches Dashboard (z. B. Formular-Wiederherstellung nach Neuverbindung): Reiter behalten
+  def handle_event("open_dashboard", %{"id" => id}, %{assigns: %{dash: %{"id" => id}}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("open_dashboard", %{"id" => id}, socket),
     do: {:noreply, push_patch(socket, to: path(id, nil))}
 
@@ -850,7 +854,5 @@ defmodule MabyUiWeb.DashboardLive do
 
   defp max_plot_signals, do: @max_plot_signals
 
-  defp format(nil), do: "–"
-  defp format(v) when is_float(v), do: :erlang.float_to_binary(v, [:compact, decimals: 4])
-  defp format(v), do: to_string(v)
+  defp format(v), do: MabyUiWeb.Format.number(v)
 end

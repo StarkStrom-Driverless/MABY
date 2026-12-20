@@ -85,6 +85,20 @@ defmodule MabyUiWeb.LiveTest do
     assert_eventually(fn -> Maby.Subscriptions.status().signals == ["apps_pct"] end)
   end
 
+  test "Formular-Wiederherstellung nach Neuverbindung wechselt nicht auf den ersten Reiter", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Zwei")
+    {:ok, view, _} = live(conn, "/d/zwei")
+    view |> element("button", "Bearbeiten") |> render_click()
+    view |> element("button", "+ Reiter") |> render_click()
+    {:ok, d} = Dashboards.get("zwei")
+    second = List.last(d["tabs"])["id"]
+    assert_patch(view, "/d/zwei?tab=#{second}")
+
+    # LiveView schickt nach dem Neuverbinden das Auswahlformular erneut ab
+    render_change(view, "open_dashboard", %{"id" => "zwei"})
+    assert has_element?(view, ~s(a.tab.active[href="/d/zwei?tab=#{second}"]))
+  end
+
   test "Reiter anlegen, umbenennen, wechseln und löschen", %{conn: conn} do
     {:ok, _} = Dashboards.create("Reiter")
     {:ok, view, _} = live(conn, "/d/reiter")

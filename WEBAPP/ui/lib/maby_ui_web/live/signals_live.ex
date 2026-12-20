@@ -46,7 +46,7 @@ defmodule MabyUiWeb.SignalsLive do
                 <td>{if s.kind == :characteristic, do: "Parameter", else: "Messgröße"}</td>
                 <td>{s.unit}</td>
                 <td class="mono">{s.datatype}</td>
-                <td class="mono">{s.lower} … {s.upper}</td>
+                <td class="mono">{MabyUiWeb.Format.range(s.lower, s.upper)}</td>
                 <td class="mono">{"0x" <> String.pad_leading(Integer.to_string(s.address, 16), 8, "0")}</td>
                 <td class="muted">{s.description}</td>
               </tr>
