@@ -26,7 +26,7 @@ defmodule MabyUiWeb.SignalsLive do
     ~H"""
     <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:signals}>
       <div class="panel">
-        <form phx-change="filter" class="row">
+        <form id="signals-filter" phx-change="filter" class="row">
           <input name="query" value={@query} placeholder="Name oder Beschreibung suchen …" autocomplete="off" phx-debounce="150" class="grow" />
           <select name="kind">
             <option value="all" selected={@kind == "all"}>alle</option>

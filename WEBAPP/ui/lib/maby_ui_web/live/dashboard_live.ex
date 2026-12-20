@@ -79,7 +79,7 @@ defmodule MabyUiWeb.DashboardLive do
     >
       <div :if={@dash} class="dash">
         <div class="dash-bar">
-          <form phx-change="open_dashboard" class="inline">
+          <form id="dashboard-select" phx-change="open_dashboard" class="inline">
             <select name="id" aria-label="Dashboard">
               <option :for={d <- @dashboards} value={d.id} selected={d.id == @dash["id"]}>
                 {d.name}

@@ -34,7 +34,7 @@ defmodule MabyUiWeb.ParamsLive do
     <Layouts.app flash={@flash} status={@status} measurement={@measurement} version={@version} page={:params}>
       <div class="panel">
         <div class="row">
-          <form phx-change="filter" class="grow">
+          <form id="params-filter" phx-change="filter" class="grow">
             <input name="query" value={@query} placeholder="Parameter suchen …" autocomplete="off" phx-debounce="150" class="grow" />
           </form>
           <button phx-click="reload">Neu lesen</button>
