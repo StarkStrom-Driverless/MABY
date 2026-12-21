@@ -122,6 +122,19 @@ bool maby_thread_alive(MABY_THREAD_HDL* hdl) {
     return true;
 }
 
+bool maby_thread_sleep(MABY_THREAD_HDL* hdl, uint32_t timeout_ms) {
+    if (hdl == NULL) {
+        return false;
+    }
+
+    if (maby_sem_timed_wait(hdl->stop_sem, timeout_ms) == MABY_OK) {
+        maby_sem_post(hdl->stop_sem);
+        return false;
+    }
+
+    return true;
+}
+
 MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl) {
     if (hdl == NULL) {
         return MABY_ERR;

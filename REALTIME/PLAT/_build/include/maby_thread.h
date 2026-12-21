@@ -14,6 +14,7 @@ typedef void* (*MABY_THREAD_FUNC)(MABY_THREAD_HDL* self, void* arg);
 
 MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC func, void* arg);
 bool maby_thread_alive(MABY_THREAD_HDL* hdl);
+bool maby_thread_sleep(MABY_THREAD_HDL* hdl, uint32_t timeout_ms);
 #define MABY_THREAD_STOP_TIMEOUT_MS 1000u
 MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl);
 
