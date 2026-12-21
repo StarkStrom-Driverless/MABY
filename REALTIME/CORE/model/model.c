@@ -164,11 +164,13 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
     }
 
     if (hdl->can_ipc_hdl != NULL) {
+        maby_ipc_unsync(hdl->can_ipc_hdl);
         maby_ipc_free(hdl->can_ipc_hdl);
         hdl->can_ipc_hdl = NULL;
     }
 
     if (hdl->eth_ipc_hdl != NULL) {
+        maby_ipc_unsync(hdl->eth_ipc_hdl);
         maby_ipc_free(hdl->eth_ipc_hdl);
         hdl->eth_ipc_hdl = NULL;
     }
@@ -202,8 +204,8 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
         maby_xcp_event(hdl->xcp);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MET, maby_tim_get());     /* Delta zu MTJ */
 
-        maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CORE0_CAN);
-        maby_ipc_notify(hdl->eth_ipc_hdl, MABY_IPC_MSG_CORE0_ETH);
+        maby_ipc_notify(hdl->can_ipc_hdl, MABY_IPC_MSG_CAN, 0);
+        maby_ipc_notify(hdl->eth_ipc_hdl, MABY_IPC_MSG_ETH, 0);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
 
     }

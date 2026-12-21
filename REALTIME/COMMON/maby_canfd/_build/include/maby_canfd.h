@@ -15,7 +15,6 @@ typedef struct {
     MABY_IPC_HDL* ipc;
     uint8_t channel;
     MABY_RING_HDL* ring;
-    MABY_IPC_MSG tx_raw;
 }MABY_CANFD_HDL;
 
 MABY_CANFD_HDL* maby_canfd_create(uint8_t channel, MABY* model, bool pass);

@@ -69,8 +69,8 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
         if (ret == MABY_TIMEOUT) continue;
         if (ret == MABY_ERR) goto err_1;
 
-        switch (msg) {
-            case MABY_IPC_MSG_CORE0_CAN:
+        switch (msg.opcode) {
+            case MABY_IPC_MSG_CAN:
                 {
                     maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_CxEST, maby_tim_get());
                     maby_can_encode_all(hdl);
@@ -81,19 +81,9 @@ void* maby_can_encode_task(MABY_THREAD_HDL* self, void* args) {
                 }
                 break;
 
-            case MABY_IPC_MSG_CAN0_TX_RAW: 
-            case MABY_IPC_MSG_CAN1_TX_RAW: 
-            case MABY_IPC_MSG_CAN2_TX_RAW: 
-            case MABY_IPC_MSG_CAN3_TX_RAW: 
-            case MABY_IPC_MSG_CAN4_TX_RAW: 
-            case MABY_IPC_MSG_CAN5_TX_RAW: 
-            case MABY_IPC_MSG_CAN6_TX_RAW: 
-            case MABY_IPC_MSG_CAN7_TX_RAW:
-                maby_can_tx_raw(&hdl->can[msg - MABY_IPC_MSG_CAN0_TX_RAW]);
+            case MABY_IPC_MSG_CAN_RAW:
+                if (msg.data < MABY_CAN_NUM_CHANNELS) maby_can_tx_raw(&hdl->can[msg.data]);
                 break;
-
-            case MABY_IPC_MSG_CORE0EXIT:
-                goto err_1;
 
             default:
                 break;

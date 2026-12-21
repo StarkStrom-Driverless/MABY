@@ -47,9 +47,12 @@ void* maby_eth_clt_task(MABY_THREAD_HDL* self, void* args) {
         if (ret == MABY_TIMEOUT) continue;
         if (ret == MABY_ERR) goto err_1;
 
-        switch(msg) {
-            case MABY_IPC_MSG_CORE0_ETH:
+        switch(msg.opcode) {
+            case MABY_IPC_MSG_ETH:
                 udp0_encode_pending(&shm->simulink_eth_tx.udp0, hdl->udp_clt_hdl, &lost);
+                break;
+
+            default:
                 break;
         }
     }

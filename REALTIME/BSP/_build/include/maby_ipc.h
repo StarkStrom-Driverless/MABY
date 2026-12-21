@@ -3,33 +3,40 @@
 
 #include "maby_common.h"
 
-#define MABY_IPC_ID_CAN 1u
-#define MABY_IPC_MSG_STEP 1u
+#include <stdbool.h>
+#include <stdint.h>
+
 #define MABY_IPC_SYNC_TIME 10u
 
 typedef enum {
-    MABY_IPC_MSG_NONE = 1,
-    MABY_IPC_MSG_CORE0INIT,
-    MABY_IPC_MSG_CORE0EXIT,
-    MABY_IPC_MSG_CORE2CANTX,
-    MABY_IPC_MSG_CORE0_CAN,
-    MABY_IPC_MSG_CORE0_ETH,
-
-    MABY_IPC_MSG_CAN0_TX_RAW,
-    MABY_IPC_MSG_CAN1_TX_RAW,
-    MABY_IPC_MSG_CAN2_TX_RAW,
-    MABY_IPC_MSG_CAN3_TX_RAW,
-    MABY_IPC_MSG_CAN4_TX_RAW,
-    MABY_IPC_MSG_CAN5_TX_RAW,
-    MABY_IPC_MSG_CAN6_TX_RAW,
-    MABY_IPC_MSG_CAN7_TX_RAW,
-
-    MABY_IPC_ETH_TX,
+    MABY_IPC_MSG_NONE = 0,
+    MABY_IPC_MSG_SYNC,
+    MABY_IPC_MSG_UNSYNC,
+    MABY_IPC_MSG_OK,
+    MABY_IPC_MSG_CAN,
+    MABY_IPC_MSG_CAN_RAW,
+    MABY_IPC_MSG_ETH,
 
     MABY_IPC_MSG_COUNT
+}MABY_IPC_OPCODE;
+
+typedef struct {
+    uint8_t opcode;
+    uint8_t data;
 }MABY_IPC_MSG;
 
-#define MABY_IPC_MSG_CAN_TX_RAW(ch)     ((MABY_IPC_MSG)(MABY_IPC_MSG_CAN0_TX_RAW + (ch)))
+static inline uint16_t maby_ipc_msg_pack(MABY_IPC_MSG msg) {
+    return (uint16_t)(((uint16_t)msg.opcode << 8) | msg.data);
+}
+
+static inline MABY_IPC_MSG maby_ipc_msg_unpack(uint16_t raw) {
+    MABY_IPC_MSG msg = { .opcode = (uint8_t)(raw >> 8), .data = (uint8_t)raw };
+    return msg;
+}
+
+static inline bool maby_ipc_msg_valid(MABY_IPC_MSG msg) {
+    return msg.opcode > MABY_IPC_MSG_NONE && msg.opcode < MABY_IPC_MSG_COUNT;
+}
 
 typedef enum {
     MABY_IPC_LINE_CORE0_CORE1 = 0,
@@ -47,11 +54,14 @@ typedef enum {
 
 
 typedef struct MABY_IPC_HDL MABY_IPC_HDL;
+typedef void (*MABY_IPC_UNSYNC_CB)(void* arg);
 
 MABY_IPC_HDL* maby_ipc_create(MABY_IPC_LINE line, MABY_IPC_MODE mode);
-MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, MABY_IPC_MSG msg);
+MABY_RET maby_ipc_notify(MABY_IPC_HDL* hdl, MABY_IPC_OPCODE opcode, uint8_t data);
 MABY_RET maby_ipc_wait(MABY_IPC_HDL* hdl, MABY_IPC_MSG* msg);
 MABY_RET maby_ipc_free(MABY_IPC_HDL* hdl);
 MABY_RET maby_ipc_sync(MABY_IPC_HDL* hdl);
+MABY_RET maby_ipc_unsync(MABY_IPC_HDL* hdl);
+MABY_RET maby_ipc_unsync_cb(MABY_IPC_HDL* hdl, MABY_IPC_UNSYNC_CB cb, void* arg);
 
 #endif

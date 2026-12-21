@@ -21,7 +21,6 @@ MABY_CAN_HDL* maby_can_create(uint8_t channel, MABY* model, bool pass) {
 
     hdl->ipc = model->can_ipc_hdl;
     hdl->channel = channel;
-    hdl->tx_raw = MABY_IPC_MSG_CAN_TX_RAW(channel);
 
     return hdl;
 
@@ -47,7 +46,7 @@ MABY_RET maby_can_write(MABY_CAN_HDL* hdl, MABY_CAN_FRAME* frame) {
     if (maby_ring_copy_push(hdl->ring, (uint8_t*)frame, sizeof(MABY_CAN_FRAME)) != MABY_OK) return MABY_ERR;
 
     if (maby_ring_push_notify_request(hdl->ring)) {
-        if (maby_ipc_notify(hdl->ipc, hdl->tx_raw) != MABY_OK) maby_ring_push_notify_cancel(hdl->ring);
+        if (maby_ipc_notify(hdl->ipc, MABY_IPC_MSG_CAN_RAW, hdl->channel) != MABY_OK) maby_ring_push_notify_cancel(hdl->ring);
     }
 
     return MABY_OK;
