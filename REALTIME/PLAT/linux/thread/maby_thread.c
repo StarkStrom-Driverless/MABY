@@ -2,23 +2,26 @@
 
 #include "maby_thread.h"
 #include "maby_mem.h"
+#include "maby_print.h"
 
 #include <errno.h>
 #include <limits.h>
 #include <pthread.h>
 #include <sched.h>
-#include <time.h>
 
 struct MABY_THREAD_HDL {
     pthread_t thread;
     MABY_THREAD_FUNC func;
     void* arg;
     MABY_SEM_HDL* stop_sem;
+    MABY_SEM_HDL* done_sem;
 };
 
 static void* thread_entry(void* p) {
     MABY_THREAD_HDL* hdl = p;
-    return hdl->func(hdl, hdl->arg);
+    void* ret = hdl->func(hdl, hdl->arg);
+    maby_sem_post(hdl->done_sem);
+    return ret;
 }
 
 MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC func, void* arg) {
@@ -37,11 +40,19 @@ MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC f
         return NULL;
     }
 
+    hdl->done_sem = maby_sem_create(0);
+    if (hdl->done_sem == NULL) {
+        maby_sem_free(hdl->stop_sem);
+        maby_mem_free(hdl);
+        return NULL;
+    }
+
     hdl->func = func;
     hdl->arg  = arg;
 
     pthread_attr_t attr;
     if (pthread_attr_init(&attr) != 0) {
+        maby_sem_free(hdl->done_sem);
         maby_sem_free(hdl->stop_sem);
         maby_mem_free(hdl);
         return NULL;
@@ -90,6 +101,7 @@ MABY_THREAD_HDL* maby_thread_create(int stack_size, int prio, MABY_THREAD_FUNC f
 out:
     pthread_attr_destroy(&attr);
     if (!ok) {
+        maby_sem_free(hdl->done_sem);
         maby_sem_free(hdl->stop_sem);
         maby_mem_free(hdl);
         return NULL;
@@ -119,28 +131,17 @@ MABY_RET maby_thread_destroy(MABY_THREAD_HDL* hdl) {
 
     maby_sem_post(hdl->stop_sem);
 
-    struct timespec abs;
-    if (clock_gettime(CLOCK_REALTIME, &abs) != 0) {
-        ret = MABY_ERR;
-    } else {
-        abs.tv_sec  += MABY_THREAD_STOP_TIMEOUT_MS / 1000u;
-        abs.tv_nsec += (long) (MABY_THREAD_STOP_TIMEOUT_MS % 1000u) * 1000000L;
-        if (abs.tv_nsec >= 1000000000L) {
-            abs.tv_nsec -= 1000000000L;
-            abs.tv_sec++;
-        }
-
-        int err = pthread_timedjoin_np(hdl->thread, NULL, &abs);
-        if (err == ETIMEDOUT) {
-            pthread_cancel(hdl->thread);
-            err = pthread_join(hdl->thread, NULL);
-            ret = MABY_TIMEOUT;
-        }
-        if (err != 0 && ret == MABY_OK) {
-            ret = MABY_ERR;
-        }
+    if (maby_sem_timed_wait(hdl->done_sem, MABY_THREAD_STOP_TIMEOUT_MS) != MABY_OK) {
+        MABY_PRINT(MABY_LOG_WARN, "thread did not stop within %u ms, cancelling", (unsigned)MABY_THREAD_STOP_TIMEOUT_MS);
+        pthread_cancel(hdl->thread);
+        ret = MABY_TIMEOUT;
     }
 
+    if (pthread_join(hdl->thread, NULL) != 0 && ret == MABY_OK) {
+        ret = MABY_ERR;
+    }
+
+    maby_sem_free(hdl->done_sem);
     maby_sem_free(hdl->stop_sem);
     maby_mem_free(hdl);
 
