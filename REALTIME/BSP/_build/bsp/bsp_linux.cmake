@@ -1,6 +1,5 @@
 set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/common/maby_common_io.c
-    ${MABY_ROOT}/BSP/linux/bsp/maby_bsp.c
     ${MABY_ROOT}/BSP/linux/ipc/maby_ipc.c
     ${MABY_ROOT}/BSP/linux/shm/maby_shm.c
     ${MABY_ROOT}/BSP/linux/isr/maby_isr.c

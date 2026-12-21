@@ -7,7 +7,6 @@ set(MABY_BSP_CORE_can   r5fss1_0)
 set(MABY_BSP_CORE_eth   r5fss1_1)
 
 set(MABY_BSP_SOURCES_COMMON
-    ${MABY_ROOT}/BSP/am263p4/common/bsp/maby_bsp.c
     ${MABY_ROOT}/BSP/am263p4/common/uart/maby_uart.c
     ${MABY_ROOT}/BSP/am263p4/common/input/maby_input.c
     ${MABY_ROOT}/BSP/am263p4/common/output/maby_output.c
