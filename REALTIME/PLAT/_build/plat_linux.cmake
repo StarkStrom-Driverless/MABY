@@ -6,6 +6,7 @@ set(MABY_PLAT_SOURCES
     ${MABY_ROOT}/PLAT/linux/info/maby_plat_info.c
 )
 
-set(MABY_PLAT_UDP_SOURCES
+set(MABY_PLAT_NET_SOURCES
     ${MABY_ROOT}/PLAT/linux/udp/maby_udp.c
+    ${MABY_ROOT}/PLAT/linux/poll/maby_poll.c
 )

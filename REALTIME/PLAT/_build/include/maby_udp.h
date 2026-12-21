@@ -27,6 +27,7 @@ MABY_RET maby_udp_recvfrom(MABY_UDP_HDL* hdl, MABY_UDP_BUFFER** buffer);
 MABY_UDP_BUFFER* maby_udp_tx_buffer(MABY_UDP_HDL* hdl);
 MABY_RET maby_udp_sendto(MABY_UDP_HDL* hdl);
 MABY_RET maby_udp_close(MABY_UDP_HDL* hdl);
+int maby_udp_fd(MABY_UDP_HDL* hdl);
 
 MABY_RET maby_udp_args(MABY_UDP_HDL* hdl, MABY_UDP_ARGS_T flag, ...);
 

@@ -167,6 +167,12 @@ err_1:
     return MABY_ERR;
 }
 
+int maby_udp_fd(MABY_UDP_HDL* hdl) {
+    if (hdl == NULL) return -1;
+
+    return hdl->socketfd;
+}
+
 MABY_RET maby_udp_args(MABY_UDP_HDL* hdl, MABY_UDP_ARGS_T flag, ...) {
     if (hdl == NULL) goto err_1;
 

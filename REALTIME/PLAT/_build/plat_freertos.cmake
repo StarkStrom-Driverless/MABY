@@ -6,6 +6,7 @@ set(MABY_PLAT_SOURCES
     ${MABY_ROOT}/PLAT/freertos/info/maby_plat_info.c
 )
 
-set(MABY_PLAT_UDP_SOURCES
-    ${MABY_ROOT}/PLAT/freertos/udp/maby_udp.c
+set(MABY_PLAT_NET_SOURCES
+    ${MABY_ROOT}/PLAT/lwip/udp/maby_udp.c
+    ${MABY_ROOT}/PLAT/lwip/poll/maby_poll.c
 )
