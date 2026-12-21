@@ -1,4 +1,4 @@
-// MABY ControlDesk-Prototyp – Browser-Seite (ohne Build-Schritt, ohne Internet lauffähig)
+// MABY – bisherige Oberfläche, Browser-Seite (ohne Build-Schritt, ohne Internet lauffähig)
 "use strict";
 
 const COLORS = ["#f2a900", "#58a6ff", "#3fb950", "#f85149", "#bc8cff", "#39c5cf", "#ff7b72", "#d2a8ff", "#7ee787", "#ffa657"];

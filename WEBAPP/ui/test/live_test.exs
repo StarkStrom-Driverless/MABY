@@ -89,7 +89,7 @@ defmodule MabyUiWeb.LiveTest do
     {:ok, _} = Dashboards.create("Zwei")
     {:ok, view, _} = live(conn, "/d/zwei")
     view |> element("button", "Bearbeiten") |> render_click()
-    view |> element("button", "+ Reiter") |> render_click()
+    view |> element("button.tab.add") |> render_click()
     {:ok, d} = Dashboards.get("zwei")
     second = List.last(d["tabs"])["id"]
     assert_patch(view, "/d/zwei?tab=#{second}")
@@ -103,7 +103,7 @@ defmodule MabyUiWeb.LiveTest do
     {:ok, _} = Dashboards.create("Reiter")
     {:ok, view, _} = live(conn, "/d/reiter")
     view |> element("button", "Bearbeiten") |> render_click()
-    view |> element("button", "+ Reiter") |> render_click()
+    view |> element("button.tab.add") |> render_click()
     view |> form("form[phx-submit=rename_tab]", %{name: "Akku"}) |> render_submit()
 
     {:ok, d} = Dashboards.get("reiter")
@@ -208,7 +208,7 @@ defmodule MabyUiWeb.LiveTest do
 
     conn = unlock(conn)
     {:ok, a, html} = live(conn, "/d/param")
-    assert html =~ "Schreiben frei"
+    assert html =~ "Schreiben aktiv"
     {:ok, params_page, _} = live(conn, "/params")
 
     a |> element(~s(section[phx-value-name="torque_limit_nm"])) |> render_click()

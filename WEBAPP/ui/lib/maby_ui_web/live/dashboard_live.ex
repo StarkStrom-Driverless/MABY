@@ -12,6 +12,7 @@ defmodule MabyUiWeb.DashboardLive do
   sofort übernommen.
   """
   use Phoenix.LiveView
+  import MabyUiWeb.Icons, only: [icon: 1]
 
   alias MabyUi.Dashboards
   alias MabyUiWeb.Layouts
@@ -92,7 +93,7 @@ defmodule MabyUiWeb.DashboardLive do
             <input name="name" value={@dash["name"]} aria-label="Name des Dashboards" />
             <button>Umbenennen</button>
           </form>
-          <button :if={@edit} phx-click="new_dashboard">+ Dashboard</button>
+          <button :if={@edit} phx-click="new_dashboard"><.icon name="plus" /> Dashboard</button>
           <button
             :if={@edit and length(@dashboards) > 1}
             phx-click="delete_dashboard"
@@ -116,7 +117,7 @@ defmodule MabyUiWeb.DashboardLive do
           >
             {t["name"]}
           </.link>
-          <button :if={@edit} phx-click="add_tab" class="tab add">+ Reiter</button>
+          <button :if={@edit} phx-click="add_tab" class="tab add"><.icon name="plus" /> Reiter</button>
           <form :if={@edit} phx-submit="rename_tab" class="inline tab-edit">
             <input name="name" value={current_tab(assigns)["name"]} aria-label="Name des Reiters" />
             <button>Umbenennen</button>
@@ -147,9 +148,9 @@ defmodule MabyUiWeb.DashboardLive do
           >
             <header class="widget-head">
               <span class="widget-title" title={Enum.join(w["signals"], ", ")}>{title(w)}</span>
-              <span :if={param_target(w, @signals, @edit)} class="edit-hint" aria-hidden="true">✎</span>
+              <span :if={param_target(w, @signals, @edit)} class="edit-hint"><.icon name="pen" /></span>
               <span :if={@edit} class="tools">
-                <button phx-click="edit_widget" phx-value-id={w["id"]} title="Einstellungen">⚙</button>
+                <button phx-click="edit_widget" phx-value-id={w["id"]} title="Einstellungen"><.icon name="gear" /></button>
                 <button
                   phx-click="delete_widget"
                   phx-value-id={w["id"]}
@@ -157,7 +158,7 @@ defmodule MabyUiWeb.DashboardLive do
                   title="Löschen"
                   class="danger"
                 >
-                  ✕
+                  <.icon name="xmark" />
                 </button>
               </span>
             </header>
@@ -171,7 +172,7 @@ defmodule MabyUiWeb.DashboardLive do
             </div>
             <.widget_body w={w} signals={@signals} params={@params} />
           </section>
-          <button :if={@edit} class="add-widget" phx-click="open_add">+ Widget</button>
+          <button :if={@edit} class="add-widget" phx-click="open_add"><.icon name="plus" /> Widget</button>
           <p :if={not @edit and current_tab(assigns)["widgets"] == []} class="empty">
             Dieser Reiter ist leer. Über „Bearbeiten“ Widgets hinzufügen.
           </p>
@@ -334,7 +335,7 @@ defmodule MabyUiWeb.DashboardLive do
       </div>
 
       <div :if={@device_ok and not @unlocked and @sig && @sig.writable} class="locked">
-        <p>🔒 Nur ansehen. Zum Schreiben mit dem Passwort freischalten:</p>
+        <p><.icon name="lock" /> Nur ansehen. Zum Schreiben mit dem Passwort freischalten:</p>
         <form action="/write/unlock" method="post" class="row csrf-form">
           <input type="hidden" name="_csrf_token" value="" />
           <input
@@ -345,8 +346,8 @@ defmodule MabyUiWeb.DashboardLive do
             aria-label="Passwort zum Schreiben"
             class="grow"
           />
-          <button class="primary">Freischalten</button>
           <button type="button" phx-click="close_param">Abbrechen</button>
+          <button class="primary"><.icon name="lock-open" /> Freischalten</button>
         </form>
       </div>
     </div>

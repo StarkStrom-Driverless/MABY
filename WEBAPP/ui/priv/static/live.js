@@ -1,4 +1,4 @@
-// MABY ControlDesk – Browserseite der LiveView-Oberfläche.
+// MABY – Browserseite der Mess- und Kalibrieroberfläche (LiveView).
 //
 // Aufbau und Bedienung rendert der Server (LiveView). Hier passiert nur, was im Browser
 // schneller ist: Messwerte sammeln und zeichnen. Der Server schickt pro Browser-Tab alle 50 ms
@@ -55,14 +55,11 @@
   // "auto" folgt dem Betriebssystem; hell ist für Sonne an der Rennstrecke gedacht.
   const THEMES = ["auto", "light", "dark"];
   const THEME_NAMES = { auto: "automatisch", light: "hell", dark: "dunkel" };
-  const THEME_LABELS = { auto: "Auto", light: "☀ Hell", dark: "☾ Dunkel" };
+  // Symbol und Text im Knopf wählt CSS nach data-theme; hier nur der Hinweistext
   function labelTheme() {
     const b = document.getElementById("theme-toggle");
     const t = document.documentElement.dataset.theme || "auto";
-    if (b) {
-      b.textContent = THEME_LABELS[t];
-      b.title = `Darstellung: ${THEME_NAMES[t]} (klicken zum Wechseln)`;
-    }
+    if (b) b.title = `Darstellung: ${THEME_NAMES[t]} (klicken zum Wechseln)`;
   }
   window.addEventListener("phx:page-loading-stop", labelTheme);
   document.addEventListener("DOMContentLoaded", labelTheme);

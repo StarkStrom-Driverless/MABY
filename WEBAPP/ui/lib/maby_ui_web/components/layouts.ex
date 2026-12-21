@@ -3,6 +3,7 @@ defmodule MabyUiWeb.Layouts do
   use Phoenix.Component
   alias Phoenix.LiveView.JS
   alias MabyUiWeb.WriteAccess
+  import MabyUiWeb.Icons, only: [icon: 1]
 
   attr :inner_content, :any, required: true
 
@@ -14,7 +15,7 @@ defmodule MabyUiWeb.Layouts do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Phoenix.Controller.get_csrf_token()} />
-        <title>MABY · ControlDesk</title>
+        <title>MABY · Messen &amp; Kalibrieren</title>
         <script>
           // Hell/Dunkel vor dem ersten Zeichnen setzen (gespeichert pro Browser, siehe live.js)
           document.documentElement.dataset.theme = localStorage.getItem("maby-theme") || "auto";
@@ -52,7 +53,7 @@ defmodule MabyUiWeb.Layouts do
     <header class="top">
       <div class="brand">
         <span class="logo">MABY</span>
-        <span class="title">ControlDesk</span>
+        <span class="title">Messen &amp; Kalibrieren</span>
         <span class="version" title="Version der WebApp">{@version}</span>
       </div>
       <nav class="nav">
@@ -67,10 +68,12 @@ defmodule MabyUiWeb.Layouts do
         <button
           type="button"
           id="theme-toggle"
-          phx-update="ignore"
+          class="pill"
           title="Darstellung: automatisch / hell / dunkel (klicken zum Wechseln)"
         >
-          Darstellung
+          <span data-t="auto"><.icon name="circle-half-stroke" /> Auto</span>
+          <span data-t="light"><.icon name="sun" /> Hell</span>
+          <span data-t="dark"><.icon name="moon" /> Dunkel</span>
         </button>
       </div>
     </header>
@@ -92,32 +95,37 @@ defmodule MabyUiWeb.Layouts do
     ~H"""
     <form :if={@allowed} action="/write/lock" method="post" class="inline csrf-form">
       <input type="hidden" name="_csrf_token" value="" />
-      <button class="write-on" title="Parameter schreiben ist freigeschaltet – klicken zum Sperren">
-        🔓 Schreiben frei · {WriteAccess.minutes_left(@writer_until)} min
+      <button class="pill write-on" title="Parameter schreiben ist freigeschaltet – klicken zum Sperren">
+        <.icon name="lock-open" /> Schreiben aktiv
+        <span class="pill-note">{WriteAccess.minutes_left(@writer_until)} min</span>
       </button>
     </form>
     <button
       :if={not @allowed}
       type="button"
-      class="write-off"
+      class="pill write-off"
       title="Nur ansehen – zum Schreiben von Parametern freischalten"
-      phx-click={JS.show(to: "#unlock-dialog") |> JS.focus(to: "#unlock-password")}
+      phx-click={JS.toggle(to: "#unlock-dialog") |> JS.focus(to: "#unlock-password")}
     >
-      🔒 Nur ansehen
+      <.icon name="lock" /> Nur ansehen
     </button>
-    <div id="unlock-dialog" class="unlock" style="display: none">
-      <form action="/write/unlock" method="post" class="inline csrf-form">
+    <div id="unlock-dialog" class="unlock" style="display: none" phx-click-away={JS.hide(to: "#unlock-dialog")}>
+      <p class="unlock-title"><.icon name="key" /> Schreiben freischalten</p>
+      <p class="muted">Parameter live ändern – nur für eingewiesene Personen.</p>
+      <form action="/write/unlock" method="post" class="csrf-form">
         <input type="hidden" name="_csrf_token" value="" />
         <input
           id="unlock-password"
           type="password"
           name="password"
-          placeholder="Passwort zum Schreiben"
+          placeholder="Passwort"
           autocomplete="current-password"
           aria-label="Passwort zum Schreiben"
         />
-        <button class="primary">Freischalten</button>
-        <button type="button" phx-click={JS.hide(to: "#unlock-dialog")}>Abbrechen</button>
+        <div class="row end">
+          <button type="button" phx-click={JS.hide(to: "#unlock-dialog")}>Abbrechen</button>
+          <button class="primary"><.icon name="lock-open" /> Freischalten</button>
+        </div>
       </form>
     </div>
     """
@@ -149,15 +157,11 @@ defmodule MabyUiWeb.Layouts do
       <span
         :if={@status.daq_running}
         class={["chip", quality_class(@status)]}
-        title={"Abtastrate · längste Empfangspause der letzten Sekunde · seit Messstart:\n" <>
-          "Lücken: #{@status.lost_samples} Abtastungen fehlen in der Zeit des Slaves (Slave hat nicht gesendet oder mehrere Abtastungen am Stück gingen verloren)\n" <>
-          "Unvollständig: #{Map.get(@status, :incomplete_samples, 0)} Abtastungen, bei denen CAN-Frames unterwegs verloren gingen (Transport)"}
+        title={"Abtastrate · längste Empfangspause der letzten Sekunde. Seit Messstart:\n" <>
+          "Lücken: #{@status.lost_samples} Abtastungen fehlen in der Zeit des Slaves (Slave hat nicht gesendet, z. B. Emulation ohne Echtzeit)\n" <>
+          "Unvollständig: #{Map.get(@status, :incomplete_samples, 0)} Abtastungen mit unterwegs verlorenen CAN-Frames (Transport)"}
       >
-        {@status.sample_rate_hz} Hz · Pause {@status.max_gap_ms} ms · Lücken {@status.lost_samples} · unvollständig {Map.get(
-          @status,
-          :incomplete_samples,
-          0
-        )}
+        {@status.sample_rate_hz} Hz · Pause {@status.max_gap_ms} ms
       </span>
     </div>
     """
@@ -181,8 +185,10 @@ defmodule MabyUiWeb.Layouts do
     if m.error, do: base <> "\nFehler: " <> m.error, else: base
   end
 
+  # Gelb nur bei Störungen der Übertragung zum Pi. Lücken in der Zeit des Slaves (z. B. die
+  # Linux-Emulation in Docker ohne Echtzeit) stehen nur im Tooltip.
   defp quality_class(st) do
-    if st.lost_samples > 0 or Map.get(st, :incomplete_samples, 0) > 0 or st.max_gap_ms > 100 or st.reconnects > 0,
+    if Map.get(st, :incomplete_samples, 0) > 0 or st.max_gap_ms > 100 or st.reconnects > 0,
       do: "warn",
       else: "ok"
   end

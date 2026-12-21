@@ -1,6 +1,6 @@
 defmodule Maby.A2L do
   @moduledoc """
-  Schlanker A2L-Leser (ASAM MCD-2 MC) für das, was der ControlDesk-Ersatz braucht:
+  Schlanker A2L-Leser (ASAM MCD-2 MC) für das, was der XCP-Master braucht:
   `MOD_PAR` (EPK, ADDR_EPK), `MOD_COMMON` (BYTE_ORDER), `MEASUREMENT`, `CHARACTERISTIC` vom Typ
   `VALUE`, `COMPU_METHOD` (IDENTICAL, LINEAR), `RECORD_LAYOUT` (FNC_VALUES) und aus
   `IF_DATA XCP` die CAN-IDs (`XCP_ON_CAN`: CAN_ID_MASTER, CAN_ID_SLAVE).

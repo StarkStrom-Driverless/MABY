@@ -1,4 +1,4 @@
-# WEBAPP – ControlDesk-Ersatz (XCP-Master + Weboberfläche)
+# WEBAPP – Mess- und Kalibrieroberfläche (XCP-Master + Weboberfläche)
 
 Läuft auf dem Raspberry Pi CM4 (Nerves) und spricht per XCP on CAN FD mit dem AM263P4
 (IDs 0x7E0 Master→Slave, 0x7E1 Slave→Master).

@@ -1,6 +1,6 @@
 # maby_ui
 
-Phoenix-Weboberfläche des ControlDesk-Ersatzes (LiveView, ohne Datenbank, ohne npm/esbuild). Nutzt `maby_core` (`Maby.Device`, `Maby.Subscriptions`).
+Mess- und Kalibrieroberfläche von MABY (Phoenix LiveView, ohne Datenbank, ohne npm/esbuild). Nutzt `maby_core` (`Maby.Device`, `Maby.Subscriptions`).
 
 ## Aufbau
 - `MabyUi.Application`: startet PubSub, `Maby.Device` + `Maby.Subscriptions` (Konfiguration `:maby_ui, :device`), `MabyUi.Bridge`, Endpoint
@@ -32,5 +32,7 @@ MABY_CAN_HOST=192.168.1.50 mix phx.server
 - Messwerte nie über Assigns rendern (500 Hz): nur `push_event` an die Hooks; der Server rendert Aufbau und Formulare.
 - Formulare an Controller (nicht an die LiveView) bekommen die Klasse `csrf-form`; das CSRF-Token setzt `live.js` aus dem Meta-Tag.
 - Neue Farben nur als CSS-Variable mit Wert für Hell und Dunkel.
+- Symbole nur über `<.icon name="…" />` (`MabyUiWeb.Icons`, Font Awesome Free als eingebettetes SVG); neues Symbol: Pfad aus dem npm-Paket `@fortawesome/fontawesome-free` (`svgs/solid/*.svg`) in `@icons` eintragen. Keine Emojis als Symbole.
+- Der Name „ControlDesk“ kommt in der Software nicht vor.
 - Hook-Elemente mit `phx-update="ignore"`; ändert sich die Konfiguration eines Widgets, ändert sich die DOM-ID (`hook_id/2`), damit der Hook neu startet.
 - Neue Funktion = LiveView-Test gegen den Simulator (`test/live_test.exs`).

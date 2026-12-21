@@ -59,7 +59,7 @@ defmodule MabyUiWeb.Router do
 
   defp basic_auth(conn, _opts) do
     auth = Application.get_env(:maby_ui, :auth, [])
-    conn = Plug.BasicAuth.basic_auth(conn, username: auth[:user], password: auth[:password], realm: "MABY ControlDesk")
+    conn = Plug.BasicAuth.basic_auth(conn, username: auth[:user], password: auth[:password], realm: "MABY")
     if conn.halted, do: conn, else: Plug.Conn.assign(conn, :user, auth[:user])
   end
 

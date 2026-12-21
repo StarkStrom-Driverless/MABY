@@ -1,6 +1,6 @@
 # WEBAPP / nerves/firmware
 
-Nerves-Starter-App: Prototyp für **Tech-Stack-Variante A** (Nerves/Elixir) des ControlDesk-Ersatzes auf dem CM4. Die Stack-Entscheidung ist noch offen, siehe `CLAUDE.md` im Projektordner.
+Nerves-Starter-App: Prototyp für **Tech-Stack-Variante A** (Nerves/Elixir) der Mess- und Kalibrieroberfläche auf dem CM4. Die Stack-Entscheidung ist noch offen, siehe `CLAUDE.md` im Projektordner.
 Stand: generiertes Grundgerüst ohne eigene Logik, noch kein Git-Repo.
 
 ## Umgebung
