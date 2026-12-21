@@ -165,6 +165,33 @@ defmodule MabyUiWeb.LiveTest do
     assert render(view) =~ "data-axes="
   end
 
+  test "Tabellen-Widget: viele Signale, alle Treffer auswählen, Parameter-Zeile öffnet das Popup", %{conn: conn} do
+    {:ok, _} = Dashboards.create("Tabelle")
+    {:ok, view, _} = live(conn, "/d/tabelle")
+    view |> element("button", "Bearbeiten") |> render_click()
+    view |> element("button.add-widget") |> render_click()
+    view |> form("#widget-form", %{type: "table"}) |> render_change()
+    view |> form("#widget-form", %{type: "table", query: "_"}) |> render_change()
+    html = view |> element("button", "Alle Treffer auswählen") |> render_click()
+    assert html =~ ~r/Signale \(\d+ von höchstens 40\)/
+
+    view |> form("#widget-form", %{type: "table", query: "_", opts: %{short_names: "true"}}) |> render_submit()
+    {:ok, d} = Dashboards.get("tabelle")
+    [w] = hd(d["tabs"])["widgets"]
+    assert w["type"] == "table" and length(w["signals"]) > 10
+    assert "torque_limit_nm" in w["signals"]
+
+    # gemessen werden alle Signale der Tabelle
+    assert_push_event(view, "samples", %{values: values}, 3000)
+    assert map_size(values) > 10
+
+    view |> element("button", "Fertig") |> render_click()
+    assert has_element?(view, ~s(.sigtable tr.param-row[data-signal="torque_limit_nm"]))
+    refute has_element?(view, ~s(.sigtable tr.param-row[data-signal="apps_pct"]))
+    html = view |> element(~s(.sigtable tr[data-signal="torque_limit_nm"])) |> render_click()
+    assert html =~ "param-modal"
+  end
+
   test "Dashboards aus dem ersten Raster (12 Spalten) werden umgerechnet" do
     File.mkdir_p!(Dashboards.dir())
     old = Map.merge(Dashboards.widget("value", ["x"]), %{"w" => 3, "h" => 2})

@@ -18,8 +18,9 @@ defmodule MabyUiWeb.DashboardLive do
   alias MabyUiWeb.Layouts
   alias MabyUiWeb.LiveStatus
 
-  @data_types ~w(value plot bar)
-  @max_plot_signals 8
+  @data_types ~w(value plot bar table)
+  # Signale je Widget: Zeitverlauf bleibt lesbar, Tabelle passt noch auf den Bus (Vereinigung!)
+  @max_signals %{"plot" => 8, "table" => 40}
 
   # ---------------------------------------------------------------- Lebenszyklus
   @impl true
@@ -216,6 +217,51 @@ defmodule MabyUiWeb.DashboardLive do
     """
   end
 
+  # Tabelle: Zeilen rendert der Server, die Werte schreibt der Hook "Table". Parameter-Zeilen
+  # öffnen per Klick das Popup zum Schreiben.
+  defp widget_body(%{w: %{"type" => "table"}} = assigns) do
+    short = assigns.w["opts"]["short_names"] != false
+
+    rows =
+      for n <- assigns.w["signals"] do
+        m = assigns.signals[n]
+        %{name: n, label: if(short, do: n |> String.split(".") |> List.last(), else: n), meta: m}
+      end
+
+    assigns = assign(assigns, rows: rows)
+
+    ~H"""
+    <div
+      id={hook_id("table", @w)}
+      class="sigtable"
+      phx-hook="Table"
+      phx-update="ignore"
+      data-decimals={@w["opts"]["decimals"]}
+    >
+      <table>
+        <tbody>
+          <tr
+            :for={r <- @rows}
+            data-signal={r.name}
+            data-float={to_string(r.meta != nil and r.meta.float)}
+            class={r.meta && r.meta.kind == :characteristic && r.meta.writable && "param-row"}
+            phx-click={r.meta && r.meta.kind == :characteristic && r.meta.writable && "open_param"}
+            phx-value-name={r.name}
+            title={if r.meta, do: "#{r.name}\n#{r.meta.description}", else: "#{r.name}: fehlt in der A2L"}
+          >
+            <td class="n">
+              {r.label}
+              <.icon :if={r.meta && r.meta.kind == :characteristic && r.meta.writable} name="pen" class="row-pen" />
+            </td>
+            <td class="v" data-role="v">{if r.meta, do: "–", else: "fehlt"}</td>
+            <td class="u">{r.meta && r.meta.unit}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    """
+  end
+
   defp widget_body(%{w: %{"type" => "plot"}} = assigns) do
     o = assigns.w["opts"]
     sa = o["series_axis"] || %{}
@@ -360,7 +406,7 @@ defmodule MabyUiWeb.DashboardLive do
 
   defp widget_dialog(assigns) do
     d = assigns.dialog
-    single = d.type != "plot"
+    single = max_signals(d.type) == 1
 
     pool =
       case d.type do
@@ -399,7 +445,7 @@ defmodule MabyUiWeb.DashboardLive do
 
         <fieldset class="signal-pick">
           <legend>
-            {if @single, do: "Signal", else: "Signale (höchstens #{max_plot_signals()})"}
+            {if @single, do: "Signal", else: "Signale (#{length(@d.signals)} von höchstens #{max_signals(@d.type)})"}
           </legend>
           <input
             name="query"
@@ -425,6 +471,12 @@ defmodule MabyUiWeb.DashboardLive do
             </li>
             <li :if={@more > 0} class="muted">… {@more} weitere, Suche verfeinern</li>
           </ul>
+          <div :if={@d.type == "table"} class="row pick-actions">
+            <button type="button" phx-click="dialog_pick_all">
+              <.icon name="plus" /> Alle Treffer auswählen
+            </button>
+            <button type="button" phx-click="dialog_pick_none">Auswahl leeren</button>
+          </div>
         </fieldset>
 
         <div :if={@d.type == "plot"} class="row">
@@ -459,6 +511,17 @@ defmodule MabyUiWeb.DashboardLive do
             </label>
           </div>
         </fieldset>
+        <div :if={@d.type == "table"} class="row">
+          <label>
+            Nachkommastellen
+            <input name="opts[decimals]" type="number" min="0" max="6" value={@d.opts["decimals"]} placeholder="auto" />
+          </label>
+          <label class="check">
+            <input type="hidden" name="opts[short_names]" value="false" />
+            <input type="checkbox" name="opts[short_names]" value="true" checked={@d.opts["short_names"] in [true, "true"]} />
+            Namen kürzen (nur Teil nach dem letzten Punkt, z. B. model_B.Gain → Gain)
+          </label>
+        </div>
         <div :if={@d.type == "value"} class="row">
           <label>
             Nachkommastellen
@@ -536,6 +599,18 @@ defmodule MabyUiWeb.DashboardLive do
   end
 
   def handle_event("close_dialog", _, socket), do: {:noreply, assign(socket, dialog: nil)}
+
+  # Tabelle: alle Treffer der Suche übernehmen (bis zur Höchstzahl)
+  def handle_event("dialog_pick_all", _, socket) do
+    d = socket.assigns.dialog
+    q = String.downcase(d.query)
+    hits = Enum.filter(socket.assigns.signal_names, &(q == "" or String.contains?(String.downcase(&1), q)))
+    signals = Enum.take(Enum.uniq(d.signals ++ hits), max_signals(d.type))
+    {:noreply, assign(socket, dialog: %{d | signals: signals})}
+  end
+
+  def handle_event("dialog_pick_none", _, socket),
+    do: {:noreply, assign(socket, dialog: %{socket.assigns.dialog | signals: []})}
 
   def handle_event("dialog_change", params, socket),
     do: {:noreply, assign(socket, dialog: dialog_from_params(socket.assigns.dialog, params, socket.assigns.signals))}
@@ -753,11 +828,8 @@ defmodule MabyUiWeb.DashboardLive do
     picked = Enum.reject(List.wrap(params["signals"]), &(&1 == ""))
     picked = if params["_target"] == ["type"] and type != d.type, do: d.signals, else: picked
 
-    signals =
-      cond do
-        type == "plot" -> Enum.take(picked, @max_plot_signals)
-        true -> Enum.take(picked, -1)
-      end
+    max = max_signals(type)
+    signals = if max == 1, do: Enum.take(picked, -1), else: Enum.take(picked, max)
 
     opts =
       if type != d.type,
@@ -801,6 +873,10 @@ defmodule MabyUiWeb.DashboardLive do
   defp used_axes(d), do: d.opts["series_axis"] |> Map.take(d.signals) |> Map.values() |> Enum.uniq() |> Enum.sort()
   defp axis_val(d, i, k), do: (Enum.at(d.opts["axes"], i) || %{})[k]
 
+  defp clean_opts("table", opts) do
+    %{"decimals" => number(opts["decimals"], nil), "short_names" => opts["short_names"] in [true, "true"]}
+  end
+
   defp clean_opts("plot", opts) do
     %{
       "window_s" => number(opts["window_s"], 10),
@@ -840,6 +916,7 @@ defmodule MabyUiWeb.DashboardLive do
 
   defp title(%{"title" => t}) when is_binary(t) and t != "", do: t
   defp title(%{"type" => "plot", "signals" => s}), do: Enum.join(s, ", ")
+  defp title(%{"type" => "table", "signals" => s}), do: "Tabelle · #{length(s)} Signale"
   defp title(%{"signals" => [n | _]}), do: n
   defp title(_), do: "–"
 
@@ -851,9 +928,15 @@ defmodule MabyUiWeb.DashboardLive do
   defp clamp(v, lo, hi), do: v |> max(lo) |> min(hi)
 
   defp type_labels,
-    do: [{"value", "Zahl"}, {"plot", "Zeitverlauf"}, {"bar", "Balken"}, {"param", "Parameter-Eingabe"}]
+    do: [
+      {"value", "Zahl"},
+      {"plot", "Zeitverlauf"},
+      {"table", "Tabelle"},
+      {"bar", "Balken"},
+      {"param", "Parameter-Eingabe"}
+    ]
 
-  defp max_plot_signals, do: @max_plot_signals
+  defp max_signals(type), do: Map.get(@max_signals, type, 1)
 
   defp format(v), do: MabyUiWeb.Format.number(v)
 end

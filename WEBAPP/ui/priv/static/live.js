@@ -164,6 +164,40 @@
     },
   };
 
+  // ---------------------------------------------------------------- Tabelle
+  // Eine Zeile je Signal; nur Zellen, deren Text sich ändert, werden angefasst
+  Hooks.Table = {
+    mounted() {
+      const decimals = this.el.dataset.decimals;
+      this.rows = new Map();
+      this.el.querySelectorAll("tr[data-signal]").forEach((tr) => {
+        this.rows.set(tr.dataset.signal, { cell: tr.querySelector("[data-role=v]"), float: tr.dataset.float === "true", text: null });
+      });
+      this.dirty = new Set();
+      this.render = throttled(() => {
+        this.dirty.forEach((name) => {
+          const r = this.rows.get(name);
+          const text = fmt(Store.last(name), decimals, r.float);
+          if (text !== r.text) {
+            r.cell.textContent = text;
+            r.text = text;
+          }
+        });
+        this.dirty.clear();
+      });
+      this.listener = (b) => {
+        for (const name of this.rows.keys()) if (b.values[name]) this.dirty.add(name);
+        if (this.dirty.size) this.render();
+      };
+      Store.listeners.add(this.listener);
+      this.rows.forEach((_, name) => this.dirty.add(name));
+      this.render();
+    },
+    destroyed() {
+      Store.listeners.delete(this.listener);
+    },
+  };
+
   // ---------------------------------------------------------------- Balken mit Grenzen
   Hooks.Bar = {
     mounted() {

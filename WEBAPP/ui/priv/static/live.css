@@ -230,6 +230,20 @@ label input, label select { color: var(--text); font-size: 14px; }
 .bar[data-state="crit"] .big { color: var(--bad); }
 .bar-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
 
+/* Tabelle: dicht, Werte rechtsbündig mit fester Ziffernbreite, scrollt innerhalb des Widgets */
+.sigtable { flex: 1; min-height: 0; overflow: auto; margin: 0 -6px -4px; }
+.sigtable table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sigtable td { padding: 2px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sigtable tr:nth-child(even) td { background: var(--panel-2); }
+.sigtable td.n { overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 60%; color: var(--muted); }
+.sigtable td.v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+.sigtable td.u { color: var(--muted); width: 1%; }
+.sigtable tr.param-row { cursor: pointer; }
+.sigtable tr.param-row:hover td { background: var(--line); }
+.sigtable tr.param-row:hover td.n { color: var(--accent); }
+.row-pen { font-size: 9px; margin-left: 4px; opacity: .6; }
+.pick-actions { margin: 8px 0 0; }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
 .plot { flex: 1; min-height: 0; }
 .plot .u-legend { font-size: 11px; text-align: left; }
 

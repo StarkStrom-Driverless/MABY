@@ -16,7 +16,8 @@ defmodule MabyUi.Dashboards do
             "w" => 6, "h" => 3, "opts" => %{"window_s" => 10}}]}]}
 
   Widget-Typen: `value` (Zahl, F-WID-01), `param` (Parameter-Eingabe, F-WID-02),
-  `plot` (Zeitverlauf, F-WID-03), `bar` (Balken mit Warn-/Kritisch-Grenze, F-WID-04).
+  `plot` (Zeitverlauf, F-WID-03), `bar` (Balken mit Warn-/Kritisch-Grenze, F-WID-04),
+  `table` (viele Signale als Tabelle: Name, Wert, Einheit).
 
   Raster (`"grid" => 2`): 24 Spalten, Zeilen zu 28 px – fein genug für dichte Dashboards.
   Breite `w` in Spalten (1–24), Höhe `h` in Zeilen (1–40). Dateien aus dem ersten Raster
@@ -33,7 +34,7 @@ defmodule MabyUi.Dashboards do
   @max_axes 4
 
   @topic "dashboards"
-  @types ~w(value param plot bar)
+  @types ~w(value param plot bar table)
 
   def topic, do: @topic
   def types, do: @types
@@ -134,6 +135,7 @@ defmodule MabyUi.Dashboards do
   end
 
   def default_size("plot"), do: {12, 8}
+  def default_size("table"), do: {8, 10}
   def default_size("bar"), do: {6, 3}
   def default_size("param"), do: {6, 4}
   def default_size(_), do: {4, 3}
@@ -143,6 +145,7 @@ defmodule MabyUi.Dashboards do
 
   def default_opts("bar"), do: %{"min" => 0, "max" => 100, "warn" => nil, "crit" => nil}
   def default_opts("value"), do: %{"decimals" => nil}
+  def default_opts("table"), do: %{"decimals" => nil, "short_names" => true}
   def default_opts(_), do: %{}
 
   def new_id(prefix),
