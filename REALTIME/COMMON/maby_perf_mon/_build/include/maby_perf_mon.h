@@ -11,8 +11,7 @@
 #include <stdint.h>
 #include <stdatomic.h>
 
-#define MABY_PERF_MON_HISTOGRAM_RESOLUTION 10u
-#define MABY_PERF_MON_HISTOGRAM_DEPTH 30u
+#define MABY_PERF_MON_HISTOGRAM_DEPTH 200u
 #define MABY_PERF_MON_PRINT_MS 1000u
 #define MABY_PERF_MON_STACK 16384
 #define MABY_PERF_MON_FLUSH_DIV 50u
@@ -72,6 +71,8 @@ typedef struct {
     uint64_t max;
     uint64_t last;
     _Atomic uint64_t ts;
+    uint64_t histogram_offset;
+    uint32_t histogram_resolution;
     uint64_t histogram[MABY_PERF_MON_HISTOGRAM_DEPTH];
 }MABY_PERF_STATIC;
 
@@ -91,15 +92,16 @@ typedef struct {
     int last;
     uint32_t flush_cnt;
     MABY_THREAD_HDL* thread;
-    MABY_SEM_HDL* sem;
-    volatile bool running;
+    MABY_SEM_HDL* quit;
     struct OTL_TUI_HDL* tui;
     const MABY_CLI_HDL* cli;
 }MABY_PERF_MON_HDL;
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli);
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit);
 MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl);
 MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts);
 MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status);
+MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t offset, uint32_t resolution);
+void maby_perf_mon_histo_print(MABY_PERF_MON_HDL* hdl);
 
 #endif

@@ -61,7 +61,7 @@ MABY_RET maby_sem_try_wait(MABY_SEM_HDL* hdl) {
     if (hdl == NULL) goto err_1;
     if (hdl->sem == NULL) goto err_1;
 
-    if (xSemaphoreTake(hdl->sem, 1) != pdTRUE) goto err_1;
+    if (xSemaphoreTake(hdl->sem, 0) != pdTRUE) return MABY_TIMEOUT;
 
     return MABY_OK;
 

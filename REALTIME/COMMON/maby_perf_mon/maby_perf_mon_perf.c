@@ -51,18 +51,13 @@ MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T st
     uint64_t val = ts - start;
     MABY_PERF_STATIC* s = &mon->stat[stat];
 
-    uint64_t bucket = val / MABY_PERF_MON_HISTOGRAM_RESOLUTION;
-    if (bucket >= MABY_PERF_MON_HISTOGRAM_DEPTH) {
-        bucket = MABY_PERF_MON_HISTOGRAM_DEPTH - 1;
-    }
-
     s->last = val;
     s->count++;
 
     if (s->count > MABY_PERF_MON_WARMUP) {
         if (val < s->min) s->min = val;
         if (val > s->max) s->max = val;
-        s->histogram[bucket]++;
+        maby_perf_mon_histo_update(s, val);
     }
 
     if ((int)stat == hdl->last && ++hdl->flush_cnt >= MABY_PERF_MON_FLUSH_DIV) {

@@ -12,7 +12,7 @@
 #define MABY_PERF_MON_TUI_COLUMNS 3
 #define MABY_PERF_MON_TUI_CAN_TIMES 3
 #define MABY_PERF_MON_TUI_CAN_INFOS 5
-#define MABY_PERF_MON_TUI_HELP_COUNT 4
+#define MABY_PERF_MON_TUI_HELP_COUNT 5
 #define MABY_PERF_MON_TUI_INFO_COUNT 5
 
 typedef struct {
@@ -68,6 +68,7 @@ typedef struct {
     OTL_TUI_INPUT overview;
     OTL_TUI_INPUT can[MABY_PERF_MON_TUI_CAN_COUNT];
     OTL_TUI_INPUT info;
+    OTL_TUI_INPUT quit;
 } MABY_PERF_MON_TUI_INPUTS;
 
 typedef struct {
@@ -81,6 +82,9 @@ typedef struct {
 } MABY_PERF_MON_TUI;
 
 void maby_perf_mon_flush(MABY_PERF_MON_HDL* hdl);
+
+void maby_perf_mon_histo_reset(MABY_PERF_STATIC* s);
+void maby_perf_mon_histo_update(MABY_PERF_STATIC* s, uint64_t val);
 
 bool maby_perf_mon_tui_create(MABY_PERF_MON_HDL* hdl);
 void maby_perf_mon_tui_free(MABY_PERF_MON_HDL* hdl);

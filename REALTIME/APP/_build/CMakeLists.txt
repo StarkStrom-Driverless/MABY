@@ -29,7 +29,7 @@ if(MABY_SINGLE_EXE)
             ${MABY_ROOT}/APP/${TGTSYS}/maby/main.c
             ${MABY_BSP_SOURCES_model}
             ${MABY_PLAT_SOURCES}
-            ${MABY_PLAT_UDP_SOURCES}
+            ${MABY_PLAT_NET_SOURCES}
             ${MABY_COMMON_SOURCES}
             ${MABY_COMMON_SHM_SOURCES}
             ${MABY_COMMON_PERF_MON_SOURCES}
@@ -112,7 +112,7 @@ else()
             ${MABY_APP_ETH_SOURCES}
             ${MABY_BSP_SOURCES_eth}
             ${MABY_PLAT_SOURCES}
-            ${MABY_PLAT_UDP_SOURCES}
+            ${MABY_PLAT_NET_SOURCES}
             ${MABY_COMMON_SOURCES}
             ${MABY_COMMON_SHM_SOURCES}
             ${MABY_COMMON_PERF_MON_SOURCES}

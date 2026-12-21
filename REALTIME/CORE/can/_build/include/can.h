@@ -49,6 +49,7 @@ typedef struct MABY_CAN {
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
     MABY_CLI_HDL* cli_hdl;
+    MABY_SEM_HDL* quit_sem;
     uint32_t tx_overrun;
 }MABY_CAN;
 

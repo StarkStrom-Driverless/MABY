@@ -28,20 +28,16 @@ static void* perf_mon_task(MABY_THREAD_HDL* self, void* arg) {
     MABY_PERF_MON_HDL* hdl = arg;
 
     MABY_PRINT(MABY_LOG_INFO, "Startet perf mon task");
-    maby_sem_timed_wait(hdl->sem, MABY_PERF_MON_PRINT_MS);
 
-    while (hdl->running && maby_thread_alive(self)) {
+    while (maby_thread_sleep(self, MABY_PERF_MON_PRINT_MS)) {
         maby_perf_mon_tui_update(hdl);
-        maby_sem_timed_wait(hdl->sem, MABY_PERF_MON_PRINT_MS);
     }
 
     return NULL;
 }
 
 static void perf_mon_reset(MABY_PERF_STATIC* stat) {
-    for (size_t i = 0; i < MABY_PERF_MON_HISTOGRAM_DEPTH; i++) {
-        stat->histogram[i] = 0;
-    }
+    maby_perf_mon_histo_reset(stat);
 
     stat->count = 0;
     stat->min = UINT64_MAX;
@@ -84,7 +80,7 @@ MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const
     return MABY_OK;
 }
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli) {
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit) {
     if (shm == NULL) goto err_1;
 
     MABY_PERF_MON_HDL* hdl = maby_mem_calloc(sizeof(MABY_PERF_MON_HDL));
@@ -98,6 +94,7 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, c
 
     hdl->src = src;
     hdl->cli = cli;
+    hdl->quit = quit;
     hdl->mon = (MABY_PERF_MON*)shm;
     hdl->first = -1;
     hdl->last = -1;
@@ -118,18 +115,12 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, c
     if (src == MABY_PERF_MON_MODEL) {
         if (!maby_perf_mon_tui_create(hdl)) goto err_4;
 
-        hdl->sem = maby_sem_create(0);
-        if (hdl->sem == NULL) goto err_5;
-
-        hdl->running = true;
         hdl->thread = maby_thread_create(MABY_PERF_MON_STACK, 0, perf_mon_task, hdl);
-        if (hdl->thread == NULL) goto err_6;
+        if (hdl->thread == NULL) goto err_5;
     }
 
     return hdl;
 
-err_6:
-    maby_sem_free(hdl->sem);
 err_5:
     maby_perf_mon_tui_free(hdl);
 err_4:
@@ -146,13 +137,12 @@ MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl) {
     if (hdl == NULL) goto err_1;
 
     if (hdl->thread != NULL) {
-        hdl->running = false;
-        maby_sem_post(hdl->sem);
         maby_thread_destroy(hdl->thread);
-        maby_sem_free(hdl->sem);
     }
 
     maby_perf_mon_tui_free(hdl);
+
+    if (hdl->src == MABY_PERF_MON_MODEL) maby_perf_mon_histo_print(hdl);
 
     if (maby_mtx_free(hdl->mtx) != MABY_OK) goto err_1;
     maby_mem_free(hdl->local);

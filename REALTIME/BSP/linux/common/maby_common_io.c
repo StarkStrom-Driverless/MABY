@@ -65,7 +65,7 @@ MABY_RET maby_common_io_add(IO_HDL* hdl, MABY_PIN pin_id) {
 
     snprintf(name, MAX_NAME_LEN, "dev/%s/%c%d",
         type,
-        (char) BANK(pin_id),
+        (char) ('A' + BANK(pin_id)),
         ID(pin_id)
     );
 

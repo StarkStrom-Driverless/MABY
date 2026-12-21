@@ -1,7 +1,8 @@
 #ifndef _MAIN_ETH_H_
 #define _MAIN_ETH_H_
 
-int main_eth_start(int argc, char** argv);
-int main_eth_stop(void);
+#include "maby_thread.h"
+
+int main_eth_run(MABY_THREAD_HDL* self, int argc, char** argv);
 
 #endif

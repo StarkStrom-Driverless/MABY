@@ -1,7 +1,8 @@
 #ifndef _MAIN_MODEL_H_
 #define _MAIN_MODEL_H_
 
-int main_model_start(int argc, char** argv);
-int main_model_stop(void);
+#include "maby_thread.h"
+
+int main_model_run(MABY_THREAD_HDL* self, int argc, char** argv);
 
 #endif

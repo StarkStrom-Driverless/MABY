@@ -76,8 +76,11 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_PERF, NULL);
     if (node != NULL) {
-        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL, hdl->cli_hdl);
+        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL, hdl->cli_hdl, hdl->quit_sem);
         if (hdl->perf_mon_hdl == NULL) goto err_3;
+
+        uint64_t step = MABY_STEP_NS / maby_tim_resolution_ns();
+        maby_perf_mon_histo_config(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, step - MABY_PERF_MON_HISTOGRAM_DEPTH / 2u, 1u);
     }
     
     hdl->tick_sem = maby_sem_create(0);

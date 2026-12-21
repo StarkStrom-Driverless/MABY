@@ -31,6 +31,7 @@ typedef struct MABY {
     MABY_FLASH_HDL* flash;
     MABY_BOOT_HDL* boot;
     MABY_CLI_HDL* cli_hdl;
+    MABY_SEM_HDL* quit_sem;
 }MABY;
 
 MABY* maby_engine_model_create_hdl(void);

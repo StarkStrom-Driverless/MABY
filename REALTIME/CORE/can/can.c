@@ -194,6 +194,11 @@ static void maby_can_channel_close(MABY_CAN_CHANNEL* ch) {
 
 /*---------------------------------------------------------------------------*/
 
+static void maby_can_unsync(void* arg) {
+    MABY_CAN* hdl = arg;
+    maby_sem_post(hdl->quit_sem);
+}
+
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
 
@@ -204,6 +209,8 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      */
     hdl->can_ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE2, MABY_IPC_SLAVE);
     if (hdl->can_ipc_hdl == NULL) goto err_1;
+
+    maby_ipc_unsync_cb(hdl->can_ipc_hdl, maby_can_unsync, hdl);
 
     if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
 
@@ -223,7 +230,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      *      create performance monitor and handle the shared memory interface to it
      */
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
-    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl);
+    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl, NULL);
     if (hdl->perf_mon_hdl == NULL) goto err_3;
 
     /**

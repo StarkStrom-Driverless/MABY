@@ -1,4 +1,5 @@
 #include "main_model.h"
+#include "maby_thread.h"
 
 #include "ti_drivers_config.h"
 #include "ti_drivers_open_close.h"
@@ -14,6 +15,8 @@
 
 #define MAIN_TASK_PRI  (configMAX_PRIORITIES - 1)
 #define MAIN_TASK_SIZE (16384u / sizeof(configSTACK_DEPTH_TYPE))
+#define MAIN_RUN_STACK 16384
+#define MAIN_RUN_PRIO  99
 
 static StackType_t g_main_task_stack[MAIN_TASK_SIZE] __attribute__((aligned(32)));
 static StaticTask_t g_main_task_obj;
@@ -38,6 +41,12 @@ static void main_flash_reset(void) {
     OSPI_setProtocol(ospi, OSPI_NOR_PROTOCOL(1, 1, 1, 0));
 }
 
+static void* main_model_task(MABY_THREAD_HDL* self, void* args) {
+    (void)args;
+    main_model_run(self, MAIN_ARGC, cmd_args);
+    return NULL;
+}
+
 static void main_task(void* args) {
     (void)args;
 
@@ -48,11 +57,11 @@ static void main_task(void* args) {
     DebugP_log("MABY image %s, boot region %c\r\n", MABY_IMAGE_TAG,
                FSS_getBootRegion((FSS_Handle)&g_fss) != 0u ? 'B' : 'A');
 
-    main_model_start(MAIN_ARGC, cmd_args);
+    if (maby_thread_create(MAIN_RUN_STACK, MAIN_RUN_PRIO, main_model_task, NULL) == NULL) {
+        DebugP_log("main_model thread create failed\r\n");
+    }
 
-for (;;) {
-    vTaskDelay(portMAX_DELAY);
-}
+    vTaskDelete(NULL);
 }
 
 int main(void) {

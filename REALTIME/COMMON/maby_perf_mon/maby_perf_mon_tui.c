@@ -77,7 +77,8 @@ static const char* const help_text[MABY_PERF_MON_TUI_HELP_COUNT] = {
     "o   Overview",
     "0-7 CAN-Channels",
     "P   Protobuf",
-    "i   Info"
+    "i   Info",
+    "q   Quit"
 };
 
 static void* perf_mon_tui_malloc(size_t size) {
@@ -161,6 +162,12 @@ static void tui_show_page(OTL_TUI_HDL* otl, void* args) {
     otl_widget_show(tui.info.group, false);
 
     otl_widget_show(page, true);
+}
+
+static void tui_quit(OTL_TUI_HDL* otl, void* args) {
+    (void)otl;
+
+    maby_sem_post((MABY_SEM_HDL*)args);
 }
 
 static bool tui_base_design(MABY_PERF_MON_HDL* hdl) {
@@ -356,6 +363,11 @@ static bool tui_input_design(MABY_PERF_MON_HDL* hdl) {
 
     in->info = otl_input_create(hdl->tui, 'i', tui_show_page, tui.info.group);
     if (in->info == NULL) return false;
+
+    if (hdl->quit != NULL) {
+        in->quit = otl_input_create(hdl->tui, 'q', tui_quit, hdl->quit);
+        if (in->quit == NULL) return false;
+    }
 
     return true;
 }

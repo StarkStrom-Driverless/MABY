@@ -1,10 +1,17 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "main_model.h"
-#include "maby_bsp.h"
 #include "main_eth.h"
 #include "main_can.h"
-#include <stddef.h>
-#include <stdio.h>
 #include "maby_thread.h"
+#include "maby_sem.h"
+
+#include <pthread.h>
+#include <signal.h>
+#include <stddef.h>
+#include <time.h>
+
+#define MAIN_EXIT_POLL_MS 100
 
 static char* cmd_args_model[] = {
     "maby_model",
@@ -35,35 +42,50 @@ static char* cmd_args_can[] = {
 
 #define CMD_CNT(c) ((int)(sizeof(c) / sizeof(c[0])) - 1)
 
-void* main_model_task(MABY_THREAD_HDL* self, void* args) {
-    main_model_start(CMD_CNT(cmd_args_model), cmd_args_model);
+static void* main_model_task(MABY_THREAD_HDL* self, void* args) {
+    MABY_SEM_HDL* model_done = args;
+    main_model_run(self, CMD_CNT(cmd_args_model), cmd_args_model);
+    maby_sem_post(model_done);
     return NULL;
 }
 
-void* main_can_task(MABY_THREAD_HDL* self, void* args) {
-    main_can_start(CMD_CNT(cmd_args_can), cmd_args_can);
+static void* main_can_task(MABY_THREAD_HDL* self, void* args) {
+    (void)args;
+    main_can_run(self, CMD_CNT(cmd_args_can), cmd_args_can);
     return NULL;
 }
 
-void* main_eth_task(MABY_THREAD_HDL* self, void* args) {
-    main_eth_start(CMD_CNT(cmd_args_eth), cmd_args_eth);
+static void* main_eth_task(MABY_THREAD_HDL* self, void* args) {
+    (void)args;
+    main_eth_run(self, CMD_CNT(cmd_args_eth), cmd_args_eth);
     return NULL;
 }
 
-int main(int argc, char** argv) {
+int main(void) {
+    sigset_t exit_set;
+    sigemptyset(&exit_set);
+    sigaddset(&exit_set, SIGINT);
+    sigaddset(&exit_set, SIGTERM);
 
+    if (pthread_sigmask(SIG_BLOCK, &exit_set, NULL) != 0) return 1;
 
-    MABY_THREAD_HDL* model_thread = maby_thread_create(4096, 10, main_model_task, NULL);
+    MABY_SEM_HDL* model_done = maby_sem_create(0);
+    if (model_done == NULL) return 1;
+
+    MABY_THREAD_HDL* model_thread = maby_thread_create(4096, 10, main_model_task, model_done);
     MABY_THREAD_HDL* eth_thread = maby_thread_create(4096, 9, main_eth_task, NULL);
     MABY_THREAD_HDL* can_thread = maby_thread_create(4096, 8, main_can_task, NULL);
 
+    struct timespec poll = { 0, MAIN_EXIT_POLL_MS * 1000000L };
+    while (maby_sem_try_wait(model_done) != MABY_OK) {
+        if (sigtimedwait(&exit_set, NULL, &poll) > 0) break;
+    }
 
+    maby_thread_destroy(model_thread);
+    maby_thread_destroy(eth_thread);
+    maby_thread_destroy(can_thread);
 
-    maby_bsp_wait_exit();
+    maby_sem_free(model_done);
 
-    main_model_stop();
-    main_eth_stop();
-    main_can_stop();
-    
     return 0;
 }

@@ -29,6 +29,7 @@ MABY_BOOT_HDL* maby_boot_create(const MABY_BOOT_CFG* cfg, MABY_FLASH_HDL* flash)
 
     if (cfg == NULL || flash == NULL) goto err_1;
     if (cfg->bootinfo_size < MABY_BOOT_REGION_POS + sizeof(uint32_t)) goto err_1;
+    if (maby_boot_ll_init() != MABY_OK) goto err_1;
 
     hdl = maby_mem_calloc(sizeof(MABY_BOOT_HDL));
     if (hdl == NULL) goto err_1;

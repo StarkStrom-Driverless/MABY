@@ -16,6 +16,7 @@ typedef struct {
     MABY_IPC_HDL* ipc_hdl;
     MABY_SHM_HDL* shm_hdl;
     MABY_CLI_HDL* cli_hdl;
+    MABY_SEM_HDL* quit_sem;
 }MABY_ETH;
 
 MABY_ETH* maby_engine_eth_create_hdl(void);
