@@ -11,8 +11,8 @@ state_of_the_art
 requirements
 selection
 fundamentals
-platform_evaluation/index
-mcu_platform
+maby_architecture
+platform_evaluation
 mcu_tests
 summary
 ```

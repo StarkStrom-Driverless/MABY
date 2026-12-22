@@ -1,3 +1,7 @@
 # Software Overview
 
-![Software overview](/DOC/img/Software-Overview.drawio.svg)
+```{figure} /DOC/sphinx/img/Embedded-Software-Overview.drawio.svg
+:width: 85%
+
+Processes and data paths of the MABY software
+```

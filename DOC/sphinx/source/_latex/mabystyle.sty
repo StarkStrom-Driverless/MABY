@@ -1,0 +1,142 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mabystyle}[2026/12/22 MABY PDF design]
+
+\RequirePackage{etoolbox}
+\RequirePackage{caption}
+\RequirePackage{placeins}
+\RequirePackage{flafter}
+\RequirePackage{float}
+\RequirePackage{titletoc}
+\RequirePackage[most]{tcolorbox}
+
+\definecolor{mabyDark}{HTML}{1F3A5F}
+\definecolor{mabyBlue}{HTML}{6C8EBF}
+\definecolor{mabyLight}{HTML}{DAE8FC}
+\definecolor{mabyGray}{HTML}{6B7280}
+
+\linespread{1.08}
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[hang]
+  {\sffamily\bfseries\LARGE\color{mabyDark}}
+  {\color{mabyBlue}\thechapter}{0.6em}{}
+  [{\vspace{3pt}\color{mabyBlue}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{22pt plus 4pt minus 4pt}{8pt}
+\titleformat{\section}
+  {\sffamily\bfseries\large\color{mabyDark}}
+  {\color{mabyBlue}\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{13pt plus 3pt minus 2pt}{4pt}
+\titleformat{\subsection}
+  {\sffamily\bfseries\normalsize\color{mabyDark}}
+  {\color{mabyBlue}\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\titleformat{\subsubsection}
+  {\sffamily\bfseries\normalsize\color{mabyGray}}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt minus 2pt}{2pt}
+\renewcommand{\bottomtitlespace}{7\baselineskip}
+
+\pretocmd{\chapter}{\FloatBarrier}{}{}
+\pretocmd{\section}{\FloatBarrier}{}{}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\let\mabyfigure\figure
+\renewcommand{\figure}[1][htbp]{\if@nobreak\mabyfigure[H]\else\mabyfigure[#1]\fi}
+\captionsetup{font={small,color=mabyGray},labelfont={bf,color=mabyDark},skip=6pt}
+
+\newcommand{\mabytightlist}{%
+  \setlength{\topsep}{2pt}%
+  \setlength{\partopsep}{0pt}%
+  \setlength{\itemsep}{1.5pt}%
+  \setlength{\parsep}{0pt}%
+  \setlength{\parskip}{0pt}}
+\apptocmd{\@listi}{\mabytightlist\setlength{\topsep}{5pt}}{}{}
+\let\@listI\@listi
+\apptocmd{\@listii}{\mabytightlist}{}{}
+\apptocmd{\@listiii}{\mabytightlist}{}{}
+
+\newcommand{\mabylistafterheading}{\par\if@nobreak\nobreak\vspace{5pt}\fi}
+\AtBeginEnvironment{enumerate}{\mabylistafterheading}
+\AtBeginEnvironment{itemize}{\mabylistafterheading}
+
+\renewenvironment{sphinxtodo}[1]{%
+  \refstepcounter{sphinxtodo}%
+  \begin{tcolorbox}[
+    enhanced, breakable, frame hidden, sharp corners, size=minimal,
+    lines before break=4,
+    colback=mabyLight!30, borderline west={2.5pt}{0pt}{mabyBlue},
+    left=10pt, right=8pt, top=5pt, bottom=6pt,
+    before skip=6pt plus 1pt, after skip=9pt plus 2pt,
+    before upper={\parskip4pt\relax\raggedright}]
+  {\sffamily\bfseries\small\color{mabyBlue!80!black}\sphinxremovefinalcolon{#1}\par}%
+  \nobreak\vspace{-1pt}%
+}{\end{tcolorbox}}
+
+\setlength{\tymin}{90pt}
+\renewcommand{\sphinxstyletheadfamily}{\sffamily\bfseries\color{mabyDark}}
+
+\fancypagestyle{normal}{%
+  \fancyhf{}%
+  \fancyhead[L]{\sffamily\footnotesize\color{mabyGray}\@title}%
+  \fancyhead[R]{\sffamily\footnotesize\color{mabyGray}\nouppercase{\leftmark}}%
+  \fancyfoot[L]{\sffamily\footnotesize\color{mabyGray}\@author}%
+  \fancyfoot[R]{\sffamily\footnotesize\color{mabyDark}\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \renewcommand{\headrule}{{\color{mabyBlue}\hrule width\headwidth height\headrulewidth}}%
+}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[L]{\sffamily\footnotesize\color{mabyGray}\@author}%
+  \fancyfoot[R]{\sffamily\footnotesize\color{mabyDark}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\quad #1}{}}
+
+\titlecontents{chapter}[1.6em]
+  {\addvspace{5pt}\sffamily\bfseries\color{mabyDark}}
+  {\contentslabel{1.6em}}{\hspace*{-1.6em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4em]
+  {\sffamily\small}
+  {\contentslabel{2.4em}}{}
+  {\titlerule*[0.6em]{\textcolor{mabyBlue}{.}}\contentspage}
+\titlecontents{subsection}[7em]
+  {\sffamily\small}
+  {\contentslabel{3em}}{}
+  {\titlerule*[0.6em]{\textcolor{mabyBlue}{.}}\contentspage}
+
+\renewcommand{\sphinxmaketitle}{%
+  \thispagestyle{plain}%
+  \begingroup
+    \parskip\z@
+    \noindent{\color{mabyDark}\rule{\textwidth}{4pt}}\par
+    \vspace{14pt}%
+    \noindent{\sffamily\bfseries\Huge\color{mabyDark}\@title\par}%
+    \vspace{8pt}%
+    \noindent{\sffamily\large\color{mabyGray}\@author\hfill\@date\par}%
+    \vspace{10pt}%
+    \noindent{\color{mabyBlue}\rule{\textwidth}{0.8pt}}\par
+  \endgroup
+}
+\renewcommand{\sphinxtableofcontents}{%
+  \begingroup
+    \parskip\z@
+    \tableofcontents
+  \endgroup
+  \clearpage
+}

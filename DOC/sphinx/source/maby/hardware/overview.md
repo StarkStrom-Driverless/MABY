@@ -1,5 +1,5 @@
 # Hardware Overview
 
 ```{todo}
-Board, Prozessor (AM263P4), Schnittstellen (CAN/CAN FD, ETH, IO), Blockschaltbild.
+Board, processor (AM263P4), interfaces (CAN/CAN FD, ETH, IO), block diagram.
 ```

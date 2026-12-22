@@ -1,5 +1,5 @@
 # BSP
 
 ```{todo}
-Hardware-Abstraktion: CAN, IO, ADC, PWM, IPC, Shared Memory; Board-JSONs in `BSP/<target>/<board>/simulink/`.
+Hardware abstraction: CAN, IO, ADC, PWM, IPC, shared memory; board JSONs in `BSP/<target>/<board>/simulink/`.
 ```

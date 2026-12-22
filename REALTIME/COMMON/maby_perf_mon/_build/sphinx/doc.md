@@ -1,5 +1,5 @@
 # Performance Monitor
 
 ```{todo}
-Messung von Laufzeiten und Zykluszeiten im Zielsystem (maby_perf_mon), Ablage im Shared Memory, Ausgabe über den ACYC Task.
+Measurement of execution times and cycle times on the target system (maby_perf_mon), storage in shared memory, output via the ACYC task.
 ```

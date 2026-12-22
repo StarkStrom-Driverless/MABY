@@ -1,5 +1,5 @@
 # model
 
 ```{todo}
-Simulink-Modell-Prozess: Ablauf Model Task, Ein-/Ausgänge, XCP-Events.
+Simulink model process: sequence of the model task, inputs/outputs, XCP events.
 ```

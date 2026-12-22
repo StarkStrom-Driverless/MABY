@@ -1,5 +1,5 @@
 # PLAT
 
 ```{todo}
-OS-Abstraktion: Threads, Semaphoren, Speicher; Linux vs. FreeRTOS.
+OS abstraction: threads, semaphores, memory; Linux vs. FreeRTOS.
 ```

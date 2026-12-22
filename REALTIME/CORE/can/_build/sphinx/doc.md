@@ -1,5 +1,5 @@
 # can
 
 ```{todo}
-CAN-Gateway / Codec: Aufgaben, Schnittstelle zum Modell über Shared Memory.
+CAN gateway / codec: responsibilities, interface to the model via shared memory.
 ```

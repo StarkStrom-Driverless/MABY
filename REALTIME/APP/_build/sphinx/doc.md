@@ -1,5 +1,5 @@
 # APP
 
 ```{todo}
-Start-up je Target (`APP/<target>/{model,can}/main.c`), tgtsys-Konfiguration `APP/_build/include/tgtsys_<target>.h`.
+Start-up per target (`APP/<target>/{model,can}/main.c`), tgtsys configuration `APP/_build/include/tgtsys_<target>.h`.
 ```

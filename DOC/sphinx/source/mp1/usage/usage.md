@@ -2,6 +2,12 @@
 
 ## Quick start
 
+```{figure} /DOC/sphinx/img/Build-Flow.drawio.svg
+:width: 100%
+
+From the board configuration to the program
+```
+
 ```shell
 # 1. MATLAB
 cd COMMON/simulink
@@ -23,15 +29,11 @@ Create the virtual CAN interfaces (as root):
 sudo TOOLS/vcan.sh up
 ```
 
-Then start both programs from `REALTIME/`, each in its own terminal
-(`./tmux_realtime` opens a ready-made tmux session):
+Then start the program from `REALTIME/`. On Linux, `maby` contains the model, CAN and Ethernet
+applications (`./tmux_realtime` opens a ready-made tmux session):
 
 ```shell
-./_BUILD/linux/can
-```
-
-```shell
-./_BUILD/linux/model
+./_BUILD/linux/maby
 ```
 
 Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).

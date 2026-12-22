@@ -11,5 +11,5 @@
 The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4 --target maby-help`.
 
 ```{todo}
-Installation der Toolchains (TI MCU+ SDK, ARM-CLANG, SysConfig, CCS), MATLAB-Setup, Repo klonen.
+Installation of the toolchains (TI MCU+ SDK, ARM-CLANG, SysConfig, CCS), MATLAB setup, cloning the repository.
 ```

@@ -1,17 +1,9 @@
 # Layers
 
-```
-            ┌──────────────────────────────────────────────┐
-  APP       │  start-up code per target (main.c)           │
-            ├──────────────────────────────────────────────┤
-  CORE      │  model  ·  can  ·  eth                       │
-            ├──────────────────────┬───────────────────────┤
-  COMMON    │  platform-independent helpers (can, xcp,     │
-            │  shm, ring, perf_mon, simulink generators)   │
-            ├──────────────────────┼───────────────────────┤
-  PLAT      │  OS layer            │  BSP  hardware layer  │
-            │  threads, sems, mem  │  io, can, ipc, shm    │
-            └──────────────────────┴───────────────────────┘
+```{figure} /DOC/sphinx/img/Software-Layers.drawio.svg
+:width: 100%
+
+Layers of the software, the framed layers are platform-independent
 ```
 
 | Folder     | Content |

@@ -16,5 +16,5 @@ build_libs('am263p4/lp')
 ```
 
 ```{todo}
-Codegenerator PY_SFUNC, Ablauf build_libs → gen.py → Bibliotheken, model_build → C-Code + A2L.
+Code generator PY_SFUNC, sequence build_libs → gen.py → libraries, model_build → C code + A2L.
 ```

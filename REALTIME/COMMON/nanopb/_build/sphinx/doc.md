@@ -5,5 +5,5 @@ orphan: true
 # nanopb
 
 ```{todo}
-Beschreibung.
+Description.
 ```

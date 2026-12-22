@@ -1,5 +1,5 @@
 # eth
 
 ```{todo}
-Ethernet-Prozess: Aufgaben, Schnittstellen.
+Ethernet process: responsibilities, interfaces.
 ```
