@@ -25,6 +25,8 @@ void* maby_isr_timer_task(MABY_THREAD_HDL* self, void* args) {
         while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {
         }
 
+        maby_pmu_start(hdl->pmu);
+
         if (hdl->perf != NULL) {
             maby_perf_mon_update(hdl->perf, hdl->stat, maby_tim_get());
         }

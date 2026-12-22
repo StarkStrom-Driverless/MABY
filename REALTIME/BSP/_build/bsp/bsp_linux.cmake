@@ -10,6 +10,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/canfd_ll/maby_canfd_ll.c
     ${MABY_ROOT}/BSP/linux/can_stb/maby_can_stb.c
     ${MABY_ROOT}/BSP/linux/tim/maby_tim.c
+    ${MABY_ROOT}/BSP/linux/pmu/maby_pmu.c
     ${MABY_ROOT}/BSP/linux/uart/maby_uart.c
     ${MABY_ROOT}/BSP/linux/info/maby_hw_info.c
     ${MABY_ROOT}/BSP/linux/tgtcfg/maby_tgtcfg_table.c

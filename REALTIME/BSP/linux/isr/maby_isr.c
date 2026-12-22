@@ -5,7 +5,7 @@
 
 
 MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* args,
-                              MABY_PERF_MON_HDL* perf) {
+                              MABY_PERF_MON_HDL* perf, MABY_PMU_HDL* pmu) {
     if (sem == NULL || isr_type >= MABY_ISR_TYPE_COUNT) goto err_1;
 
     MABY_ISR_HDL* hdl = (MABY_ISR_HDL*)maby_mem_calloc(sizeof(MABY_ISR_HDL));
@@ -15,6 +15,7 @@ MABY_ISR_HDL* maby_isr_attach(MABY_ISR_TYPE isr_type, MABY_SEM_HDL* sem, void* a
     int prio = MABY_ISR_PRIO;
 
     hdl->perf = perf;
+    hdl->pmu = pmu;
     hdl->sem = sem;
     hdl->args = args;
     hdl->type = isr_type;

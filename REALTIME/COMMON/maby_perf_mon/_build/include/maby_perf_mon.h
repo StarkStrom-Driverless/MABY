@@ -7,6 +7,7 @@
 #include "maby_thread.h"
 #include "maby_cli.h"
 #include "maby_can_ll.h"
+#include "maby_pmu.h"
 
 #include <stdint.h>
 #include <stdatomic.h>
@@ -95,13 +96,18 @@ typedef struct {
     MABY_SEM_HDL* quit;
     struct OTL_TUI_HDL* tui;
     const MABY_CLI_HDL* cli;
+    MABY_PMU_HDL* pmu;
+    MABY_PERF_STATIC* pmu_stat;
+    uint32_t pmu_count;
 }MABY_PERF_MON_HDL;
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit);
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit, MABY_PMU_HDL* pmu);
 MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl);
 MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts);
 MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status);
 MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t offset, uint32_t resolution);
+MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl);
+MABY_RET maby_perf_mon_pmu_update(MABY_PERF_MON_HDL* hdl);
 void maby_perf_mon_histo_print(MABY_PERF_MON_HDL* hdl);
 
 #endif

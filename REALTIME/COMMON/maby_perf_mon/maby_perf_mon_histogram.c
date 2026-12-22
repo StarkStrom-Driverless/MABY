@@ -6,8 +6,11 @@
 #include <inttypes.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #define HISTO_LINE_LEN 1024u
+#define HISTO_ENTRY_LEN 48u
+#define HISTO_MAX_RESOLUTION 0x80000000u
 
 static const char* const histo_name[MABY_PERF_MON_COUNT] = {
     [MABY_PERF_MON_C0IET]  = "C0IET",
@@ -67,6 +70,51 @@ void maby_perf_mon_histo_update(MABY_PERF_STATIC* s, uint64_t val) {
     s->histogram[bucket]++;
 }
 
+static bool histo_covers(const MABY_PERF_STATIC* s, uint64_t val) {
+    if (val < s->histogram_offset) return false;
+
+    return (val - s->histogram_offset) / s->histogram_resolution < MABY_PERF_MON_HISTOGRAM_DEPTH;
+}
+
+static void histo_widen(MABY_PERF_STATIC* s, bool down) {
+    const uint64_t offset = s->histogram_offset;
+    const uint64_t width = s->histogram_resolution;
+    const uint64_t odd = (offset / width) & 1u;
+    uint64_t start = offset;
+
+    if (down) {
+        uint64_t span = (MABY_PERF_MON_HISTOGRAM_DEPTH - 1u) * width;
+        start = offset > span ? offset - span : 0u;
+    }
+
+    for (size_t i = 0; i < MABY_PERF_MON_HISTOGRAM_DEPTH; i++) {
+        uint64_t n = s->histogram[i];
+        s->histogram[i] = 0;
+        s->histogram[(i + odd) / 2u] += n;
+    }
+
+    size_t shift = (size_t)(offset / (2u * width) - start / (2u * width));
+    memmove(&s->histogram[shift], &s->histogram[0], (MABY_PERF_MON_HISTOGRAM_DEPTH - shift) * sizeof(s->histogram[0]));
+    memset(&s->histogram[0], 0, shift * sizeof(s->histogram[0]));
+
+    s->histogram_offset = start / (2u * width) * (2u * width);
+    s->histogram_resolution = (uint32_t)(2u * width);
+}
+
+void maby_perf_mon_histo_auto_update(MABY_PERF_STATIC* s, uint64_t val) {
+    if (s->count == 0u) {
+        s->histogram_offset = val > MABY_PERF_MON_HISTOGRAM_DEPTH / 2u ? val - MABY_PERF_MON_HISTOGRAM_DEPTH / 2u : 0u;
+        s->histogram_resolution = 1u;
+    }
+
+    while (!histo_covers(s, val) && s->histogram_resolution < HISTO_MAX_RESOLUTION) {
+        histo_widen(s, val < s->histogram_offset);
+    }
+
+    maby_perf_mon_histo_update(s, val);
+    s->count++;
+}
+
 MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t offset, uint32_t resolution) {
     if (hdl == NULL || hdl->first < 0) return MABY_ERR;
     if ((int)stat < hdl->first || (int)stat > hdl->last) return MABY_ERR;
@@ -94,13 +142,15 @@ static uint64_t histo_scale(uint64_t ticks) {
 }
 
 static void histo_line_add(char* line, size_t* len, const char* fmt, uint64_t v) {
-    if (*len >= HISTO_LINE_LEN) return;
+    if (*len + HISTO_ENTRY_LEN > HISTO_LINE_LEN) {
+        maby_uart_write(line, *len);
+        *len = 0;
+    }
 
     int n = snprintf(line + *len, HISTO_LINE_LEN - *len, fmt, v);
     if (n < 0) return;
 
     *len += (size_t)n;
-    if (*len >= HISTO_LINE_LEN) *len = HISTO_LINE_LEN - 1u;
 }
 
 static void histo_line_out(char* line, size_t len) {
@@ -108,21 +158,26 @@ static void histo_line_out(char* line, size_t len) {
     maby_uart_write(line, len);
 }
 
-static void histo_print_stat(int idx, const MABY_PERF_STATIC* s) {
+static void histo_print_stat(const char* name, const MABY_PERF_STATIC* s, bool time) {
     char line[HISTO_LINE_LEN + 1];
     size_t len = 0;
     uint64_t width = s->histogram_resolution;
 
     for (size_t i = 0; i < MABY_PERF_MON_HISTOGRAM_DEPTH; i++) {
         uint64_t lo = s->histogram_offset + i * width;
-        uint64_t hi = histo_scale(lo + width);
+        uint64_t hi = lo + width;
 
-        histo_line_add(line, &len, ";%" PRIu64, histo_scale(lo));
+        if (time) {
+            lo = histo_scale(lo);
+            hi = histo_scale(hi);
+        }
+
+        histo_line_add(line, &len, ";%" PRIu64, lo);
         histo_line_add(line, &len, "..%" PRIu64, hi > 0u ? hi - 1u : 0u);
     }
     histo_line_out(line, len);
 
-    len = (size_t)snprintf(line, HISTO_LINE_LEN, "%s", histo_name[idx] != NULL ? histo_name[idx] : "?");
+    len = (size_t)snprintf(line, HISTO_LINE_LEN, "%s", name != NULL ? name : "?");
     for (size_t i = 0; i < MABY_PERF_MON_HISTOGRAM_DEPTH; i++) {
         histo_line_add(line, &len, ";%" PRIu64, s->histogram[i]);
     }
@@ -143,6 +198,12 @@ void maby_perf_mon_histo_print(MABY_PERF_MON_HDL* hdl) {
 
         if (s.count <= MABY_PERF_MON_WARMUP) continue;
 
-        histo_print_stat(i, &s);
+        histo_print_stat(histo_name[i], &s, true);
+    }
+
+    for (uint32_t i = 0; i < hdl->pmu_count; i++) {
+        if (hdl->pmu_stat[i].count == 0u) continue;
+
+        histo_print_stat(maby_pmu_name(hdl->pmu, i), &hdl->pmu_stat[i], false);
     }
 }

@@ -125,7 +125,7 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, const MABY_CLI_OPTION_NODE*
     ch->sem = maby_sem_create(0);
     if (ch->sem == NULL) return MABY_ERR;
 
-    ch->isr = maby_isr_attach(isr_type, ch->sem, ll, hdl->perf_mon_hdl);
+    ch->isr = maby_isr_attach(isr_type, ch->sem, ll, hdl->perf_mon_hdl, NULL);
     if (ch->isr == NULL) return MABY_ERR;
 
     ch->thread = maby_thread_create(4096, 10, maby_can_decode_task, ch);
@@ -230,7 +230,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      *      create performance monitor and handle the shared memory interface to it
      */
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
-    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl, NULL);
+    hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl, NULL, NULL);
     if (hdl->perf_mon_hdl == NULL) goto err_3;
 
     /**

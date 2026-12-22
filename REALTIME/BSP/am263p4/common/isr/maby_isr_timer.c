@@ -12,6 +12,8 @@
 static void maby_isr_timer(void* args) {
     MABY_ISR_HDL* hdl = (MABY_ISR_HDL*)args;
 
+    maby_pmu_start(hdl->pmu);
+
     RTI_intStatusClear(CONFIG_RTI_MABY_TIM_BASE_ADDR, RTI_TMR_INT_INT0_FLAG);
 
     maby_perf_mon_update(hdl->perf, MABY_PERF_MON_MIET, maby_tim_get());

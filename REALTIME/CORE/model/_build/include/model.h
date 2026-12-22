@@ -8,6 +8,7 @@
 #include "maby_ipc.h"
 #include "maby_shm.h"
 #include "maby_perf_mon.h"
+#include "maby_pmu.h"
 #include "maby_can.h"
 #include "maby_canfd.h"
 #include "maby_xcp.h"
@@ -27,6 +28,7 @@ typedef struct MABY {
     MABY_IPC_HDL* eth_ipc_hdl;
     MABY_SHM_HDL* can_shm_hdl;
     MABY_PERF_MON_HDL* perf_mon_hdl;
+    MABY_PMU_HDL* pmu;
     MABY_XCP_HDL* xcp;
     MABY_FLASH_HDL* flash;
     MABY_BOOT_HDL* boot;

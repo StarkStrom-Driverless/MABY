@@ -76,7 +76,10 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
 
     node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_PERF, NULL);
     if (node != NULL) {
-        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL, hdl->cli_hdl, hdl->quit_sem);
+        hdl->pmu = maby_pmu_create();
+        if (hdl->pmu == NULL) MABY_PRINT(MABY_LOG_ERROR, "PMU disabled: create failed");
+
+        hdl->perf_mon_hdl = maby_perf_mon_create(&shm_orga_get()->perf_mon, MABY_PERF_MON_MODEL, hdl->cli_hdl, hdl->quit_sem, hdl->pmu);
         if (hdl->perf_mon_hdl == NULL) goto err_3;
 
         uint64_t step = MABY_STEP_NS / maby_tim_resolution_ns();
@@ -90,7 +93,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     if (hdl->thread_hdl == NULL) goto err_5;
 
     hdl->tick_isr = maby_isr_attach(MABY_ISR_TYPE_TIMER, hdl->tick_sem, (void*)(uintptr_t)(MABY_STEP_NS / 1000u),
-                                    hdl->perf_mon_hdl);
+                                    hdl->perf_mon_hdl, hdl->pmu);
     if (hdl->tick_isr == NULL) goto err_6;
 
     return MABY_OK;
@@ -105,6 +108,8 @@ err_4:
     maby_perf_mon_free(hdl->perf_mon_hdl);
     hdl->perf_mon_hdl = NULL;
 err_3:
+    maby_pmu_free(hdl->pmu);
+    hdl->pmu = NULL;
     model_terminate();
     maby_xcp_free(hdl->xcp);
     hdl->xcp = NULL;
@@ -166,6 +171,11 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
         hdl->perf_mon_hdl = NULL;
     }
 
+    if (hdl->pmu != NULL) {
+        maby_pmu_free(hdl->pmu);
+        hdl->pmu = NULL;
+    }
+
     if (hdl->can_ipc_hdl != NULL) {
         maby_ipc_unsync(hdl->can_ipc_hdl);
         maby_ipc_free(hdl->can_ipc_hdl);
@@ -194,6 +204,14 @@ MABY_RET maby_engine_model_stop(MABY* hdl) {
 void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     MABY* hdl = args;
 
+    if (hdl->pmu != NULL) {
+        maby_pmu_add(hdl->pmu, "I-Cache Misses", MABY_PMU_ICACHE_MISS);
+        maby_pmu_add(hdl->pmu, "D-Cache Misses", MABY_PMU_DCACHE_MISS);
+        maby_pmu_add(hdl->pmu, "Instructions", MABY_PMU_INSTRUCTIONS);
+        maby_pmu_add(hdl->pmu, "CPU Cycles", MABY_PMU_CYCLES);
+        maby_perf_mon_pmu_init(hdl->perf_mon_hdl);
+    }
+
     while (maby_thread_alive(self)) {
         if (maby_sem_timed_wait(hdl->tick_sem, MABY_MODEL_POLL_MS) != MABY_OK) {
             continue;
@@ -211,6 +229,7 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
         maby_ipc_notify(hdl->eth_ipc_hdl, MABY_IPC_MSG_ETH, 0);
         maby_perf_mon_update(hdl->perf_mon_hdl, MABY_PERF_MON_MXET, maby_tim_get());    /* Delta zu MTJ */
 
+        if (maby_pmu_end(hdl->pmu) == MABY_OK) maby_perf_mon_pmu_update(hdl->perf_mon_hdl);
     }
 
     return NULL;

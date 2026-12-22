@@ -80,7 +80,40 @@ MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const
     return MABY_OK;
 }
 
-MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit) {
+MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl) {
+    uint32_t count = 0;
+
+    if (hdl == NULL || hdl->pmu == NULL || hdl->pmu_stat != NULL) return MABY_ERR;
+
+    while (maby_pmu_name(hdl->pmu, count) != NULL) count++;
+    if (count == 0u) return MABY_ERR;
+
+    hdl->pmu_stat = maby_mem_calloc(count * sizeof(MABY_PERF_STATIC));
+    if (hdl->pmu_stat == NULL) {
+        MABY_PRINT(MABY_LOG_ERROR, "perf mon: no memory for pmu histograms");
+        return MABY_ERR;
+    }
+
+    hdl->pmu_count = count;
+
+    return MABY_OK;
+}
+
+MABY_RET maby_perf_mon_pmu_update(MABY_PERF_MON_HDL* hdl) {
+    if (hdl == NULL) return MABY_ERR;
+
+    for (uint32_t i = 0; i < hdl->pmu_count; i++) {
+        MABY_PMU_VALUES values;
+
+        if (maby_pmu_get(hdl->pmu, i, &values) != MABY_OK) continue;
+
+        maby_perf_mon_histo_auto_update(&hdl->pmu_stat[i], values.current);
+    }
+
+    return MABY_OK;
+}
+
+MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit, MABY_PMU_HDL* pmu) {
     if (shm == NULL) goto err_1;
 
     MABY_PERF_MON_HDL* hdl = maby_mem_calloc(sizeof(MABY_PERF_MON_HDL));
@@ -95,6 +128,7 @@ MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, c
     hdl->src = src;
     hdl->cli = cli;
     hdl->quit = quit;
+    hdl->pmu = pmu;
     hdl->mon = (MABY_PERF_MON*)shm;
     hdl->first = -1;
     hdl->last = -1;
@@ -145,6 +179,7 @@ MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl) {
     if (hdl->src == MABY_PERF_MON_MODEL) maby_perf_mon_histo_print(hdl);
 
     if (maby_mtx_free(hdl->mtx) != MABY_OK) goto err_1;
+    maby_mem_free(hdl->pmu_stat);
     maby_mem_free(hdl->local);
     maby_mem_free(hdl);
 

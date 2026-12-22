@@ -15,6 +15,7 @@ struct MABY_ISR_HDL {
     MABY_SEM_HDL* sem;
     void* args;
     MABY_PERF_MON_HDL* perf;
+    MABY_PMU_HDL* pmu;
     MABY_PERF_MON_STATICS_T stat;
     HwiP_Object hwi;
     bool hwi_active;

@@ -8,6 +8,7 @@
 #include "maby_tim.h"
 #include "maby_tgtcfg.h"
 
+#include <inttypes.h>
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
@@ -78,7 +79,8 @@ static const char* const help_text[MABY_PERF_MON_TUI_HELP_COUNT] = {
     "0-7 CAN-Channels",
     "P   Protobuf",
     "i   Info",
-    "q   Quit"
+    "q   Quit",
+    "s   PMU"
 };
 
 static void* perf_mon_tui_malloc(size_t size) {
@@ -160,6 +162,7 @@ static void tui_show_page(OTL_TUI_HDL* otl, void* args) {
         otl_widget_show(tui.can[i].group, false);
     }
     otl_widget_show(tui.info.group, false);
+    otl_widget_show(tui.pmu.group, false);
 
     otl_widget_show(page, true);
 }
@@ -331,6 +334,33 @@ static bool tui_info_design(MABY_PERF_MON_HDL* hdl) {
     return true;
 }
 
+static bool tui_pmu_design(MABY_PERF_MON_HDL* hdl) {
+    MABY_PERF_MON_TUI_PMU* p = &tui.pmu;
+
+    p->group = otl_widget_create(hdl->tui, OTL_TUI_WIDGET_GROUP);
+    if (p->group == NULL) return false;
+    otl_widget_show(p->group, false);
+
+    p->title = tui_text(hdl, p->group, TUI_LABEL_X0, TUI_LABEL_X1, TUI_PAGE_Y + 1, "PMU per Model Cycle");
+    if (p->title == NULL) return false;
+
+    if (!tui_headers(hdl, p->group, p->header, header_time_text, TUI_PAGE_Y + 1)) return false;
+
+    for (uint32_t i = 0; i < MABY_PMU_MAX_CHANNELS; i++) {
+        int y = TUI_PAGE_Y + 2 + (int)i;
+
+        p->label[i] = tui_text(hdl, p->group, TUI_LABEL_X0, TUI_LABEL_X1, y, "");
+        if (p->label[i] == NULL) return false;
+
+        for (int v = 0; v < MABY_PERF_MON_TUI_COLUMNS; v++) {
+            p->value[i][v] = tui_text(hdl, p->group, TUI_COL_START(v), TUI_COL_END(v), y, "");
+            if (p->value[i][v] == NULL) return false;
+        }
+    }
+
+    return true;
+}
+
 static bool tui_help_design(MABY_PERF_MON_HDL* hdl) {
     MABY_PERF_MON_TUI_HELP* p = &tui.help;
 
@@ -364,6 +394,11 @@ static bool tui_input_design(MABY_PERF_MON_HDL* hdl) {
     in->info = otl_input_create(hdl->tui, 'i', tui_show_page, tui.info.group);
     if (in->info == NULL) return false;
 
+    for (int i = 0; i < 2; i++) {
+        in->pmu[i] = otl_input_create(hdl->tui, "sS"[i], tui_show_page, tui.pmu.group);
+        if (in->pmu[i] == NULL) return false;
+    }
+
     if (hdl->quit != NULL) {
         in->quit = otl_input_create(hdl->tui, 'q', tui_quit, hdl->quit);
         if (in->quit == NULL) return false;
@@ -392,6 +427,8 @@ bool maby_perf_mon_tui_create(MABY_PERF_MON_HDL* hdl) {
     }
 
     if (!tui_info_design(hdl)) goto err_3;
+
+    if (!tui_pmu_design(hdl)) goto err_3;
 
     if (!tui_help_design(hdl)) goto err_3;
 
@@ -519,12 +556,34 @@ static void tui_update_can(MABY_PERF_MON_HDL* hdl) {
     }
 }
 
+static void tui_update_pmu(MABY_PERF_MON_HDL* hdl) {
+    char text[24];
+
+    for (uint32_t i = 0; i < MABY_PMU_MAX_CHANNELS; i++) {
+        const char* name = maby_pmu_name(hdl->pmu, i);
+        MABY_PMU_VALUES s;
+
+        if (name == NULL) break;
+
+        otl_widget_ctl(tui.pmu.label[i], name);
+
+        bool valid = maby_pmu_get(hdl->pmu, i, &s) == MABY_OK;
+        const uint64_t values[MABY_PERF_MON_TUI_COLUMNS] = {s.min, s.max, s.current};
+
+        for (int v = 0; v < MABY_PERF_MON_TUI_COLUMNS; v++) {
+            if (valid) snprintf(text, sizeof(text), "%" PRIu64, values[v]);
+            otl_widget_ctl(tui.pmu.value[i][v], valid ? text : "-");
+        }
+    }
+}
+
 void maby_perf_mon_tui_update(MABY_PERF_MON_HDL* hdl) {
     if (hdl == NULL || hdl->tui == NULL || hdl->mon == NULL) return;
 
     tui_update_time();
     tui_update_overview(hdl);
     tui_update_can(hdl);
+    tui_update_pmu(hdl);
 
     otl_update(hdl->tui);
 }

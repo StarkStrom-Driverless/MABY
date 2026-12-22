@@ -18,6 +18,7 @@ set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/can_ll/maby_can_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/canfd_ll/maby_canfd_ll.c
     ${MABY_ROOT}/BSP/am263p4/common/tim/maby_tim.c
+    ${MABY_ROOT}/BSP/am263p4/common/pmu/maby_pmu.c
     ${MABY_ROOT}/BSP/am263p4/common/adc/maby_adc.c
     ${MABY_ROOT}/BSP/am263p4/common/pwm/maby_pwm.c
     ${MABY_ROOT}/BSP/am263p4/common/flash/maby_flash.c
