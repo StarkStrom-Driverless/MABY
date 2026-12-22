@@ -1,3 +1,7 @@
+#include "tgtcfg.h"
+
+#if MABY_TGTCFG_PERF_MON
+
 #define OTL_TUI_IMPLEMENTATION
 #include "maby_perf_mon_priv.h"
 #include "maby_mem.h"
@@ -587,3 +591,5 @@ void maby_perf_mon_tui_update(MABY_PERF_MON_HDL* hdl) {
 
     otl_update(hdl->tui);
 }
+
+#endif

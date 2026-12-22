@@ -93,9 +93,14 @@ typedef struct {
 
 void maby_perf_mon_flush(MABY_PERF_MON_HDL* hdl);
 
+#if MABY_PERF_MON_HISTOGRAM
 void maby_perf_mon_histo_reset(MABY_PERF_STATIC* s);
 void maby_perf_mon_histo_update(MABY_PERF_STATIC* s, uint64_t val);
-void maby_perf_mon_histo_auto_update(MABY_PERF_STATIC* s, uint64_t val);
+void maby_perf_mon_histo_pmu_update(MABY_PERF_STATIC* s, uint64_t val);
+#else
+static inline void maby_perf_mon_histo_reset(MABY_PERF_STATIC* s) {}
+static inline void maby_perf_mon_histo_update(MABY_PERF_STATIC* s, uint64_t val) {}
+#endif
 
 bool maby_perf_mon_tui_create(MABY_PERF_MON_HDL* hdl);
 void maby_perf_mon_tui_free(MABY_PERF_MON_HDL* hdl);

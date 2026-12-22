@@ -231,7 +231,7 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
      */
     MABY_SHM_ORGA* shm = maby_shm_get(hdl->can_shm_hdl);
     hdl->perf_mon_hdl = maby_perf_mon_create(&shm->perf_mon, MABY_PERF_MON_CAN, hdl->cli_hdl, NULL, NULL);
-    if (hdl->perf_mon_hdl == NULL) goto err_3;
+    if (MABY_TGTCFG_PERF_MON && hdl->perf_mon_hdl == NULL) goto err_3;
 
     /**
      *      CLI Init

@@ -75,7 +75,8 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
     model_initialize();
 
     node = maby_cli_next(hdl->cli_hdl, MABY_CLI_OPTION_PERF, NULL);
-    if (node != NULL) {
+    if (node != NULL && !MABY_TGTCFG_PERF_MON) MABY_PRINT(MABY_LOG_WARN, "perf mon not built in, see tgtcfg.h");
+    if (node != NULL && MABY_TGTCFG_PERF_MON) {
         hdl->pmu = maby_pmu_create();
         if (hdl->pmu == NULL) MABY_PRINT(MABY_LOG_ERROR, "PMU disabled: create failed");
 
@@ -83,7 +84,7 @@ MABY_RET maby_engine_model_start(MABY* hdl) {
         if (hdl->perf_mon_hdl == NULL) goto err_3;
 
         uint64_t step = MABY_STEP_NS / maby_tim_resolution_ns();
-        maby_perf_mon_histo_config(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, step - MABY_PERF_MON_HISTOGRAM_DEPTH / 2u, 1u);
+        maby_perf_mon_histo_config(hdl->perf_mon_hdl, MABY_PERF_MON_MCI, step);
     }
     
     hdl->tick_sem = maby_sem_create(0);

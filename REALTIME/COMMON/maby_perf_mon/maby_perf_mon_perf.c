@@ -1,3 +1,7 @@
+#include "tgtcfg.h"
+
+#if MABY_TGTCFG_PERF_MON
+
 #include "maby_perf_mon.h"
 #include "maby_perf_mon_priv.h"
 
@@ -71,3 +75,4 @@ err_1:
     return MABY_ERR;
 }
 
+#endif

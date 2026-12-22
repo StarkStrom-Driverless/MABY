@@ -1,3 +1,5 @@
+set(MABY_BSP_TGTCFG_INCLUDE ${MABY_ROOT}/BSP/linux/tgtcfg)
+
 set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/linux/common/maby_common_io.c
     ${MABY_ROOT}/BSP/linux/ipc/maby_ipc.c

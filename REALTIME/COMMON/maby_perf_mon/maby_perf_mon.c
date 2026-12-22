@@ -1,3 +1,7 @@
+#include "tgtcfg.h"
+
+#if MABY_TGTCFG_PERF_MON
+
 #include "maby_perf_mon.h"
 #include "maby_mem.h"
 #include "maby_print.h"
@@ -80,6 +84,8 @@ MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const
     return MABY_OK;
 }
 
+#if MABY_PERF_MON_HISTOGRAM
+
 MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl) {
     uint32_t count = 0;
 
@@ -92,6 +98,10 @@ MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl) {
     if (hdl->pmu_stat == NULL) {
         MABY_PRINT(MABY_LOG_ERROR, "perf mon: no memory for pmu histograms");
         return MABY_ERR;
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        perf_mon_reset(&hdl->pmu_stat[i]);
     }
 
     hdl->pmu_count = count;
@@ -107,11 +117,13 @@ MABY_RET maby_perf_mon_pmu_update(MABY_PERF_MON_HDL* hdl) {
 
         if (maby_pmu_get(hdl->pmu, i, &values) != MABY_OK) continue;
 
-        maby_perf_mon_histo_auto_update(&hdl->pmu_stat[i], values.current);
+        maby_perf_mon_histo_pmu_update(&hdl->pmu_stat[i], values.current);
     }
 
     return MABY_OK;
 }
+
+#endif
 
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit, MABY_PMU_HDL* pmu) {
     if (shm == NULL) goto err_1;
@@ -188,3 +200,5 @@ MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl) {
 err_1:
     return MABY_ERR;
 }
+
+#endif

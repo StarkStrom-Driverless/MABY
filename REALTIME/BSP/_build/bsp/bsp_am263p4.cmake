@@ -1,5 +1,7 @@
 set(MABY_BSP_BOARD lp CACHE STRING "Board folder below BSP/am263p4 (lp)")
 
+set(MABY_BSP_TGTCFG_INCLUDE ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/tgtcfg)
+
 include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
 set(MABY_BSP_CORE_model r5fss0_0)

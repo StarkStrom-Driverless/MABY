@@ -8,11 +8,14 @@
 #include "maby_cli.h"
 #include "maby_can_ll.h"
 #include "maby_pmu.h"
+#include "tgtcfg.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdatomic.h>
 
-#define MABY_PERF_MON_HISTOGRAM_DEPTH 200u
+#define MABY_PERF_MON_HISTOGRAM (MABY_TGTCFG_PERF_MON && MABY_TGTCFG_PERF_MON_HISTOGRAM)
+#define MABY_PERF_MON_HISTOGRAM_DEPTH 400u
 #define MABY_PERF_MON_PRINT_MS 1000u
 #define MABY_PERF_MON_STACK 16384
 #define MABY_PERF_MON_FLUSH_DIV 50u
@@ -72,13 +75,17 @@ typedef struct {
     uint64_t max;
     uint64_t last;
     _Atomic uint64_t ts;
-    uint64_t histogram_offset;
-    uint32_t histogram_resolution;
-    uint64_t histogram[MABY_PERF_MON_HISTOGRAM_DEPTH];
+#if MABY_PERF_MON_HISTOGRAM
+    uint32_t histogram_ref;
+    uint32_t histogram_unit;
+    uint32_t histogram[MABY_PERF_MON_HISTOGRAM_DEPTH];
+#endif
 }MABY_PERF_STATIC;
 
 typedef struct {
+#if MABY_TGTCFG_PERF_MON
     MABY_PERF_STATIC stat[MABY_PERF_MON_COUNT];
+#endif
     uint32_t can_available;
     uint32_t can_status_valid;
     MABY_CAN_LL_STATUS can_status[MABY_PERF_MON_CAN_CHANNELS];
@@ -101,13 +108,36 @@ typedef struct {
     uint32_t pmu_count;
 }MABY_PERF_MON_HDL;
 
+#if MABY_TGTCFG_PERF_MON
+
 MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit, MABY_PMU_HDL* pmu);
 MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl);
 MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts);
 MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status);
-MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t offset, uint32_t resolution);
+
+#else
+
+static inline MABY_PERF_MON_HDL* maby_perf_mon_create(void* shm, MABY_PERF_MON_SOURCE_T src, const MABY_CLI_HDL* cli, MABY_SEM_HDL* quit, MABY_PMU_HDL* pmu) { return NULL; }
+static inline MABY_RET maby_perf_mon_free(MABY_PERF_MON_HDL* hdl) { return MABY_OK; }
+static inline MABY_RET maby_perf_mon_update(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t ts) { return MABY_OK; }
+static inline MABY_RET maby_perf_mon_can_status(MABY_PERF_MON_HDL* hdl, uint8_t channel, const MABY_CAN_LL_STATUS* status) { return MABY_OK; }
+
+#endif
+
+#if MABY_PERF_MON_HISTOGRAM
+
+MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t center);
 MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl);
 MABY_RET maby_perf_mon_pmu_update(MABY_PERF_MON_HDL* hdl);
 void maby_perf_mon_histo_print(MABY_PERF_MON_HDL* hdl);
+
+#else
+
+static inline MABY_RET maby_perf_mon_histo_config(MABY_PERF_MON_HDL* hdl, MABY_PERF_MON_STATICS_T stat, uint64_t center) { return MABY_OK; }
+static inline MABY_RET maby_perf_mon_pmu_init(MABY_PERF_MON_HDL* hdl) { return MABY_OK; }
+static inline MABY_RET maby_perf_mon_pmu_update(MABY_PERF_MON_HDL* hdl) { return MABY_OK; }
+static inline void maby_perf_mon_histo_print(MABY_PERF_MON_HDL* hdl) {}
+
+#endif
 
 #endif
