@@ -13,13 +13,13 @@ The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
 
 ```matlab
-build_libs('am263p4/lp')              % build the libraries of a board
-model_build('model', 'am263p4/lp')    % generate the model code for a board
-maby_board('am263p4/lp')              % only put the libraries on the path, to view or edit the model
-maby_board                            % show whose libraries are on the path
+build_libs('BSP/am263p4/lp/simulink')              % build the libraries of a board
+model_build('model', 'BSP/am263p4/lp/simulink')    % generate the model code for a board
+maby_board('BSP/am263p4/lp/simulink')              % only put the libraries on the path, to view or edit the model
+maby_board                                          % show whose libraries are on the path
 ```
 
-For the LaunchPad on the MABY_LP_Adapter use `build_libs('am263p4/maby_lp')`.
+For the LaunchPad on the MABY_LP_Adapter use `build_libs('BSP/am263p4/maby_lp/simulink')`.
 
 The board always has to be given, no active board is stored. Everything generated for a board is kept in
 `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The libraries have the same names for all boards, so

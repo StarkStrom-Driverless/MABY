@@ -46,7 +46,7 @@ set(MABY_RTW_DIR ${MABY_GEN_DIR}/${MDL}_ert_rtw)
 
 if(NOT IS_DIRECTORY ${MABY_GEN_DIR}/can)
     message(FATAL_ERROR "No generated code for board '${MABY_BOARD}' "
-                        "-> run build_libs('${MABY_BOARD}') and model_build('${MDL}', '${MABY_BOARD}') in MATLAB first")
+                        "-> run build_libs('BSP/${MABY_BOARD}/simulink') and model_build('${MDL}', 'BSP/${MABY_BOARD}/simulink') in MATLAB first")
 endif()
 
 file(GLOB MABY_RTW_OTHER RELATIVE ${MABY_ROOT}/_BUILD/gen ${MABY_ROOT}/_BUILD/gen/*/*/${MDL}_ert_rtw/${MDL}.c)
@@ -54,5 +54,5 @@ if(MABY_RTW_OTHER AND NOT EXISTS ${MABY_RTW_DIR}/${MDL}.c)
     list(TRANSFORM MABY_RTW_OTHER REPLACE "/${MDL}_ert_rtw/.*$" "")
     string(JOIN ", " MABY_RTW_OTHER ${MABY_RTW_OTHER})
     message(FATAL_ERROR "Model '${MDL}' was generated for ${MABY_RTW_OTHER}, but not for '${MABY_BOARD}' (${MABY_BOARD_SOURCE}) "
-                        "-> run model_build('${MDL}', '${MABY_BOARD}') in MATLAB")
+                        "-> run model_build('${MDL}', 'BSP/${MABY_BOARD}/simulink') in MATLAB")
 endif()

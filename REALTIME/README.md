@@ -63,10 +63,10 @@ The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4/lp
 ```shell
 # 1. MATLAB
 cd COMMON/simulink
-build_libs('am263p4/lp') % generate the Simulink block libraries of the board (once / after a JSON change)
+build_libs('BSP/am263p4/lp/simulink') % generate the Simulink block libraries of the board (once / after a JSON change)
 cd ../../CORE/model
 init_model('model')     % apply the global model config (once)
-model_build('model', 'am263p4/lp') % generate the model C code into _BUILD/gen/am263p4/lp
+model_build('model', 'BSP/am263p4/lp/simulink') % generate the model C code into _BUILD/gen/am263p4/lp
 
 # 2. Shell
 cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
@@ -90,10 +90,10 @@ The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
 
 ```matlab
-build_libs('am263p4/lp')              % build the libraries of a board
-model_build('model', 'am263p4/lp')    % generate the model code for a board
-maby_board('am263p4/lp')              % only put the libraries on the path, to view or edit the model
-maby_board                            % show whose libraries are on the path
+build_libs('BSP/am263p4/lp/simulink')              % build the libraries of a board
+model_build('model', 'BSP/am263p4/lp/simulink')    % generate the model code for a board
+maby_board('BSP/am263p4/lp/simulink')              % only put the libraries on the path, to view or edit the model
+maby_board                                          % show whose libraries are on the path
 ```
 
 The board always has to be given, no active board is stored. Everything generated for a board is kept in

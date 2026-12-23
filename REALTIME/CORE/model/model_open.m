@@ -10,7 +10,7 @@ function model_open(mdl)
     if isempty(board)
         [~, boards] = maby_board_dir();
         warning('model_open:board', ['Keine MABY-Libs im Pfad, die MABY-Bloecke sind nicht verlinkt. ' ...
-            'Zum Bearbeiten maby_board(''<board>'') ausfuehren, vorhanden: %s'], strjoin(boards, ', '));
+            'Zum Bearbeiten maby_board(''BSP/<board>/simulink'') ausfuehren, vorhanden: %s'], strjoin(boards, ', '));
     end
 
     if ~usejava('desktop')
@@ -39,7 +39,7 @@ function model_open_build(tmr, mdl, board)
     delete(tmr);
 
     try
-        model_build(mdl, board);
+        model_build(mdl, ['BSP/' board '/simulink']);
     catch err
         warning('model_open:build', 'Build von %s fehlgeschlagen: %s', mdl, err.message);
     end

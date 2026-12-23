@@ -1,5 +1,6 @@
 function build_libs(target)
-% build_libs(target)   Build the Simulink block libraries of a board folder below BSP, e.g. 'am263p4/maby_lp',
+% build_libs(target)   Build the Simulink block libraries of a board, given by its simulink folder,
+%                      e.g. build_libs('BSP/am263p4/maby_lp/simulink'),
 %                      and put them on the path of this MATLAB session.
 
     here = fileparts(mfilename('fullpath'));
@@ -7,12 +8,12 @@ function build_libs(target)
 
     if nargin < 1 || isempty(target)
         [~, boards] = maby_board_dir();
-        error('build_libs:board', 'Board fehlt, vorhanden: %s\nBeispiel: build_libs(''%s'')', strjoin(boards, ', '), boards{end});
+        error('build_libs:board', 'Simulink-Ordner fehlt, vorhandene Boards: %s\nBeispiel: build_libs(''BSP/%s/simulink'')', strjoin(boards, ', '), boards{end});
     end
-    target = char(target);
+    board = maby_board_parse(target);
 
-    genDir = fullfile(maby_board_dir(target), 'simulink');
-    fprintf('\n===== build_libs: Board %s =====\n\n', target);
+    genDir = fullfile(maby_board_dir(board), 'simulink');
+    fprintf('\n===== build_libs: Board %s =====\n\n', board);
 
     maby_board_unload();
     old = dir(fullfile(genDir, '*', '*.slx'));
@@ -20,9 +21,9 @@ function build_libs(target)
         delete(fullfile(old(k).folder, old(k).name));
     end
 
-    cmd = sprintf('env -u LD_LIBRARY_PATH python3 "%s" --target "%s"', fullfile(here, 'gen.py'), target);
+    cmd = sprintf('env -u LD_LIBRARY_PATH python3 "%s" --target "%s"', fullfile(here, 'gen.py'), board);
     if system(cmd) ~= 0
-        error('gen.py fehlgeschlagen (target %s)', target);
+        error('gen.py fehlgeschlagen (Board %s)', board);
     end
 
     libs = {

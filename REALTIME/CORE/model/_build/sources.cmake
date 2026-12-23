@@ -28,5 +28,5 @@ if(MABY_RTW_SOURCES)
         COMPILE_DEFINITIONS "MABY_RTW_HEADER=\"${MABY_RTW_DIR}/${MDL}.h\"")
 else()
     message(WARNING "No generated model code in ${MABY_RTW_DIR} -> 'model' skipped "
-                    "(run model_build('${MDL}', '${MABY_BOARD}') in MATLAB first)")
+                    "(run model_build('${MDL}', 'BSP/${MABY_BOARD}/simulink') in MATLAB first)")
 endif()

@@ -2,7 +2,8 @@
 function model_build(mdl, target, elf)
 % model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
 %
-%   model_build(mdl, target)         builds a model for a board, e.g. model_build('model', 'am263p4/maby_lp')
+%   model_build(mdl, target)         builds a model for a board, e.g.
+%                                    model_build('model', 'BSP/am263p4/maby_lp/simulink')
 %   model_build(mdl, target, elf)    also fills the A2L ECU addresses from that ELF
 %
 % Puts the libraries of the board on the path (see maby_board). Output in _BUILD/gen/<board>/, e.g.
@@ -20,7 +21,7 @@ function model_build(mdl, target, elf)
     addpath(fullfile(root, 'COMMON', 'simulink'));
     if nargin < 2 || isempty(mdl) || isempty(target)
         [~, boards] = maby_board_dir();
-        error('model_build:target', 'Modell oder Board fehlt, vorhandene Boards: %s\nBeispiel: model_build(''model'', ''%s'')', ...
+        error('model_build:target', 'Modell oder Simulink-Ordner fehlt, vorhandene Boards: %s\nBeispiel: model_build(''model'', ''BSP/%s/simulink'')', ...
             strjoin(boards, ', '), boards{end});
     end
     [board, outDir] = maby_board(target);
@@ -104,8 +105,8 @@ function model_check_pins(mdl, board, jsonDir)
         end
         names = cellfun(@(p) p.name, pins, 'UniformOutput', false);
         blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
-        for b = 1:numel(blks)
         kinds{k, 5} = blks;
+        for b = 1:numel(blks)
             pin = get_param(blks{b}, kinds{k, 3});
             entry = pins(strcmp(pin, names));
             if isempty(entry)
@@ -120,11 +121,11 @@ function model_check_pins(mdl, board, jsonDir)
             strjoin(regexprep(msgs, '\s+', ' '), '\n  '));
     end
     if ~isempty(stale)
-        error('model_build:stale', 'Die Simulink-Libs fuer %s sind aelter als die Pin-Listen - build_libs(''%s'') ausfuehren:\n  %s', ...
+        error('model_build:stale', 'Die Simulink-Libs fuer %s sind aelter als die Pin-Listen - build_libs(''BSP/%s/simulink'') ausfuehren:\n  %s', ...
             board, board, strjoin(regexprep(stale, '\s+', ' '), '\n  '));
     end
-end
     check_double_pins(kinds);
+end
 
 function ok = eval_pin(blk, entry)
     try

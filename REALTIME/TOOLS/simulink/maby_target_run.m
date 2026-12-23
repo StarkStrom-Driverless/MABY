@@ -24,9 +24,9 @@ function maby_target_run(action, target, mdl, log, logModel)
     switch action
         case 'build'
             addpath(fullfile(root, 'CORE', 'model'));
-            logModel(sprintf('MABY: model_build(''%s'', ''%s'')', mdl, board));
+            logModel(sprintf('MABY: model_build(''%s'', ''BSP/%s/simulink'')', mdl, board));
             buildErr = [];
-            txt = evalc('try, model_build(mdl, board); catch buildErr, end');
+            txt = evalc('try, model_build(mdl, [''BSP/'' board ''/simulink'']); catch buildErr, end');
             logModel(maby_target_clean(txt));
             if ~isempty(buildErr)
                 logModel(sprintf('FEHLER: %s', maby_target_clean(buildErr.message)));
