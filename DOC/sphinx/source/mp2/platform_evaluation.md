@@ -56,24 +56,27 @@ Time stamps and derived values
 
 The first question is whether PREEMPT_RT is worth using instead of standard Linux. Both kernels run the same MABY stack on the Raspberry Pi 4, once without load (Idle) and once under high memory load with `stress-ng --memrate 2`. Each run takes 10 minutes.
 
-Without load the two kernels are still similar. 95.0 % of the cycle intervals on standard Linux and 93.1 % on PREEMPT_RT are within ±10 µs of the 2 ms period. Under high load the spread grows clearly, and on PREEMPT_RT only 70.3 % of the intervals stay within ±10 µs.
+Without load PREEMPT_RT keeps every cycle interval between 1,969 µs and 2,039 µs. On standard Linux the interval ranges from 1,729 µs to 2,273 µs.
+
+Under high load both kernels spread more: 70.7 % of the intervals on standard Linux and 76.3 % on PREEMPT_RT stay within ±10 µs of the 2 ms period. The main difference is in the outliers. The longest interval is 5,911 µs on standard Linux, which is almost three periods, but only 2,142 µs on PREEMPT_RT. The maximum timer-to-task latency is 436 µs compared to 125 µs, and the maximum total execution time is 339 µs compared to 83 µs. Under load PREEMPT_RT does not compute faster in the median, but it limits the worst case. This is the reason to use it for the MABY stack.
 
 ```{todo}
-- Add standard Linux with `stress-ng --memrate 2` to both figures and compare it with PREEMPT_RT
+- Repeat standard Linux Idle with the CPU governor `performance`: the run needs about as many CPU cycles as PREEMPT_RT Idle but about twice the time, so the CPU clock was probably lower
 ```
 
 ```{figure} /DOC/sphinx/img/Eval-Memrate2-Time.svg
-:width: 100%
+:width: 85%
 
-Idle and high load (memrate 2): cycle interval, latency and execution times, logarithmic count axis
+Idle and high load (memrate 2): cycle interval, latency and execution times with minimum and maximum. The y-axis shows the number of model cycles per histogram bin. The bins are 1 µs wide near the center and up to 100 µs wide further out
 ```
 
-The load also makes each model cycle more expensive. On PREEMPT_RT the model task executes about the same number of instructions in the median, but needs about 3.2 times as many CPU cycles.
-
-```{figure} /DOC/sphinx/img/Eval-Memrate2-PMU.svg
-:width: 100%
-
-Idle and high load (memrate 2): PMU counters per model cycle, logarithmic count axis
+```{table} Idle and high load (memrate 2): L1 cache misses per model cycle
+| System | I-cache min | I-cache max | D-cache min | D-cache max |
+|---|---:|---:|---:|---:|
+| Linux, Idle | 582 | 5,977 | 146 | 1,397 |
+| PREEMPT_RT, Idle | 671 | 1,551 | 198 | 598 |
+| Linux, memrate 2 | 549 | 5,275 | 125 | 1,182 |
+| PREEMPT_RT, memrate 2 | 664 | 1,977 | 189 | 889 |
 ```
 
 ```{raw} latex
@@ -84,20 +87,24 @@ Idle and high load (memrate 2): PMU counters per model cycle, logarithmic count 
 
 The second step looks at the load that is expected in a normal system and adds the AM263P4. `stress-ng --memrate 1` represents this load on the Raspberry Pi 4. The AM263P4 runs the MABY stack without an additional load generator.
 
-Under this load PREEMPT_RT keeps the cycle better than standard Linux: 88.0 % of the intervals are within ±10 µs, compared to 80.0 %. Both still have intervals of 2,099 µs or more. The AM263P4 has much lower upper bounds. Its longest cycle interval is 2,004 µs, and its total execution time stays below 20 µs, compared to up to 59 µs on standard Linux and up to 79 µs on PREEMPT_RT.
+Under this load PREEMPT_RT again keeps the cycle better than standard Linux: 90.8 % of the intervals are within ±10 µs, compared to 81.3 %. The longest interval is 2,123 µs on PREEMPT_RT and 5,006 µs on standard Linux.
+
+The AM263P4 is clearly the most predictable system. All of its cycle intervals are between 1,996 µs and 2,005 µs, the timer-to-task latency is at most 10 µs, and the total execution time is at most 15 µs, compared to 66 µs on standard Linux and 69 µs on PREEMPT_RT. In the median the model needs 8 µs on all three systems. The advantage of the AM263P4 is therefore not the computing speed, but the small spread.
 
 ```{figure} /DOC/sphinx/img/Eval-Memrate1-Time.svg
-:width: 100%
+:width: 85%
 
-Normal load (memrate 1) and AM263P4: cycle interval, latency and execution times, logarithmic count axis
+Normal load (memrate 1) and AM263P4: cycle interval, latency and execution times with minimum and maximum. The y-axis shows the number of model cycles per histogram bin. The bins are 1 µs wide near the center and up to 100 µs wide further out
 ```
 
-The PMU counters show the same picture. The program code of the model core is located in the TCM, so the AM263P4 has no L1 I-cache misses, and its CPU cycles per model cycle stay in a narrow range. The absolute counts of the two CPUs are not directly comparable.
+The cache misses show the same picture. The program code of the model core is located in the TCM, so the AM263P4 has no L1 I-cache misses. The absolute counts of the two CPUs are not directly comparable.
 
-```{figure} /DOC/sphinx/img/Eval-Memrate1-PMU.svg
-:width: 100%
-
-Normal load (memrate 1) and AM263P4: PMU counters per model cycle, logarithmic count axis
+```{table} Normal load (memrate 1) and AM263P4: L1 cache misses per model cycle
+| System | I-cache min | I-cache max | D-cache min | D-cache max |
+|---|---:|---:|---:|---:|
+| Linux, memrate 1 | 563 | 1,681 | 169 | 724 |
+| PREEMPT_RT, memrate 1 | 652 | 2,060 | 178 | 669 |
+| AM263P4, FreeRTOS | 0 | 0 | 0 | 206 |
 ```
 
 ```{raw} latex

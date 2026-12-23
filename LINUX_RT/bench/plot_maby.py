@@ -7,32 +7,29 @@ import matplotlib
 
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.ticker import FuncFormatter
 
 DARK = "#1F3A5F"
 GRAY = "#6B7280"
 GRID = "#E3E8EF"
-COLORS = {"Linux": "#B85450", "PREEMPT_RT": "#3B6BA5", "AM263P4": "#82B366"}
+COLORS = {"Linux": "#C2352B", "PREEMPT_RT": "#2B4BA8", "AM263P4": "#1B9E77"}
+IDLE_COLORS = {"Linux": "#EDA100", "PREEMPT_RT": "#3FA7E0"}
 
 TIME = [
     ("MCI", "Cycle interval (MCI)", "Time between two model cycles [µs]"),
     ("MTJ", "Timer-to-task latency (MTJ)", "Timer to model task [µs]"),
     ("MET", "Model execution time (MET)", "Model task start to model end [µs]"),
     ("XET", "Total execution time (XET)", "Model task start to CAN/ETH notified [µs]"),
-    ("CEET", "CAN encode and send time (CEET)", "Encode start to last frame sent [µs]"),
 ]
-PMU = [
-    ("I-Cache Misses", "L1 I-cache misses", "Misses per model cycle"),
-    ("D-Cache Misses", "L1 D-cache misses", "Misses per model cycle"),
-    ("Instructions", "Instructions", "Instructions per model cycle"),
-    ("CPU Cycles", "CPU cycles", "CPU cycles per model cycle"),
-]
-CLAMPED = {key for key, _, _ in TIME}
+CACHE = [("I-Cache Misses", "L1 I-cache misses"), ("D-Cache Misses", "L1 D-cache misses")]
+PERIOD = 2000
+LINEAR = 10
 
 
 def series(label):
     system, _, load = label.partition(", ")
-    return COLORS[system], (0, (4, 1.5)) if load == "Idle" else "-"
+    return IDLE_COLORS[system] if load == "Idle" else COLORS[system]
 
 
 def parse(path):
@@ -49,23 +46,50 @@ def parse(path):
             counts = [int(v) for v in match[2][1:].split(";")]
             if len(counts) != len(edges):
                 raise SystemExit(f"{path}: {match[1]} is incomplete")
-            result[match[1]] = (edges, counts)
+            result[match[1]] = (edges, counts, {})
+        limit = re.fullmatch(r"\s*(\w.*) (MIN|MAX);(\d+)\s*", line)
+        if limit and limit[1] in result:
+            result[limit[1]][2][limit[2]] = int(limit[3])
         edges = None
     if not result:
         raise SystemExit(f"{path}: no histograms found")
     return result
 
 
-def rebin(hist, width):
-    edges, counts = hist
-    merged = {}
-    for (lo, _), count in zip(edges, counts):
-        merged[lo // width * width] = merged.get(lo // width * width, 0) + count
-    return [(lo, lo + width) for lo in merged], list(merged.values())
+def scale(v, offset):
+    v = np.asarray(v, dtype=float)
+    if not offset:
+        return np.log10(np.maximum(v, 0.5))
+    d = np.abs(v - offset)
+    return np.sign(v - offset) * np.log10(1 + d / LINEAR)
+
+
+def unscale(v, offset):
+    v = np.asarray(v, dtype=float)
+    if not offset:
+        return 10 ** v
+    d = np.abs(v)
+    return offset + np.sign(v) * LINEAR * (10 ** d - 1)
+
+
+def bins(hist, offset):
+    edges, counts, _ = hist
+    shift = 0.5 if offset else 0
+    used = [i for i, count in enumerate(counts) if count]
+    x = [lo - shift for lo, _ in edges[used[0]:used[-1] + 1]] + [edges[used[-1]][1] - shift]
+    return [x[0] if offset else max(x[0], 1), *x[1:]], counts[used[0]:used[-1] + 1]
+
+
+def limits(hist):
+    edges, counts, exact = hist
+    used = [i for i, count in enumerate(counts) if count]
+    low = f"{exact['MIN']:,}" if "MIN" in exact else f"≤ {edges[used[0]][1] - 1:,}" if used[0] == 0 else f"{edges[used[0]][0]:,}"
+    high = f"{exact['MAX']:,}" if "MAX" in exact else f"≥ {edges[used[-1]][0]:,}" if used[-1] == len(edges) - 1 else f"{edges[used[-1]][1] - 1:,}"
+    return low, high
 
 
 def quantile(hist, q):
-    edges, counts = hist
+    edges, counts, _ = hist
     target, acc = q * sum(counts), 0
     for i, count in enumerate(counts):
         acc += count
@@ -74,50 +98,63 @@ def quantile(hist, q):
     return len(counts) - 1
 
 
-def value(hist, q, clamped):
-    edges, _ = hist
-    i = quantile(hist, q)
-    if clamped and i == len(edges) - 1:
-        return f"≥ {edges[i][0]:,}"
-    lo, hi = edges[i][0], edges[i][1] - 1
-    return f"{lo:,}" if hi <= lo else f"{lo:,}–{hi:,}"
+def value(hist, q):
+    edges, _, _ = hist
+    lo, hi = edges[quantile(hist, q)]
+    return f"{lo:,}" if hi - lo == 1 else f"{lo:,}–{hi - 1:,}"
 
 
-def compact(v, _):
-    if abs(v) >= 1e6:
-        return f"{v / 1e6:g}M"
-    return f"{v / 1e3:g}K" if abs(v) >= 1e4 else f"{v:,.0f}"
+def x_axis(ax, offset, low, high):
+    ax.set_xscale("function", functions=(lambda v: scale(v, offset), lambda v: unscale(v, offset)))
+    decades = [10 ** e for e in range(5)]
+    fine = [m * d for d in decades for m in range(2, 10)]
+    if offset:
+        reach = max(offset - low, high - offset) * 1.15
+        left, right = offset - reach, offset + reach
+        steps = [d for d in decades if d >= LINEAR and scale(offset + d, offset) > 0.16 * scale(right, offset)]
+        major = [offset - d for d in steps] + [offset] + [offset + d for d in steps]
+        minor = [offset - v for v in fine] + [offset + v for v in fine]
+    else:
+        left, right = low / 1.08, high * 1.08
+        major, minor = decades, fine
+    ax.set_xlim(left, right)
+    ax.set_xticks([t for t in major if left <= t <= right])
+    ax.set_xticks([t for t in minor if left <= t <= right], minor=True)
+    if not offset:
+        ax.xaxis.set_minor_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}" if f"{v:.0f}"[0] in "25" else ""))
+        ax.tick_params(axis="x", which="minor", labelsize=8)
+    else:
+        ax.tick_params(axis="x", which="major", labelsize=8)
+    ax.grid(True, which="minor", axis="x", color=GRID, linewidth=0.4)
 
 
 def draw(ax, key, title, xlabel, runs):
-    used, overflow = [], []
-    width = max(data[key][0][0][1] - data[key][0][0][0] for _, data in runs if key in data)
+    used, clamped = [], []
+    offset = PERIOD if key == "MCI" else 0
     for label, data in runs:
         if key not in data:
             continue
-        edges, counts = rebin(data[key], width)
-        x = [lo for lo, _ in edges] + [edges[-1][1]]
-        color, style = series(label)
-        ax.stairs(counts, x, color=color, linewidth=1.5, linestyle=style, baseline=0.5)
-        if len(runs) < 3:
-            ax.stairs(counts, x, color=color, alpha=0.10, fill=True, baseline=0.5)
-        hit = [e for e, c in zip(edges, counts) if c]
-        used += [hit[0][0], hit[-1][1]]
-        if key in CLAMPED and edges[0][0] and counts[0]:
-            overflow.append(f"{label}: {counts[0]:,} cycles ≤ {edges[0][0]:,} µs")
-        if key in CLAMPED and counts[-1]:
-            overflow.append(f"{label}: {counts[-1]:,} cycles ≥ {edges[-1][0]:,} µs")
-    if overflow:
-        ax.text(0.995, 0.96, "\n".join(overflow), transform=ax.transAxes, ha="right", va="top", color=DARK, fontsize=8)
-    if used:
-        pad = max((max(used) - min(used)) * 0.04, 1)
-        ax.set_xlim(min(used) - pad, max(used) + pad)
+        edges, counts, exact = data[key]
+        x, y = bins(data[key], offset)
+        color = series(label)
+        ax.stairs(y, x, color=color, linewidth=1.6, baseline=1e-3)
+        if len(runs) < 4:
+            ax.stairs(y, x, color=color, alpha=0.12, fill=True, baseline=1e-3)
+        used += [x[0], x[-1]]
+        if edges[0][0] and counts[0]:
+            clamped.append(f"{label}: {counts[0]:,} cycles ≤ {edges[0][0]:,} µs")
+        if counts[-1]:
+            longest = f", longest {exact['MAX']:,} µs" if "MAX" in exact else ""
+            clamped.append(f"{label}: {counts[-1]:,} cycles ≥ {edges[-1][0]:,} µs{longest}")
+    if clamped:
+        ax.text(0.995, 0.96, "\n".join(clamped), transform=ax.transAxes, ha="right", va="top", color=DARK, fontsize=8)
+    x_axis(ax, offset, min(used), max(used))
     ax.set_yscale("log")
     ax.set_ylim(bottom=0.5)
     ax.set_title(title, loc="left", color=DARK, fontweight="bold", fontsize=10)
     ax.set_xlabel(xlabel)
     ax.set_ylabel("Model cycles")
-    ax.xaxis.set_major_formatter(FuncFormatter(compact))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     ax.grid(True, color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     ax.tick_params(which="both", length=0)
@@ -125,44 +162,60 @@ def draw(ax, key, title, xlabel, runs):
         ax.spines[side].set_visible(False)
 
 
+def extremes(ax, key, runs):
+    rows = [("", "System", "Min [µs]", "Max [µs]")]
+    rows += [(series(label), label, *limits(data[key])) for label, data in runs if key in data]
+    width, height = 262, 14
+    left = ax.get_position().width * ax.figure.get_figwidth() * 72 / 2 - width / 2
+    where = dict(xycoords="axes points", textcoords="axes points", annotation_clip=False)
+    for i, (color, label, low, high) in enumerate(rows):
+        y = -46 - i * height
+        style = dict(va="center", fontsize=8, color=DARK, fontweight="bold" if i == 0 else "normal", **where)
+        if color:
+            ax.annotate("■", (left + 4, y), xytext=(left + 4, y), **{**style, "color": color})
+        ax.annotate(label, (left + 17, y), xytext=(left + 17, y), **style)
+        ax.annotate(low, (left + 195, y), xytext=(left + 195, y), ha="right", **style)
+        ax.annotate(high, (left + width - 4, y), xytext=(left + width - 4, y), ha="right", **style)
+        line = dict(arrowstyle="-", color=GRAY if i in (0, len(rows) - 1) else GRID, linewidth=0.8, shrinkA=0, shrinkB=0)
+        ax.annotate("", (left, y - height / 2), xytext=(left + width, y - height / 2), arrowprops=line, **where)
+    ax.annotate("", (left, -46 + height / 2), xytext=(left + width, -46 + height / 2), arrowprops=dict(arrowstyle="-", color=GRAY, linewidth=0.8, shrinkA=0, shrinkB=0), **where)
+
+
 def figure(metrics, runs, title, path):
     metrics = [m for m in metrics if any(m[0] in data for _, data in runs)]
-    if not metrics:
-        return
     wide = len(metrics) % 2
     rows = (len(metrics) + 1) // 2
-    fig = plt.figure(figsize=(9, 2.7 * rows + 0.5))
-    grid = fig.add_gridspec(rows, 2)
-    for i, metric in enumerate(metrics):
-        if wide and i == 0:
-            ax = fig.add_subplot(grid[0, :])
-        else:
-            ax = fig.add_subplot(grid[(i + wide) // 2, (i + wide) % 2])
-        draw(ax, *metric, runs)
-    height = fig.get_figheight()
+    plot = 2.0
+    block = plot + 1.05 + 14 / 72 * (len(runs) + 1)
+    height = block * rows + 0.3
+    fig = plt.figure(figsize=(9, height))
+    top = height - 0.45
+    for row in range(rows):
+        cells = [(0.07, 0.915)] if wide and row == 0 else [(0.07, 0.41), (0.575, 0.41)]
+        for x, width in cells:
+            index = 0 if wide and row == 0 else 2 * row - wide + (x > 0.5)
+            ax = fig.add_axes((x, (top - 0.3 - plot) / height, width, plot / height))
+            draw(ax, *metrics[index], runs)
+            extremes(ax, metrics[index][0], runs)
+        top -= block
     if title:
         fig.text(0.012, 1 - 0.12 / height, title, va="top", fontsize=11, fontweight="bold")
-    if len(runs) > 1:
-        handles = [
-            plt.Line2D([], [], color=series(label)[0], linestyle=series(label)[1], linewidth=2, label=label)
-            for label, _ in runs
-        ]
-        fig.legend(handles=handles, loc="upper right" if title else "upper center", ncols=len(runs), frameon=False, labelcolor=DARK)
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.42 / height), h_pad=1.6, w_pad=2)
+    handles = [plt.Line2D([], [], color=series(label), linewidth=4, label=label) for label, _ in runs]
+    fig.legend(handles=handles, loc="upper right" if title else "upper center", ncols=len(runs), frameon=False, labelcolor=DARK)
     fig.savefig(path, metadata={"Date": None})
     plt.close(fig)
     print(path)
 
 
 def table(runs):
-    lines = ["| Value | System | Cycles | Median | 99.99 % | Maximum |", "|---|---|---|---|---|---|"]
-    for key, title, _ in TIME + PMU:
-        unit = " [µs]" if key in CLAMPED else ""
-        for label, data in runs:
-            if key not in data:
-                continue
-            cells = [value(data[key], q, key in CLAMPED) for q in (0.5, 0.9999, 1)]
-            lines.append(f"| {title}{unit} | {label} | {sum(data[key][1]):,} | " + " | ".join(cells) + " |")
+    keys = [k for k in CACHE if any(k[0] in data for _, data in runs)]
+    lines = ["| System | " + " | ".join(f"{title} {kind}" for _, title in keys for kind in ("min", "median", "max")) + " |"]
+    lines.append("|---" + "|---:" * 3 * len(keys) + "|")
+    for label, data in runs:
+        cells = []
+        for key, _ in keys:
+            cells += [limits(data[key])[0], value(data[key], 0.5), limits(data[key])[1]] if key in data else ["–"] * 3
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
     print("\n".join(lines))
 
 
@@ -192,7 +245,6 @@ def main():
         "axes.edgecolor": GRAY,
     })
     figure(TIME, runs, args.title, args.output / f"{args.name}-Time.svg")
-    figure(PMU, runs, args.title, args.output / f"{args.name}-PMU.svg")
     table(runs)
 
 
