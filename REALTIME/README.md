@@ -84,7 +84,7 @@ The model lives in `CORE/model/model.slx`.
 | `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py`, builds the block libraries (input, output, adc, pwm, can, eth) of one board into `_BUILD/gen/<board>/simulink/<lib>/` and puts them on the MATLAB path. Run once per board and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
 | `maby_board.m`  | `COMMON/simulink/` | Puts the libraries of a board that are already built on the path of this MATLAB session, or shows whose are on it. |
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
-| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/<board>/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
@@ -142,7 +142,7 @@ The `model` program is only built when generated model code exists (`model_build
 | Target | Description |
 |--------|-------------|
 | `all`                | Build all programs (default). |
-| `sysconfig`          | Force a SysConfig run for all cores. Not needed after a change, a normal build runs SysConfig when a `.syscfg`, a board JSON or the model pins changed. |
+| `sysconfig`          | Force a SysConfig run for all cores. Not needed after a change, a normal build runs SysConfig when a `.syscfg` changed. |
 | `sysconfig_<core>`   | Same as `sysconfig` (`r5fss0_0`, `r5fss1_0`, `r5fss1_1`), the cores are always solved together. |
 | `am263p4-jtag`       | Build and load via JTAG (XDS110) into the cores and run (DEVBOOT mode). |
 | `am263p4-image`      | Build and pack everything into `maby.mcelf`. |
@@ -156,42 +156,35 @@ Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`.
 
 ### Pins from the Simulink model (AM263P4)
 
-A pin selected in an input, output, ADC or PWM block does not have to be entered in SysConfig by hand:
+A pin selected in an input, output, ADC or PWM block is set up at runtime by the BSP, SysConfig is not involved:
 
-1. `model_build` writes the pins of all active MABY blocks (subsystems and referenced models included, commented
-   blocks excluded) to `_BUILD/gen/<board>/pins/<model>.json`.
-2. `cmake --build` runs `BSP/_build/gen_syscfg.py`. It copies `BSP/am263p4/<board>/<core>/<core>.syscfg` to
-   `_BUILD/am263p4/<board>/syscfg/<core>/` and appends the model pins to the file of the core `model` runs on.
-3. SysConfig runs on these copies, for all cores in one call, so a pin used by two cores is an error.
-   It only runs when something changed.
+| Function | Sets up |
+|----------|---------|
+| `maby_output_create` | level low, direction, pin mux |
+| `maby_input_create`  | direction, pull, pin mux |
+| `maby_pwm_create`    | time base clock, frequency, duty 0 %, pin mux |
+| `maby_adc_create`    | internal reference, converter, trigger (EPWM15) |
 
-The `.syscfg` files in `BSP/` stay hand-written: edit them in the SysConfig GUI, but do **not** add pins there that
-the model uses, this is reported as `Resource conflict`. Never edit the copies in `_BUILD/`.
+The `.syscfg` files only depend on the board: clocks, MPU, flash, UART, timer, IPC, CAN, I2C, Ethernet and fixed board
+pins. A normal build runs SysConfig when a `.syscfg` changed, for all cores in one call, so a pin used by two cores in
+SysConfig is an error.
 
-Pin settings are part of the board lists `BSP/am263p4/<board>/simulink/*.json`, in the optional field `sysconfig`:
+The pins come from the board lists `BSP/am263p4/<board>/simulink/*.json`:
 
 ```json
-{ "name": "EPWM1_A", "bank": 0, "pin_num": 45, "sysconfig": { "pull": "up" } }
+{ "name": "DO1_FAULT_N", "bank": 0, "pin_num": 45, "pull": 1 }
 ```
 
-| Field  | Lists | Meaning |
-|--------|-------|---------|
-| `pull` | `inputs.json`, `outputs.json` | `none` (default), `up` or `down`. |
-| `pin`  | `inputs.json`, `outputs.json`, `pwm.json` | SysConfig pin name (e.g. `EPWM1_A`), only needed if the signal exists on several pins. |
+| Field | Lists | Meaning |
+|-------|-------|---------|
+| `bank`, `pin_num`  | `inputs.json`, `outputs.json` | GPIO number and GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3). |
+| `pull`             | `inputs.json` | `0` none, `1` up, `2` down. |
+| `base`, `channel`  | `pwm.json` | EPWM 0 to 14 on its own pins, channel 0 = A, 1 = B. EPWM15 triggers the ADC. |
+| `core`, `channel`  | `adc.json` | ADC 0 to 4, input 0 to 5. |
 
-The pin itself comes from `pin_num` (or `base`/`channel`), so `name` is free, e.g. `DO1`. The same pin may be offered in
-several lists, e.g. as output and as PWM; using it twice in the model is an error. An empty list (`[]`) is allowed, the
-block library is then left out.
-
-A board takes part once it has `simulink/sysconfig.json` with `{ "model_pins": true }`. Without this file nothing is
-added: only the pins in its `.syscfg` count, and the build warns about model pins that are missing there. To convert a
-board, remove the pins offered in the lists from the `.syscfg` of the model core, move pull-ups into the lists and add
-the file. A pin the model does not use is then not configured. Pins that always need a defined state stay in the
-`.syscfg` and must not be used by the model.
-
-`bank` is the GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3).
-`bank` and `pin_num` are compared with the SysConfig result. The complete SysConfig output is in
-`_BUILD/am263p4/<board>/syscfg/sysconfig.log`.
+The same pin may be offered in several lists, e.g. as output and as PWM; `model_build` stops if the model uses it twice.
+Do not offer pins in the lists that a `.syscfg` uses, this is not checked.
+After a change of a list run `build_libs` and `model_build` again.
 
 ---
 

@@ -1,6 +1,5 @@
 set(MABY_SYSCFG_PART    AM263P4 CACHE STRING "SysConfig part")
 set(MABY_SYSCFG_PACKAGE ZCZ_C   CACHE STRING "SysConfig package (ZCZ_C, ZCZ_S, ...)")
-set(MABY_SYSCFG_DEVICE  AM263Px CACHE STRING "SysConfig device (folder of the pin data)")
 
 set(MABY_SYSCFG_FILES
     ti_drivers_config.c
@@ -13,7 +12,6 @@ set(MABY_SYSCFG_FILES
 )
 
 set(MABY_SYSCFG_DIR  ${CMAKE_BINARY_DIR}/syscfg)
-set(MABY_SYSCFG_PINS ${MABY_GEN_DIR}/pins/${MDL}.json)
 
 set(MABY_SYSCFG_CORES)
 
@@ -29,37 +27,39 @@ function(maby_add_sysconfig core)
     set(MABY_SYSCFG_INCLUDES_${core} ${out}     PARENT_SCOPE)
 endfunction()
 
-function(maby_add_sysconfig_targets model_core)
+function(maby_add_sysconfig_targets)
     set(sources)
+    set(inputs)
+    set(stamp ${MABY_SYSCFG_DIR}/sysconfig.stamp)
+    set(cmd ${SYSCONFIG_CLI}
+        --product ${MCU_PLUS_SDK_PATH}/.metadata/product.json
+        --part    ${MABY_SYSCFG_PART}
+        --package ${MABY_SYSCFG_PACKAGE}
+    )
     foreach(core ${MABY_SYSCFG_CORES})
+        set(src ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/${core}/${core}.syscfg)
+        string(REPLACE "_" "-" context ${core})
+        list(APPEND inputs ${src})
         list(APPEND sources ${MABY_SYSCFG_SOURCES_${core}})
+        list(APPEND cmd --script ${src} --context ${context} --output ${MABY_SYSCFG_DIR}/${core})
     endforeach()
 
-    get_filename_component(syscfg_dir ${SYSCONFIG_CLI} DIRECTORY)
-    set(device_data ${syscfg_dir}/dist/deviceData/${MABY_SYSCFG_DEVICE}/${MABY_SYSCFG_DEVICE}.json)
-
-    set(cmd ${MABY_PYTHON} ${MABY_ROOT}/BSP/_build/gen_syscfg.py
-        --cli        ${SYSCONFIG_CLI}
-        --product    ${MCU_PLUS_SDK_PATH}/.metadata/product.json
-        --device-data ${device_data}
-        --part       ${MABY_SYSCFG_PART}
-        --package    ${MABY_SYSCFG_PACKAGE}
-        --board      ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}
-        --cores      ${MABY_SYSCFG_CORES}
-        --model-core ${model_core}
-        --model-code ${MABY_RTW_DIR}
-        --pins       ${MABY_SYSCFG_PINS}
-        --output     ${MABY_SYSCFG_DIR}
-    )
-
-    add_custom_target(sysconfig_auto
+    add_custom_command(OUTPUT ${stamp}
         COMMAND ${cmd}
+        COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
         BYPRODUCTS ${sources}
-        COMMENT "SysConfig check (board ${MABY_BSP_BOARD})"
+        DEPENDS ${inputs}
+        COMMENT "SysConfig (board ${MABY_BSP_BOARD})"
         VERBATIM
     )
+    add_custom_target(sysconfig_auto DEPENDS ${stamp})
 
-    add_custom_target(sysconfig COMMAND ${cmd} --force VERBATIM)
+    add_custom_target(sysconfig
+        COMMAND ${cmd}
+        COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+        COMMENT "SysConfig (board ${MABY_BSP_BOARD})"
+        VERBATIM
+    )
     foreach(core ${MABY_SYSCFG_CORES})
         add_custom_target(sysconfig_${core})
         add_dependencies(sysconfig_${core} sysconfig)

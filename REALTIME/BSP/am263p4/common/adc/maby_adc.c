@@ -11,6 +11,9 @@
 #define ADC_CHANNELS            6u
 #define ADC_SAMPLE_WINDOW       16u
 #define ADC_POWER_UP_US         500u
+#define ADC_REF_GROUPS          3u
+#define ADC_REF_SETTLE_US       800u
+#define ADC_REF_MONITOR_US      1u
 
 #define ADC_TRIG_EPWM           15u
 #define ADC_TRIG_EPWM_BASE      (CSL_CONTROLSS_G0_EPWM0_U_BASE + (ADC_TRIG_EPWM * 0x1000u))
@@ -24,6 +27,7 @@ typedef struct {
 } MABY_ADC_CORE;
 
 static MABY_ADC_CORE g_adc[ADC_CORES];
+static bool g_adc_ref_ready[ADC_REF_GROUPS];
 static bool g_adc_trig_ready = false;
 
 static uint32_t adc_base(uint8_t core) {
@@ -76,21 +80,37 @@ static MABY_RET adc_trig_init(void) {
     return MABY_OK;
 }
 
-static void adc_core_power_up(uint8_t core) {
+static MABY_RET adc_ref_init(uint8_t core) {
+    uint32_t group = ((uint32_t)core + 1u) / 2u;
+    if (g_adc_ref_ready[group]) return MABY_OK;
+
+    SOC_enableAdcInternalReference(core, TRUE);
+    ClockP_usleep(ADC_REF_SETTLE_US);
+    SOC_enableAdcReferenceMonitor(core, TRUE);
+    ClockP_usleep(ADC_REF_MONITOR_US);
+    if (SOC_getAdcReferenceStatus(core) != TRUE) return MABY_ERR;
+
+    g_adc_ref_ready[group] = true;
+    return MABY_OK;
+}
+
+static MABY_RET adc_core_power_up(uint8_t core) {
+    if (adc_ref_init(core) != MABY_OK) return MABY_ERR;
+
     uint32_t base = adc_base(core);
-    SOC_enableAdcReference(core);
     ADC_setPrescaler(base, ADC_CLK_DIV_3_0);
     ADC_setMode(base, ADC_RESOLUTION_12BIT, ADC_MODE_SINGLE_ENDED);
     ADC_setInterruptPulseMode(base, ADC_PULSE_END_OF_CONV);
     ADC_enableConverter(base);
     ClockP_usleep(ADC_POWER_UP_US);
     g_adc[core].powered = true;
+    return MABY_OK;
 }
 
 MABY_RET maby_adc_create(uint8_t core, uint8_t channel) {
     if (!adc_valid(core, channel)) return MABY_ERR;
     if (!g_adc_trig_ready && adc_trig_init() != MABY_OK) return MABY_ERR;
-    if (!g_adc[core].powered) adc_core_power_up(core);
+    if (!g_adc[core].powered && adc_core_power_up(core) != MABY_OK) return MABY_ERR;
 
     uint32_t base = adc_base(core);
     ADC_setupSOC(base, (ADC_SOCNumber)channel, ADC_TRIGGER_EPWM15_SOCA, (ADC_Channel)channel, ADC_SAMPLE_WINDOW);

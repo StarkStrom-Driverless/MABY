@@ -13,11 +13,8 @@
 /**
  * Import the modules used in this configuration.
  */
-const adc        = scripting.addModule("/drivers/adc/adc", {}, false);
-const epwm       = scripting.addModule("/drivers/epwm/epwm", {}, false);
 const flash      = scripting.addModule("/board/flash/flash", {}, false);
 const flash1     = flash.addInstance();
-const gpio       = scripting.addModule("/drivers/gpio/gpio", {}, false);
 const ipc        = scripting.addModule("/drivers/ipc/ipc");
 const rti        = scripting.addModule("/drivers/rti/rti", {}, false);
 const rti1       = rti.addInstance();
@@ -75,34 +72,6 @@ rti1.continueOnSuspend = true;
 rti1.counter0Enable    = true;
 rti1.cntr0OpFreq       = 100000000;
 rti1.RTI.$assign       = "RTI4";
-
-const soc_ctrl_adc    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_adc", {}, false);
-const soc_ctrl_adc1   = soc_ctrl_adc.addInstance({}, false);
-soc_ctrl_adc1.$name   = "soc_ctrl_adc0";
-const soc_ctrl        = scripting.addModule("/drivers/soc_ctrl/soc_ctrl", {}, false);
-soc_ctrl.soc_ctrl_adc = soc_ctrl_adc1;
-adc.adcReferences     = soc_ctrl_adc1;
-
-const soc_ctrl_cmpss    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_cmpss", {}, false);
-const soc_ctrl_cmpss1   = soc_ctrl_cmpss.addInstance({}, false);
-soc_ctrl_cmpss1.$name   = "soc_ctrl_cmpss0";
-soc_ctrl.soc_ctrl_cmpss = soc_ctrl_cmpss1;
-
-const soc_ctrl_ecap    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_ecap", {}, false);
-const soc_ctrl_ecap1   = soc_ctrl_ecap.addInstance({}, false);
-soc_ctrl_ecap1.$name   = "soc_ctrl_ecap0";
-soc_ctrl.soc_ctrl_ecap = soc_ctrl_ecap1;
-
-const soc_ctrl_epwm    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_epwm", {}, false);
-const soc_ctrl_epwm1   = soc_ctrl_epwm.addInstance({}, false);
-soc_ctrl_epwm1.$name   = "soc_ctrl_epwm0";
-epwm.epwmTbClkSync     = soc_ctrl_epwm1;
-soc_ctrl.soc_ctrl_epwm = soc_ctrl_epwm1;
-
-const soc_ctrl_sdfm    = scripting.addModule("/drivers/soc_ctrl/v0/subModules/soc_ctrl_sdfm", {}, false);
-const soc_ctrl_sdfm1   = soc_ctrl_sdfm.addInstance({}, false);
-soc_ctrl_sdfm1.$name   = "soc_ctrl_sdfm0";
-soc_ctrl.soc_ctrl_sdfm = soc_ctrl_sdfm1;
 
 debug_log.enableCssLog             = false;
 debug_log.enableUartLog            = true;

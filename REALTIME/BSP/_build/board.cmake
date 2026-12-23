@@ -56,12 +56,3 @@ if(MABY_RTW_OTHER AND NOT EXISTS ${MABY_RTW_DIR}/${MDL}.c)
     message(FATAL_ERROR "Model '${MDL}' was generated for ${MABY_RTW_OTHER}, but not for '${MABY_BOARD}' (${MABY_BOARD_SOURCE}) "
                         "-> run model_build('${MDL}', '${MABY_BOARD}') in MATLAB")
 endif()
-
-if(EXISTS ${MABY_GEN_DIR}/pins/${MDL}.json)
-    file(READ ${MABY_GEN_DIR}/pins/${MDL}.json MABY_PINS_JSON)
-    string(JSON MABY_PINS_BOARD ERROR_VARIABLE MABY_PINS_ERROR GET "${MABY_PINS_JSON}" board)
-    if(NOT MABY_PINS_BOARD STREQUAL MABY_BOARD)
-        message(FATAL_ERROR "${MABY_GEN_DIR}/pins/${MDL}.json belongs to board '${MABY_PINS_BOARD}', not to '${MABY_BOARD}' "
-                            "-> run model_build('${MDL}', '${MABY_BOARD}') in MATLAB again")
-    endif()
-endif()

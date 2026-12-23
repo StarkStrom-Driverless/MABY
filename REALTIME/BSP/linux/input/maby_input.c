@@ -13,7 +13,8 @@
 #include <errno.h>
 
 
-int32_t maby_input_create(MABY_PIN pin_id) {
+MABY_RET maby_input_create(MABY_PIN pin_id, MABY_INPUT_PULL pull) {
+    (void) pull;
 
 
     if (mkdir("dev/input/", 0755) == -1 && errno != EEXIST) {

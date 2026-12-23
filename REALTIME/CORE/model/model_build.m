@@ -6,8 +6,7 @@ function model_build(mdl, target, elf)
 %   model_build(mdl, target, elf)    also fills the A2L ECU addresses from that ELF
 %
 % Puts the libraries of the board on the path (see maby_board). Output in _BUILD/gen/<board>/, e.g.
-% _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code), <mdl>_ert_rtw/<mdl>.a2l and
-% pins/<mdl>.json (pins used by the MABY blocks, input of the SysConfig step).
+% _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code) and <mdl>_ert_rtw/<mdl>.a2l.
 % Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
 % addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<board>/<mdl>.
 %
@@ -51,7 +50,6 @@ function model_build(mdl, target, elf)
 
     slbuild(mdl);
 
-    model_export_pins(mdl, board, fullfile(outDir, 'pins'));
     model_export_a2l(mdl, elf, outDir);
 
 end
@@ -107,6 +105,7 @@ function model_check_pins(mdl, board, jsonDir)
         names = cellfun(@(p) p.name, pins, 'UniformOutput', false);
         blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
         for b = 1:numel(blks)
+        kinds{k, 5} = blks;
             pin = get_param(blks{b}, kinds{k, 3});
             entry = pins(strcmp(pin, names));
             if isempty(entry)
@@ -125,6 +124,7 @@ function model_check_pins(mdl, board, jsonDir)
             board, board, strjoin(regexprep(stale, '\s+', ' '), '\n  '));
     end
 end
+    check_double_pins(kinds);
 
 function ok = eval_pin(blk, entry)
     try
@@ -138,31 +138,35 @@ function ok = eval_pin(blk, entry)
     ok = ~isempty(fields) && all(cellfun(@(f) isequal(values.(f), entry.(f)), fields));
 end
 
-function model_export_pins(mdl, board, pinDir)
-    kinds = pin_kinds();
-    entries = {};
+function check_double_pins(kinds)
+    pads = {};
+    users = {};
     for k = 1:size(kinds, 1)
-        blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
+        blks = kinds{k, 5};
         for b = 1:numel(blks)
-            entries{end + 1} = struct( ...
-                'block',  regexprep(blks{b}, '\s+', ' '), ...
-                'type',   kinds{k, 2}, ...
-                'pin',    get_param(blks{b}, kinds{k, 3}), ...
-                'values', mask_values(blks{b})); %#ok<AGROW>
+            v = mask_values(blks{b});
+            switch kinds{k, 2}
+                case {'input', 'output'}
+                    pads{end + 1} = sprintf('GPIO%d', v.pin_num); %#ok<AGROW>
+                case 'pwm'
+                    pads{end + 1} = sprintf('GPIO%d', 43 + 2 * v.base + v.channel); %#ok<AGROW>
+                case 'adc'
+                    pads{end + 1} = sprintf('ADC%d_AIN%d', v.core, v.channel); %#ok<AGROW>
+            end
+            users{end + 1} = sprintf('%s (%s %s)', regexprep(blks{b}, '\s+', ' '), kinds{k, 2}, ...
+                get_param(blks{b}, kinds{k, 3})); %#ok<AGROW>
         end
     end
-
-    if ~exist(pinDir, 'dir')
-        mkdir(pinDir);
+    msgs = {};
+    for pad = unique(pads)
+        same = users(strcmp(pads, pad{1}));
+        if numel(same) > 1
+            msgs{end + 1} = sprintf('%s: %s', pad{1}, strjoin(same, ', ')); %#ok<AGROW>
+        end
     end
-    file = fullfile(pinDir, [mdl '.json']);
-    fid = fopen(file, 'w', 'n', 'UTF-8');
-    if fid < 0
-        error('model_build:pins', '%s kann nicht geschrieben werden', file);
+    if ~isempty(msgs)
+        error('model_build:double', 'Pins sind im Modell doppelt belegt:\n  %s', strjoin(msgs, '\n  '));
     end
-    fprintf(fid, '%s\n', jsonencode(struct('model', mdl, 'board', board, 'blocks', {entries}), 'PrettyPrint', true));
-    fclose(fid);
-    fprintf('Pins: %d -> %s\n', numel(entries), file);
 end
 
 function values = mask_values(blk)

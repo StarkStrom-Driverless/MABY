@@ -15,7 +15,8 @@ def generate(ctx):
     box.start(MabySFuncCFuncBuilder("sl_maby_input_create")
               .param.uint8("bank")
               .param.uint8("pin_num")
-              .call("maby_input_create(GPIO(bank, pin_num))"))
+              .param.uint8("pull")
+              .call("maby_input_create(GPIO(bank, pin_num), (MABY_INPUT_PULL)pull)"))
 
     box.output(MabySFuncCFuncBuilder("sl_maby_input_read")
                .param.uint8("bank")

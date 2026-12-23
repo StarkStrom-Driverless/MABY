@@ -7,7 +7,7 @@ The model lives in `CORE/model/model.slx`.
 | `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py`, builds the block libraries (input, output, adc, pwm, can, eth) of one board into `_BUILD/gen/<board>/simulink/<lib>/` and puts them on the MATLAB path. Run once per board and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
 | `maby_board.m`  | `COMMON/simulink/` | Puts the libraries of a board that are already built on the path of this MATLAB session, or shows whose are on it. |
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
-| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/<board>/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:

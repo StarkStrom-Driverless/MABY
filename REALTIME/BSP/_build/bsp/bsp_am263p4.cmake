@@ -1,6 +1,6 @@
 set(MABY_BSP_TGTCFG_INCLUDE ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/tgtcfg)
 
-set(MABY_PYTHON python3 CACHE FILEPATH "Python for the SysConfig step and the SDK boot tools")
+set(MABY_PYTHON python3 CACHE FILEPATH "Python for the SDK boot tools")
 
 include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
@@ -10,6 +10,7 @@ set(MABY_BSP_CORE_eth   r5fss1_1)
 
 set(MABY_BSP_SOURCES_COMMON
     ${MABY_ROOT}/BSP/am263p4/common/uart/maby_uart.c
+    ${MABY_ROOT}/BSP/am263p4/common/pinmux/maby_pinmux.c
     ${MABY_ROOT}/BSP/am263p4/common/input/maby_input.c
     ${MABY_ROOT}/BSP/am263p4/common/output/maby_output.c
     ${MABY_ROOT}/BSP/am263p4/common/ipc/maby_ipc.c
@@ -105,7 +106,7 @@ foreach(prog model can eth)
     set(MABY_BSP_LINK_DEPENDS_${prog} ${linker} ${MABY_ROOT}/BSP/am263p4/common/shm_memory.cmd ${MABY_ROOT}/BSP/am263p4/common/shm_sections.cmd)
 endforeach()
 
-maby_add_sysconfig_targets(${MABY_BSP_CORE_model})
+maby_add_sysconfig_targets()
 
 set(MABY_SDK_BOARD  am263px-lp   CACHE STRING   "SDK board folder of the prebuilt bootloaders (am263px-lp, am263px-cc)")
 set(MABY_FLASH_PORT /dev/ttyACM0 CACHE STRING   "UART used by am263p4-flash")

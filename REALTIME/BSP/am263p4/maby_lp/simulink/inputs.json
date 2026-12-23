@@ -1,15 +1,15 @@
 [
-    { "name": "DI1", "bank": 0, "pin_num": 93 },
-    { "name": "DI2", "bank": 0, "pin_num": 94 },
-    { "name": "DI3", "bank": 0, "pin_num": 95 },
-    { "name": "DI4", "bank": 0, "pin_num": 96 },
-    { "name": "DO1_FAULT_N", "bank": 0, "pin_num": 16, "sysconfig": { "pull": "up" } },
-    { "name": "DO2_FAULT_N", "bank": 0, "pin_num": 44, "sysconfig": { "pull": "up" } },
-    { "name": "DO3_FAULT_N", "bank": 0, "pin_num": 52, "sysconfig": { "pull": "up" } },
-    { "name": "DO4_FAULT_N", "bank": 0, "pin_num": 56, "sysconfig": { "pull": "up" } },
-    { "name": "DO5_FAULT_N", "bank": 0, "pin_num": 58, "sysconfig": { "pull": "up" } },
-    { "name": "DO6_FAULT_N", "bank": 0, "pin_num": 18, "sysconfig": { "pull": "up" } },
-    { "name": "DO7_FAULT_N", "bank": 0, "pin_num": 17, "sysconfig": { "pull": "up" } },
-    { "name": "DO8_FAULT_N", "bank": 0, "pin_num": 15, "sysconfig": { "pull": "up" } },
-    { "name": "DO9_FAULT_N", "bank": 0, "pin_num": 70, "sysconfig": { "pull": "up" } }
+    { "name": "DI1", "bank": 0, "pin_num": 93, "pull": 0 },
+    { "name": "DI2", "bank": 0, "pin_num": 94, "pull": 0 },
+    { "name": "DI3", "bank": 0, "pin_num": 95, "pull": 0 },
+    { "name": "DI4", "bank": 0, "pin_num": 96, "pull": 0 },
+    { "name": "DO1_FAULT_N", "bank": 0, "pin_num": 16, "pull": 1 },
+    { "name": "DO2_FAULT_N", "bank": 0, "pin_num": 44, "pull": 1 },
+    { "name": "DO3_FAULT_N", "bank": 0, "pin_num": 52, "pull": 1 },
+    { "name": "DO4_FAULT_N", "bank": 0, "pin_num": 56, "pull": 1 },
+    { "name": "DO5_FAULT_N", "bank": 0, "pin_num": 58, "pull": 1 },
+    { "name": "DO6_FAULT_N", "bank": 0, "pin_num": 18, "pull": 1 },
+    { "name": "DO7_FAULT_N", "bank": 0, "pin_num": 17, "pull": 1 },
+    { "name": "DO8_FAULT_N", "bank": 0, "pin_num": 15, "pull": 1 },
+    { "name": "DO9_FAULT_N", "bank": 0, "pin_num": 70, "pull": 1 }
 ]
