@@ -1,22 +1,28 @@
 # Platform Evaluation
 
-```{todo}
-- Goal: which platform runs the MABY stack with a constant cycle and small timer-to-task jitter
-- All measurements with the MABY stack, no synthetic benchmarks
-```
+The evaluation answers which platform runs the MABY stack with a constant cycle and a small timer-to-task jitter. All values were measured with the MABY stack itself in endurance runs, not with a synthetic benchmark.
 
 ## Setup
 
 ### Measured Systems
 
+Three systems run the same MABY stack with the same cycle time of 2 ms. The two Linux images are built with Yocto from `LINUX_RT`. They use the same kernel version, timer settings and isolation options and differ in the preemption model.
+
+```{table} Measured systems
+| | Linux | PREEMPT_RT | AM263P4 |
+|---|---|---|---|
+| Hardware | Raspberry Pi 4 | Raspberry Pi 4 | TI AM263P4 |
+| CPU | 4x Cortex-A72 | 4x Cortex-A72 | Cortex-R5F |
+| OS | Linux 6.12 | Linux 6.12 | FreeRTOS |
+| Preemption | `PREEMPT` | `PREEMPT_RT` | RTOS kernel |
+| Memory | L1 per core, shared L2, DRAM | L1 per core, shared L2, DRAM | Model code in TCM, L1 |
+| Isolated cores | 2 and 3 | 2 and 3 | One core for the model |
+```
+
+The CPUs are different. Absolute execution times are therefore only comparable between the two Linux systems, while jitter and the margin to the deadline can be compared across all three.
+
 ```{todo}
-- Table with hardware, kernel/OS, memory system and isolation of the three systems
-  - Raspberry Pi 4 (Cortex-A72, shared 1 MB L2): Linux standard kernel 6.12 as reference
-  - Raspberry Pi 4: Linux PREEMPT_RT 6.12
-  - TI AM263P4 (Cortex-R5F, TCM): FreeRTOS
-- Same MABY stack, same Simulink model and same cycle time (2 ms) on all systems
-- Linux images built with Yocto from `LINUX_RT`, cyclic task on isolated core 2
-- Limit: different CPUs, absolute execution times are not comparable, jitter and margin to the deadline are
+- `maby` sets no CPU affinity, so without `taskset` it runs on cores 0 and 1 together with the load and not on the isolated cores. Confirm how the runs were started
 ```
 
 ```{figure} /DOC/sphinx/img/Eval-Systems.drawio.svg
@@ -27,22 +33,30 @@ Measured systems with the same MABY stack
 
 ### Load Scenarios
 
+On the Raspberry Pi 4 the load is generated with `stress-ng --memrate N`, where `N` is the number of workers. The workers read and write memory continuously and so stress the shared L2 cache and the memory bus, which core isolation does not separate. Three levels were measured: Idle without load, memrate 1 and memrate 2. The AM263P4 was measured without an additional load.
+
 ```{todo}
-- Memory load with `stress-ng --memrate N`, levels 0–3, on the non-isolated cores
-- Why memory load: stresses the shared L2 cache and the memory bus
-- CAN and Ethernet traffic as in the vehicle
+- CAN and Ethernet traffic during the runs
 ```
 
 ## Measurement Method
 
-```{todo}
-- Time stamps with `maby_perf_mon`: timer expiry, task start, model start/end, outputs written
-- Derived values: timer-to-task latency, cycle period, execution time, overruns
-- Cache counters: `perf` on Linux, PMU of the R5F on FreeRTOS, L2 refills only on the Pi 4, normalized per cycle
-- Run duration, number of cycles and repetitions
-- Maximum and 99.99 % percentile as worst case over all repetitions, average as mean
-- Evaluation with `LINUX_RT/bench/evaluate.py`
+`maby_perf_mon` takes a time stamp when the timer has fired, when the model task starts, after the model step and after CAN and Ethernet have been notified. Four values are derived from them:
+
+```{table} Derived values
+| Value | Meaning |
+|---|---|
+| MCI | Cycle interval, time between two starts of the model task |
+| MTJ | Timer-to-task latency, from the timer time stamp to the start of the model task |
+| MET | Model execution time, from the start of the model task to the end of the model step |
+| XET | Total execution time, from the start of the model task to the notification of CAN and Ethernet |
 ```
+
+On Linux the timer time stamp is taken in the timer thread after it has woken up, on the AM263P4 in the timer interrupt. A late wake-up of the timer thread is therefore not part of MTJ and only visible in MCI.
+
+`maby_pmu` counts the L1 cache misses, instructions and CPU cycles of every model cycle, with `perf_event_open` on Linux and with the PMU of the Cortex-R5F on the AM263P4.
+
+There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles on Linux and 308,774 cycles on the AM263P4. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum. The figures are generated with `LINUX_RT/bench/plot_maby.py`.
 
 ```{figure} /DOC/sphinx/img/Eval-Timestamps.drawio.svg
 :width: 100%
@@ -62,6 +76,10 @@ Under high load both kernels spread more: 70.7 % of the intervals on standard Li
 
 ```{todo}
 - Repeat standard Linux Idle with the CPU governor `performance`: the run needs about as many CPU cycles as PREEMPT_RT Idle but about twice the time, so the CPU clock was probably lower
+```
+
+```{raw} latex
+\clearpage
 ```
 
 ```{figure} /DOC/sphinx/img/Eval-Memrate2-Time.svg
@@ -97,7 +115,7 @@ The AM263P4 is clearly the most predictable system. All of its cycle intervals a
 Normal load (memrate 1) and AM263P4: cycle interval, latency and execution times with minimum and maximum. The y-axis shows the number of model cycles per histogram bin. The bins are 1 µs wide near the center and up to 100 µs wide further out
 ```
 
-The cache misses show the same picture. The program code of the model core is located in the TCM, so the AM263P4 has no L1 I-cache misses. The absolute counts of the two CPUs are not directly comparable.
+The program code of the model core is located in the TCM, so the AM263P4 has no L1 I-cache misses. The absolute counts of the two CPUs are not directly comparable.
 
 ```{table} Normal load (memrate 1) and AM263P4: L1 cache misses per model cycle
 | System | I-cache min | I-cache max | D-cache min | D-cache max |
@@ -113,31 +131,79 @@ The cache misses show the same picture. The program code of the model core is lo
 
 ### Latency and Jitter
 
-```{todo}
-- One histogram per system, one line per load level, logarithmic count axis
-- Table: average, 99.99 % percentile and maximum per system and load level
+The following table summarizes both steps. 99.99 % of all cycles stay at or below the percentile, so about 30 cycles per run are above it.
+
+```{table} Timer-to-task latency (MTJ) and deviation of the cycle interval (MCI) from 2,000 µs, all values in µs
+| System | MTJ med. | MTJ 99.99 % | MTJ max | MCI med. | MCI 99.99 % | MCI max |
+|---|---:|---:|---:|---:|---:|---:|
+| Linux, Idle | 28 | 130 | 301 | 1 | 179 | 273 |
+| Linux, memrate 1 | 43 | 108 | 1,182 | 2 | 199 | 3,006 |
+| Linux, memrate 2 | 54 | 137 | 436 | 5 | 129 | 3,911 |
+| PREEMPT_RT, Idle | 11 | 36 | 39 | 0 | 30 | 39 |
+| PREEMPT_RT, memrate 1 | 34 | 87 | 97 | 2 | 93 | 123 |
+| PREEMPT_RT, memrate 2 | 46 | 92 | 125 | 4 | 110 | 176 |
+| AM263P4, FreeRTOS | 5 | 9 | 10 | 0 | 4 | 5 |
 ```
+
+Median and percentile are read from the histograms. Where a bin is wider than 1 µs, its upper limit is given.
+
+On standard Linux the maximum is far above the 99.99 % percentile, so the worst case consists of a few single events. On PREEMPT_RT and on the AM263P4 both values are close together. The load raises the median latency on both Linux kernels, but only standard Linux shows outliers in the range of milliseconds.
 
 ### Execution Time and Deadline
 
-```{todo}
-- Execution time of the model per system and load level
-- Margin to the 2 ms deadline, overruns
+The margin is what is left of the 2 ms period after the maximum MTJ and the maximum XET. The two maxima do not have to occur in the same cycle, so this is a cautious estimate.
+
+```{table} Execution times and margin to the deadline, all values in µs
+| System | MET med. | MET 99.99 % | MET max | XET med. | XET 99.99 % | XET max | Margin |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Linux, Idle | 4 | 15 | 77 | 17 | 33 | 250 | 1,449 |
+| Linux, memrate 1 | 8 | 35 | 46 | 23 | 58 | 66 | 752 |
+| Linux, memrate 2 | 10 | 35 | 130 | 28 | 59 | 339 | 1,225 |
+| PREEMPT_RT, Idle | 2 | 7 | 10 | 9 | 16 | 25 | 1,936 |
+| PREEMPT_RT, memrate 1 | 8 | 35 | 43 | 26 | 58 | 69 | 1,834 |
+| PREEMPT_RT, memrate 2 | 10 | 39 | 57 | 33 | 67 | 83 | 1,792 |
+| AM263P4, FreeRTOS | 8 | 12 | 12 | 10 | 14 | 15 | 1,975 |
+```
+
+Measured from the timer time stamp, all systems finish well within the period. The execution time is not the critical part. Under load PREEMPT_RT is not faster than standard Linux, neither in the median nor in the 99.99 % percentile.
+
+The margin does not contain a late wake-up of the timer thread. On standard Linux each of the two load runs has one interval that is more than one period too long, with 5,006 µs and 5,911 µs. In both cases the model task started more than 2 ms late, so this cycle missed its deadline. The runs on PREEMPT_RT and on the AM263P4 contain no such interval.
+
+```{raw} latex
+\clearpage
 ```
 
 ### Influence of Cache Misses
 
-```{todo}
-- One plot: maximum latency and execution time over L2 refills per cycle (Pi 4)
-- Core isolation protects CPU time, not the shared L2 cache
-- No hardware cache partitioning on the Cortex-A72 → misses caused by other cores cannot be prevented
-- Correlation is not causation: memory load also increases bus contention
+```{table} L1 cache misses, instructions and CPU cycles per model cycle, median
+| System | I-cache misses | D-cache misses | Instructions | CPU cycles |
+|---|---:|---:|---:|---:|
+| Linux, Idle | 735 | 197 | 9,727 | 20,223 |
+| Linux, memrate 1 | 791 | 237 | 9,727 | 56,831 |
+| Linux, memrate 2 | 751 | 211 | 9,599 | 68,607 |
+| PREEMPT_RT, Idle | 807 | 221 | 10,367 | 20,991 |
+| PREEMPT_RT, memrate 1 | 799 | 215 | 10,367 | 60,415 |
+| PREEMPT_RT, memrate 2 | 783 | 253 | 10,367 | 70,655 |
+| AM263P4, FreeRTOS | 0 | 0 | 2,527 | 6,591 |
 ```
+
+The values are the upper limits of the histogram bins.
+
+On both Linux kernels the memory load hardly changes the number of instructions and L1 misses, but the median of the CPU cycles is about three times as high. The model cycle executes the same work and waits longer. This fits to L1 misses that take longer to serve while the load uses the shared L2 cache and the memory bus. The runs do not prove this, because L2 misses were not measured and the histograms do not show which values belong to the same cycle.
+
+On the AM263P4 the model code is located in the TCM and causes no I-cache misses. 94 % of the cycles also have no D-cache miss, and the maximum is 206.
 
 ## Conclusion
 
-```{todo}
-- Comparison Linux / PREEMPT_RT / FreeRTOS
-- Scheduling is only one part of real-time capability, the memory system is the other
-- Consequence for the MABY architecture
-```
+- **Standard Linux** is fast enough on average, but does not limit the worst case. Under load single cycles started more than one period late.
+- **PREEMPT_RT** does not compute faster under load, but keeps the deviation of the cycle interval at or below 176 µs in all runs. If the MABY stack runs on Linux, it should use PREEMPT_RT.
+- **AM263P4 with FreeRTOS** is the most predictable system. The cycle interval deviates by at most 5 µs and the total execution time is at most 15 µs.
+
+For functions with tight timing requirements the AM263P4 is the better choice. PREEMPT_RT is suitable when the function tolerates a jitter in the range of 200 µs. The CPU cycles under load also show that scheduling is only one part of real-time capability. The memory system is the other part, and PREEMPT_RT does not change it.
+
+The results have the following limits:
+
+- There is only one run of about 10 minutes per configuration. The measured maximum is not a guaranteed upper bound.
+- The AM263P4 was measured without an additional load.
+- The CPUs are different, so the execution times of the Raspberry Pi 4 and the AM263P4 are not directly comparable.
+- Standard Linux Idle probably ran at a lower CPU clock than the other runs.

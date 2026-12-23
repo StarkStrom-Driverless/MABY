@@ -13,6 +13,5 @@ selection
 fundamentals
 maby_architecture
 platform_evaluation
-mcu_tests
 summary
 ```
