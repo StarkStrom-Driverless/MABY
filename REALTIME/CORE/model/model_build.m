@@ -1,10 +1,11 @@
 %% 
-function model_build(mdl, elf)
+function model_build(mdl, target, elf)
 % model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
 %
-%   model_build              builds 'model'
-%   model_build(mdl)         builds another model
-%   model_build(mdl, elf)    also fills the A2L ECU addresses from that ELF
+%   model_build                      builds 'model' for the active board
+%   model_build(mdl)                 builds another model
+%   model_build(mdl, target)         switches to a board first, e.g. 'am263p4/maby_lp' (see maby_board)
+%   model_build(mdl, target, elf)    also fills the A2L ECU addresses from that ELF
 %
 % Builds for the active board (build_libs / maby_board). Output in _BUILD/gen/<board>/, e.g.
 % _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code), <mdl>_ert_rtw/<mdl>.a2l and
@@ -24,12 +25,17 @@ function model_build(mdl, elf)
     root   = fileparts(fileparts(here));
     addpath(here);
     addpath(fullfile(root, 'COMMON', 'simulink'));
-    [board, outDir] = maby_board();
+    if nargin < 2 || isempty(target)
+        [board, outDir] = maby_board();
+    else
+        [board, outDir] = maby_board(target);
+        active = onCleanup(@() fprintf('Aktives Board: %s\n', board));
+    end
     if isempty(board)
         error('model_build:libs', 'Kein Board aktiv - zuerst build_libs ausfuehren');
     end
     fprintf('model_build: %s, Board %s\n', mdl, board);
-    if nargin < 2 || isempty(elf)
+    if nargin < 3 || isempty(elf)
         elf = fullfile(root, '_BUILD', 'linux', mdl);
     end
 

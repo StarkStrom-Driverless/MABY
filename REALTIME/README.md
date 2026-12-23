@@ -94,12 +94,15 @@ build_libs('am263p4/lp')    % build the libraries of a board and make it active
 build_libs                  % same for the active board (without one: am263p4/lp)
 maby_board('am263p4/lp')    % switch to a board that is already built
 maby_board                  % show the active board
+
+model_build('model', 'am263p4/lp')    % switch to a board and build the model for it
+model_build                           % build it for the active board
 ```
 
 Everything generated for a board is kept in `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The
 libraries have the same names for all boards, only those of the active board are on the MATLAB path. The active board is
 stored in `_BUILD/board`, which `model_build`, the Simulink build buttons and the Linux build read as well. Opening
-the model restores the path after a MATLAB restart. After a switch, run `model_build` once for that board.
+the model restores the path after a MATLAB restart. After a switch with `maby_board`, run `model_build` once for that board.
 
 If the model uses a pin or message the active board does not have, `model_build` stops and lists the blocks. A block keeps
 its pin when the board is switched.
