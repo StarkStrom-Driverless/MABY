@@ -73,14 +73,14 @@ prefill 2 3 "echo 55 > dev/adc/A0"
 
 # --- Fenster 3 ---
 prefill 3 0 "cmake -S . -B _BUILD/linux   -DTGTSYS=linux"
-prefill 3 1 "cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4"
+prefill 3 1 "cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4"
 prefill 3 2 ""
 prefill 3 3 ""
 
 # --- Fenster 4 ---
-prefill 4 0 "clear && cmake -S . -B _BUILD/am263p4   -DTGTSYS=am263p4"
-prefill 4 1 "clear && cmake --build _BUILD/am263p4"
-prefill 4 2 "clear && cmake --build _BUILD/am263p4 --target am263p4-jtag"
+prefill 4 0 "clear && cmake -S . -B _BUILD/am263p4/lp   -DTGTSYS=am263p4"
+prefill 4 1 "clear && cmake --build _BUILD/am263p4/lp"
+prefill 4 2 "clear && cmake --build _BUILD/am263p4/lp --target am263p4-jtag"
 prefill 4 3 "clear && tio -b 115200 /dev/ttyACM0"
 
 # --- Fenster 4 ---

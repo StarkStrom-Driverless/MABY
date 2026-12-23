@@ -44,7 +44,7 @@ Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).
 2. Build and load:
 
    ```shell
-   cmake --build _BUILD/am263p4 --target am263p4-jtag
+   cmake --build _BUILD/am263p4/lp --target am263p4-jtag
    ```
 
 If the XDS110 does not connect (error `-260`), reconnect USB, close any open CCS debug session and try again.

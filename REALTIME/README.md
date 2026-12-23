@@ -54,7 +54,7 @@ several targets (currently **Linux** for simulation and the **TI AM263P4** Launc
 | Linux      | GCC, `vcan` kernel module |
 | AM263P4    | TI MCU+ SDK `am263px`, TI ARM-CLANG (`ti-cgt-armllvm`), SysConfig, CCS (for JTAG) |
 
-The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4 --target maby-help`.
+The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4/lp --target maby-help`.
 
 ---
 
@@ -98,8 +98,8 @@ maby_board                  % show the active board
 
 Everything generated for a board is kept in `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The
 libraries have the same names for all boards, only those of the active board are on the MATLAB path. The active board is
-stored in `_BUILD/board`, which `model_build` and CMake read as well. Opening the model restores the path after a MATLAB
-restart. After a switch, run `model_build` before the CMake build.
+stored in `_BUILD/board`, which `model_build`, the Simulink build buttons and the Linux build read as well. Opening
+the model restores the path after a MATLAB restart. After a switch, run `model_build` once for that board.
 
 If the model uses a pin or message the active board does not have, `model_build` stops and lists the blocks. A block keeps
 its pin when the board is switched.
@@ -113,19 +113,22 @@ A new board only needs its folder `BSP/<platform>/<board>/` with `simulink/*.jso
 ### Configure (once per target)
 
 ```shell
-cmake -S . -B _BUILD/linux   -DTGTSYS=linux
-cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4
+cmake -S . -B _BUILD/linux -DTGTSYS=linux
+cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4
+cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 ```
 
-CMake builds for the active board of `build_libs` / `maby_board` and configures itself again when it changes. A fixed board
-is set with `-DMABY_BSP_BOARD=<board>`, `-DMABY_BSP_BOARD=` follows the active board again. Configuring stops if the
-model was not generated for the selected board.
+On the AM263P4 every board has its own build folder `_BUILD/am263p4/<board>`. The folder name selects the board, so the
+images of all boards exist side by side and do not depend on the active board of `build_libs` / `maby_board`. In a folder
+with another name the board is set with `-DMABY_BSP_BOARD=<board>` when configuring. `_BUILD/linux` follows the active board.
+Configuring stops if the model was not generated for the board.
 
 ### Compile
 
 ```shell
 cmake --build _BUILD/linux
-cmake --build _BUILD/am263p4
+cmake --build _BUILD/am263p4/lp
+cmake --build _BUILD/am263p4/maby_lp
 ```
 
 The `model` program is only built when generated model code exists (`model_build` was run).
@@ -154,7 +157,7 @@ A pin selected in an input, output, ADC or PWM block does not have to be entered
 1. `model_build` writes the pins of all active MABY blocks (subsystems and referenced models included, commented
    blocks excluded) to `_BUILD/gen/<board>/pins/<model>.json`.
 2. `cmake --build` runs `BSP/_build/gen_syscfg.py`. It copies `BSP/am263p4/<board>/<core>/<core>.syscfg` to
-   `_BUILD/am263p4/syscfg/<board>/<core>/` and appends the model pins to the file of the core `model` runs on.
+   `_BUILD/am263p4/<board>/syscfg/<core>/` and appends the model pins to the file of the core `model` runs on.
 3. SysConfig runs on these copies, for all cores in one call, so a pin used by two cores is an error.
    It only runs when something changed.
 
@@ -184,7 +187,7 @@ the file. A pin the model does not use is then not configured. Pins that always 
 
 `bank` is the GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3).
 `bank` and `pin_num` are compared with the SysConfig result. The complete SysConfig output is in
-`_BUILD/am263p4/syscfg/<board>/sysconfig.log`.
+`_BUILD/am263p4/<board>/syscfg/sysconfig.log`.
 
 ---
 
@@ -217,7 +220,7 @@ Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).
 2. Build and load:
 
    ```shell
-   cmake --build _BUILD/am263p4 --target am263p4-jtag
+   cmake --build _BUILD/am263p4/lp --target am263p4-jtag
    ```
 
 If the XDS110 does not connect (error `-260`), reconnect USB, close any open CCS debug session and try again.
@@ -241,7 +244,7 @@ Both targets write via JTAG with the CCS flasher. The model prints `MABY image <
 and image A. Then set the boot switches to **OSPI** and power cycle.
 
 ```shell
-cmake --build _BUILD/am263p4 --target am263p4-jtag-flash-init
+cmake --build _BUILD/am263p4/lp --target am263p4-jtag-flash-init
 ```
 
 `am263p4-jtag-update` does every further update in one step, with the boot switches on **OSPI** and the image
@@ -249,7 +252,7 @@ running: it detects the active region (FSS remap register, else the bootinfo sec
 to the other region, selects it in the bootinfo sector and triggers a warm reset.
 
 ```shell
-cmake --build _BUILD/am263p4 --target am263p4-jtag-update
+cmake --build _BUILD/am263p4/lp --target am263p4-jtag-update
 ```
 
 ---

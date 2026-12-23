@@ -12,7 +12,15 @@ function maby_target_run(action, target, mdl, log, logModel)
 
     here = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(here));
-    buildDir = fullfile(root, '_BUILD', target);
+    addpath(fullfile(root, 'COMMON', 'simulink'));
+    board = maby_board();
+    if strcmp(target, 'linux')
+        buildDir = fullfile(root, '_BUILD', target);
+    elseif startsWith(board, [target '/'])
+        buildDir = fullfile(root, '_BUILD', board);
+    else
+        error('maby_target_run:board', 'Das aktive Board ''%s'' gehoert nicht zu %s', board, target);
+    end
 
     switch action
         case 'build'
@@ -38,9 +46,8 @@ function maby_target_run(action, target, mdl, log, logModel)
                 return;
             end
             if ~isfile(fullfile(buildDir, 'CMakeCache.txt'))
-                error('maby_target_run:flash', 'Kein Build fuer %s vorhanden - zuerst Build ausfuehren', target);
+                error('maby_target_run:flash', 'Kein Build fuer %s vorhanden - zuerst Build ausfuehren', board);
             end
-            maby_target_cmd(log, sprintf('cmake -DMABY_BSP_BOARD= "%s"', buildDir));
             maby_target_cmd(log, sprintf('cmake --build "%s" --target am263p4-jtag-update', buildDir));
 
         otherwise

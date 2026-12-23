@@ -23,8 +23,8 @@ For the LaunchPad on the MABY_LP_Adapter use `build_libs('am263p4/maby_lp')`.
 
 Everything generated for a board is kept in `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The
 libraries have the same names for all boards, only those of the active board are on the MATLAB path. The active board is
-stored in `_BUILD/board`, which `model_build` and CMake read as well. Opening the model restores the path after a MATLAB
-restart. After a switch, run `model_build` before the CMake build.
+stored in `_BUILD/board`, which `model_build`, the Simulink build buttons and the Linux build read as well. Opening
+the model restores the path after a MATLAB restart. After a switch, run `model_build` once for that board.
 
 If the model uses a pin or message the active board does not have, `model_build` stops and lists the blocks. A block keeps
 its pin when the board is switched.
