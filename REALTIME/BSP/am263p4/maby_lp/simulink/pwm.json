@@ -1,0 +1,4 @@
+[
+    { "name": "PWM_TP_A", "base": 8, "channel": 0 },
+    { "name": "PWM_TP_B", "base": 8, "channel": 1 }
+]

@@ -1,0 +1,15 @@
+[
+    { "name": "DI1", "bank": 0, "pin_num": 93 },
+    { "name": "DI2", "bank": 0, "pin_num": 94 },
+    { "name": "DI3", "bank": 0, "pin_num": 95 },
+    { "name": "DI4", "bank": 0, "pin_num": 96 },
+    { "name": "DO1_FAULT_N", "bank": 0, "pin_num": 16 },
+    { "name": "DO2_FAULT_N", "bank": 0, "pin_num": 44 },
+    { "name": "DO3_FAULT_N", "bank": 0, "pin_num": 52 },
+    { "name": "DO4_FAULT_N", "bank": 0, "pin_num": 56 },
+    { "name": "DO5_FAULT_N", "bank": 0, "pin_num": 58 },
+    { "name": "DO6_FAULT_N", "bank": 0, "pin_num": 18 },
+    { "name": "DO7_FAULT_N", "bank": 0, "pin_num": 17 },
+    { "name": "DO8_FAULT_N", "bank": 0, "pin_num": 15 },
+    { "name": "DO9_FAULT_N", "bank": 0, "pin_num": 70 }
+]

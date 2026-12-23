@@ -15,6 +15,9 @@ e.g. `BSP/am263p4/lp/simulink/pwm.json`. `build_libs` uses the target `am263p4/l
 build_libs('am263p4/lp')
 ```
 
+For the LaunchPad on the MABY_LP_Adapter use `build_libs('am263p4/maby_lp')` and configure CMake with
+`-DMABY_BSP_BOARD=maby_lp`.
+
 ```{todo}
 Code generator PY_SFUNC, sequence build_libs → gen.py → libraries, model_build → C code + A2L.
 ```

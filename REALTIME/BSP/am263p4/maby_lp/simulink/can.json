@@ -1,0 +1,10 @@
+{
+    "node": "MABY",
+    "channels": {
+        "can0": "../../../../../../Git/fse_datenbasen_2713/can1.dbc",
+        "can1": "../../../../../../Git/fse_datenbasen_2713/can2.dbc",
+        "can2": "../../../../../../Git/fse_datenbasen_2713/can3.dbc",
+        "can3": "../../../../../../Git/fse_datenbasen_2713/can4.dbc",
+        "can4": "../../../../../../Git/fse_datenbasen_2713/can5.dbc"
+    }
+}

@@ -1,0 +1,14 @@
+[
+    { "name": "AI_30V_1", "core": 0, "channel": 0 },
+    { "name": "AI_30V_2", "core": 0, "channel": 1 },
+    { "name": "AI_30V_3", "core": 0, "channel": 2 },
+    { "name": "AI_30V_4", "core": 0, "channel": 3 },
+    { "name": "AI_10V_1", "core": 4, "channel": 1 },
+    { "name": "AI_10V_2", "core": 1, "channel": 3 },
+    { "name": "AI_I20MA_1", "core": 3, "channel": 3 },
+    { "name": "AI_TEMP", "core": 4, "channel": 0 },
+    { "name": "MON_VIN", "core": 1, "channel": 0 },
+    { "name": "MON_5V_IO", "core": 2, "channel": 0 },
+    { "name": "MON_3V3_IO", "core": 2, "channel": 1 },
+    { "name": "MON_5V_CM", "core": 1, "channel": 2 }
+]
