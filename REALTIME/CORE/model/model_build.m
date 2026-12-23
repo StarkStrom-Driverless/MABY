@@ -6,8 +6,9 @@ function model_build(mdl, elf)
 %   model_build(mdl)         builds another model
 %   model_build(mdl, elf)    also fills the A2L ECU addresses from that ELF
 %
-% Output: _BUILD/<mdl>_ert_rtw/ (C code), _BUILD/<mdl>_ert_rtw/<mdl>.a2l and
-% _BUILD/gen/pins/<mdl>.json (pins used by the MABY blocks, input of the SysConfig step).
+% Builds for the active board (build_libs / maby_board). Output in _BUILD/gen/<board>/, e.g.
+% _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code), <mdl>_ert_rtw/<mdl>.a2l and
+% pins/<mdl>.json (pins used by the MABY blocks, input of the SysConfig step).
 % Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
 % addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<mdl>.
 %
@@ -21,12 +22,15 @@ function model_build(mdl, elf)
 
     here   = fileparts(mfilename('fullpath'));
     root   = fileparts(fileparts(here));
-    outDir = fullfile(root, '_BUILD');
-    if ~exist(outDir, 'dir')
-        mkdir(outDir);
+    addpath(here);
+    addpath(fullfile(root, 'COMMON', 'simulink'));
+    [board, outDir] = maby_board();
+    if isempty(board)
+        error('model_build:libs', 'Kein Board aktiv - zuerst build_libs ausfuehren');
     end
+    fprintf('model_build: %s, Board %s\n', mdl, board);
     if nargin < 2 || isempty(elf)
-        elf = fullfile(outDir, 'linux', mdl);
+        elf = fullfile(root, '_BUILD', 'linux', mdl);
     end
 
     altCode  = Simulink.fileGenControl('get', 'CodeGenFolder');
@@ -35,17 +39,8 @@ function model_build(mdl, elf)
         'CodeGenFolder', altCode, 'CacheFolder', altCache));
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
-    addpath(here);
-    genDir = fullfile(root, '_BUILD', 'gen', 'simulink');
-    if ~exist(genDir, 'dir')
-        error('model_build:libs', 'Keine Simulink-Libs in %s - zuerst build_libs ausfuehren', genDir);
-    end
-    libs = dir(genDir);
-    libs = libs([libs.isdir] & ~startsWith({libs.name}, '.'));
-    for k = 1:numel(libs)
-        addpath(fullfile(genDir, libs(k).name));
-    end
     load_system(mdl);
+    model_check_pins(mdl, board, fullfile(root, 'BSP', board, 'simulink'));
 
     % XCP: tunable parameters, measurable block outputs. Only for this build: the previous values and
     % the dirty flag are restored afterwards, so the .slx stays unchanged.
@@ -59,7 +54,7 @@ function model_build(mdl, elf)
 
     slbuild(mdl);
 
-    model_export_pins(mdl, fullfile(outDir, 'gen', 'pins'));
+    model_export_pins(mdl, board, fullfile(outDir, 'pins'));
     model_export_a2l(mdl, elf, outDir);
 
 end
@@ -72,29 +67,64 @@ function restore_settings(mdl, keys, values, wasDirty)
     set_param(mdl, 'Dirty', wasDirty);
 end
 
-function model_export_pins(mdl, pinDir)
+function kinds = pin_kinds()
     kinds = {
-        'maby_input_sfcn',  'input',  'pin'
-        'maby_output_sfcn', 'output', 'pin'
-        'maby_adc_sfcn',    'adc',    'channel'
-        'maby_pwm_sfcn',    'pwm',    'channel'
+        'maby_input_sfcn',  'input',  'pin',     'inputs.json'
+        'maby_output_sfcn', 'output', 'pin',     'outputs.json'
+        'maby_adc_sfcn',    'adc',    'channel', 'adc.json'
+        'maby_pwm_sfcn',    'pwm',    'channel', 'pwm.json'
     };
+end
 
+function blks = find_blocks(mdl, varargin)
     mdls = cellstr(find_mdlrefs(mdl, 'MatchFilter', @Simulink.match.activeVariants, 'IncludeCommented', 'off'));
-    entries = {};
+    blks = {};
     for m = 1:numel(mdls)
         load_system(mdls{m});
-        for k = 1:size(kinds, 1)
-            blks = find_system(mdls{m}, 'MatchFilter', @Simulink.match.activeVariants, ...
-                'LookUnderMasks', 'all', 'FollowLinks', 'on', 'IncludeCommented', 'off', ...
-                'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
-            for b = 1:numel(blks)
-                entries{end + 1} = struct( ...
-                    'block',  regexprep(blks{b}, '\s+', ' '), ...
-                    'type',   kinds{k, 2}, ...
-                    'pin',    get_param(blks{b}, kinds{k, 3}), ...
-                    'values', mask_values(blks{b})); %#ok<AGROW>
+        blks = [blks; find_system(mdls{m}, 'MatchFilter', @Simulink.match.activeVariants, ...
+            'LookUnderMasks', 'all', 'FollowLinks', 'on', 'IncludeCommented', 'off', varargin{:})]; %#ok<AGROW>
+    end
+end
+
+function model_check_pins(mdl, board, jsonDir)
+    kinds = pin_kinds();
+    msgs = {};
+    blks = find_blocks(mdl, 'BlockType', 'Reference');
+    for b = 1:numel(blks)
+        msgs{end + 1} = sprintf('%s: Block %s fehlt', blks{b}, get_param(blks{b}, 'SourceBlock')); %#ok<AGROW>
+    end
+    for k = 1:size(kinds, 1)
+        names = {};
+        file = fullfile(jsonDir, kinds{k, 4});
+        if isfile(file)
+            names = regexp(fileread(file), '"name"\s*:\s*"([^"]*)"', 'tokens');
+            names = [names{:}];
+        end
+        blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
+        for b = 1:numel(blks)
+            pin = get_param(blks{b}, kinds{k, 3});
+            if ~any(strcmp(pin, names))
+                msgs{end + 1} = sprintf('%s: %s %s fehlt', blks{b}, kinds{k, 2}, pin); %#ok<AGROW>
             end
+        end
+    end
+    if ~isempty(msgs)
+        error('model_build:board', 'Das Modell passt nicht zum Board %s, dort gibt es nicht:\n  %s', board, ...
+            strjoin(regexprep(msgs, '\s+', ' '), '\n  '));
+    end
+end
+
+function model_export_pins(mdl, board, pinDir)
+    kinds = pin_kinds();
+    entries = {};
+    for k = 1:size(kinds, 1)
+        blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
+        for b = 1:numel(blks)
+            entries{end + 1} = struct( ...
+                'block',  regexprep(blks{b}, '\s+', ' '), ...
+                'type',   kinds{k, 2}, ...
+                'pin',    get_param(blks{b}, kinds{k, 3}), ...
+                'values', mask_values(blks{b})); %#ok<AGROW>
         end
     end
 
@@ -106,7 +136,7 @@ function model_export_pins(mdl, pinDir)
     if fid < 0
         error('model_build:pins', '%s kann nicht geschrieben werden', file);
     end
-    fprintf(fid, '%s\n', jsonencode(struct('model', mdl, 'blocks', {entries}), 'PrettyPrint', true));
+    fprintf(fid, '%s\n', jsonencode(struct('model', mdl, 'board', board, 'blocks', {entries}), 'PrettyPrint', true));
     fclose(fid);
     fprintf('Pins: %d -> %s\n', numel(entries), file);
 end

@@ -12,8 +12,8 @@ set(MABY_SYSCFG_FILES
     ti_power_clock_config.c
 )
 
-set(MABY_SYSCFG_DIR  ${CMAKE_BINARY_DIR}/syscfg)
-set(MABY_SYSCFG_PINS ${MABY_ROOT}/_BUILD/gen/pins/${MDL}.json)
+set(MABY_SYSCFG_DIR  ${CMAKE_BINARY_DIR}/syscfg/${MABY_BSP_BOARD})
+set(MABY_SYSCFG_PINS ${MABY_GEN_DIR}/pins/${MDL}.json)
 
 set(MABY_SYSCFG_CORES)
 
@@ -55,7 +55,7 @@ function(maby_add_sysconfig_targets model_core)
     add_custom_target(sysconfig_auto
         COMMAND ${cmd}
         BYPRODUCTS ${sources}
-        COMMENT "SysConfig check"
+        COMMENT "SysConfig check (board ${MABY_BSP_BOARD})"
         VERBATIM
     )
 

@@ -47,16 +47,20 @@ BSP_SOURCES = (
 )
 
 
+def boards():
+    return sorted(p.parent.relative_to(ROOT / "BSP").as_posix() for p in (ROOT / "BSP").glob("*/*/simulink"))
+
+
 class Context:
     def __init__(self, target):
         self.root = ROOT
         self.target = target
         self.bsp = ROOT / "BSP" / target / "simulink"
-        self.simulink_dir = "_BUILD/gen/simulink"
-        self.can_dir = "_BUILD/gen/can"
-        self.eth_dir = "_BUILD/gen/eth"
-        if not self.bsp.is_dir():
-            raise SystemExit(f"Target '{target}': {self.bsp} existiert nicht")
+        self.simulink_dir = f"_BUILD/gen/{target}/simulink"
+        self.can_dir = f"_BUILD/gen/{target}/can"
+        self.eth_dir = f"_BUILD/gen/{target}/eth"
+        if target not in boards():
+            raise SystemExit(f"Board '{target}' unbekannt, vorhanden: {', '.join(boards())}")
 
     def json(self, name):
         return str(self.bsp / name)
@@ -90,7 +94,7 @@ def load(name):
 
 def main():
     parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-/ETH-Code.")
-    parser.add_argument("--target", default="am263p4/lp", help="BSP-Target, z.B. am263p4/lp oder linux")
+    parser.add_argument("--target", default="am263p4/lp", help="Board-Ordner unter BSP, z.B. am263p4/lp")
     parser.add_argument("--only", nargs="+", choices=GENERATORS, help="nur diese Generatoren")
     args = parser.parse_args()
 

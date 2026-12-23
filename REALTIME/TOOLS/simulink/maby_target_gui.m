@@ -23,7 +23,11 @@ function maby_target_gui(action, mdl)
     dd = uidropdown(grid, 'Items', {'linux', 'am263p4'}, 'Value', 'linux');
     btn = uibutton(grid, 'Text', 'Run');
 
-    status = uilabel(grid, 'Text', sprintf('Model: %s', mdl));
+    here = fileparts(mfilename('fullpath'));
+    addpath(fullfile(fileparts(fileparts(here)), 'COMMON', 'simulink'));
+    board = maby_board();
+
+    status = uilabel(grid, 'Text', sprintf('Model: %s, Board: %s', mdl, board));
     status.Layout.Column = [1 3];
 
     outModel = [];

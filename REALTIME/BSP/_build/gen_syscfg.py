@@ -135,7 +135,12 @@ def load_pins(pins_file, board, model_code, device_data, package):
                                  "-> model_build in MATLAB erneut ausführen")
         return []
 
-    blocks = read_json(pins_file)["blocks"]
+    data = read_json(pins_file)
+    name = f"{board.parent.name}/{board.name}"
+    if data.get("board") != name:
+        raise SysConfigError(f"{pins_file} gehört zum Board {data.get('board')}, gebaut wird {name} "
+                             "-> model_build in MATLAB erneut ausführen")
+    blocks = data["blocks"]
     if not blocks:
         return []
 

@@ -7,6 +7,10 @@ cmake -S . -B _BUILD/linux   -DTGTSYS=linux
 cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4
 ```
 
+CMake builds for the active board of `build_libs` / `maby_board` and configures itself again when it changes. A fixed board
+is set with `-DMABY_BSP_BOARD=<board>`, `-DMABY_BSP_BOARD=` follows the active board again. Configuring stops if the
+model was not generated for the selected board.
+
 ## Compile
 
 ```shell
@@ -37,9 +41,9 @@ Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`, `eth` → `r5fss1
 A pin selected in an input, output, ADC or PWM block does not have to be entered in SysConfig by hand:
 
 1. `model_build` writes the pins of all active MABY blocks (subsystems and referenced models included, commented
-   blocks excluded) to `_BUILD/gen/pins/<model>.json`.
+   blocks excluded) to `_BUILD/gen/<board>/pins/<model>.json`.
 2. `cmake --build` runs `BSP/_build/gen_syscfg.py`. It copies `BSP/am263p4/<board>/<core>/<core>.syscfg` to
-   `_BUILD/am263p4/syscfg/<core>/` and appends the model pins to the file of the core `model` runs on.
+   `_BUILD/am263p4/syscfg/<board>/<core>/` and appends the model pins to the file of the core `model` runs on.
 3. SysConfig runs on these copies, for all cores in one call, so a pin used by two cores is an error.
    It only runs when something changed.
 
@@ -69,7 +73,7 @@ the file. A pin the model does not use is then not configured. Pins that always 
 
 `bank` is the GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3).
 `bank` and `pin_num` are compared with the SysConfig result. The complete SysConfig output is in
-`_BUILD/am263p4/syscfg/sysconfig.log`.
+`_BUILD/am263p4/syscfg/<board>/sysconfig.log`.
 
 ```{todo}
 CMake structure (_build folder per module, sources.cmake), TGTSYS files, code generator PY_CANFUNC.

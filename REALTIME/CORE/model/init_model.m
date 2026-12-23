@@ -8,14 +8,8 @@ function init_model(mdl)
 
     root = fileparts(fileparts(here));
     addpath(here);
-    genDir = fullfile(root, '_BUILD', 'gen', 'simulink');
-    if exist(genDir, 'dir')
-        libs = dir(genDir);
-        libs = libs([libs.isdir] & ~startsWith({libs.name}, '.'));
-        for k = 1:numel(libs)
-            addpath(fullfile(genDir, libs(k).name));
-        end
-    end
+    addpath(fullfile(root, 'COMMON', 'simulink'));
+    maby_board();
 
     if exist(mdl, 'file') == 4
         load_system(mdl);

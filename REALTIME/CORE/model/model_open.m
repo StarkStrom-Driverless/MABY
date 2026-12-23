@@ -4,11 +4,18 @@ function model_open(mdl)
         mdl = 'model';
     end
 
+    here = fileparts(mfilename('fullpath'));
+    addpath(fullfile(fileparts(fileparts(here)), 'COMMON', 'simulink'));
+    try
+        maby_board();
+    catch err
+        warning('model_open:board', '%s', err.message);
+    end
+
     if ~usejava('desktop')
         return;
     end
 
-    here = fileparts(mfilename('fullpath'));
     addpath(fullfile(fileparts(fileparts(here)), 'TOOLS', 'simulink'));
     try
         maby_toolstrip();

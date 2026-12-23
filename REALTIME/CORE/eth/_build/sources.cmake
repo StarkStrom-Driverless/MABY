@@ -1,4 +1,4 @@
-file(GLOB MABY_ETH_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/eth/*.c)
+file(GLOB MABY_ETH_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_GEN_DIR}/eth/*.c)
 
 set(MABY_CORE_ETH_SOURCES
     ${MABY_ROOT}/CORE/eth/main_eth.c
@@ -10,5 +10,5 @@ set(MABY_CORE_ETH_SOURCES
 
 set(MABY_CORE_ETH_INCLUDES 
     ${MABY_ROOT}/CORE/eth/_build/include
-    ${MABY_ROOT}/_BUILD/gen/eth
+    ${MABY_GEN_DIR}/eth
 )

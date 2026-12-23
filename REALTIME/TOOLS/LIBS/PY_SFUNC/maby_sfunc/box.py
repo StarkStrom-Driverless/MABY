@@ -39,18 +39,22 @@ class _PinDropdown:
         default = self.default if self.default is not None else names[0]
         if default not in names:
             raise MabySFuncError(f"{box}: Default '{default}' nicht in '{self.prompt}'")
-        return (f"m.addParameter('Type', 'popup', 'Name', {mstr(self.var)}, 'Prompt', {mstr(self.prompt)}, "
-                f"'TypeOptions', {mcell(names)}, 'Value', {mstr(default)}, 'Evaluate', 'on', 'Tunable', 'off');")
+        return (f"m.addParameter('Type', 'combobox', 'Name', {mstr(self.var)}, 'Prompt', {mstr(self.prompt)}, "
+                f"'TypeOptions', {mcell(names)}, 'Value', {mstr(default)}, 'Evaluate', 'off', 'Tunable', 'off');")
 
     def init_code(self, box, params):
-        lines = []
+        idx = f"maby_i_{self.var}"
+        lines = [f"{idx} = find(strcmp({self.var}, {mcell(self.options.names)}), 1);",
+                 f"if isempty({idx})",
+                 f"    error('{self.prompt} %s gibt es auf diesem Board nicht', {self.var});",
+                 "end"]
         for f in self.options.fields:
             if f not in params:
                 continue
             t = params[f]
             _check_values(box, self.prompt, f, t, self.options.values[f])
             vals = " ".join(mnum(v) for v in self.options.values[f])
-            lines += [f"{_p(f)} = {t.cast}([{vals}]);", f"{_p(f)} = {_p(f)}({self.var});"]
+            lines += [f"{_p(f)} = {t.cast}([{vals}]);", f"{_p(f)} = {_p(f)}({idx});"]
         return lines
 
 

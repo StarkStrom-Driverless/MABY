@@ -133,7 +133,7 @@ else()
             ${MABY_COMMON_INFO_INCLUDES}
             ${MABY_COMMON_RING_INCLUDES}
             ${MABY_COMMON_NANOPB_INCLUDES}
-            ${MABY_ROOT}/_BUILD/gen/can
+            ${MABY_GEN_DIR}/can
             ${MABY_CORE_ETH_INCLUDES}
             ${MABY_COMMON_CLI_INCLUDES}
         )

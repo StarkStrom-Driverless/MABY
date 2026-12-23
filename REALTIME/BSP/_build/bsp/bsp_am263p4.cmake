@@ -1,5 +1,3 @@
-set(MABY_BSP_BOARD lp CACHE STRING "Board folder below BSP/am263p4 (lp, maby_lp)")
-
 set(MABY_BSP_TGTCFG_INCLUDE ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/tgtcfg)
 
 set(MABY_PYTHON python3 CACHE FILEPATH "Python for the SysConfig step and the SDK boot tools")

@@ -26,9 +26,7 @@ function maby_target_run(action, target, mdl, log, logModel)
                 rethrow(buildErr);
             end
 
-            if ~isfile(fullfile(buildDir, 'CMakeCache.txt'))
-                maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s', root, buildDir, target, mdl));
-            end
+            maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s -DMABY_BSP_BOARD=', root, buildDir, target, mdl));
             maby_target_cmd(log, sprintf('cmake --build "%s"', buildDir));
 
             if strcmp(target, 'am263p4')
@@ -42,6 +40,7 @@ function maby_target_run(action, target, mdl, log, logModel)
             if ~isfile(fullfile(buildDir, 'CMakeCache.txt'))
                 error('maby_target_run:flash', 'Kein Build fuer %s vorhanden - zuerst Build ausfuehren', target);
             end
+            maby_target_cmd(log, sprintf('cmake -DMABY_BSP_BOARD= "%s"', buildDir));
             maby_target_cmd(log, sprintf('cmake --build "%s" --target am263p4-jtag-update', buildDir));
 
         otherwise

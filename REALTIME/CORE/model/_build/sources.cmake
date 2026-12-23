@@ -1,7 +1,7 @@
 file(GLOB MABY_RTW_SOURCES CONFIGURE_DEPENDS ${MABY_RTW_DIR}/*.c)
 list(FILTER MABY_RTW_SOURCES EXCLUDE REGEX "/ert_main\\.c$")
 
-file(GLOB MABY_CAN_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/can/*.c)
+file(GLOB MABY_CAN_GEN_SOURCES CONFIGURE_DEPENDS ${MABY_GEN_DIR}/can/*.c)
 
 set(MABY_MODEL_AVAILABLE FALSE)
 if(MABY_RTW_SOURCES)
@@ -18,8 +18,8 @@ if(MABY_RTW_SOURCES)
     set(MABY_CORE_MODEL_INCLUDES 
         ${MABY_ROOT}/CORE/model/_build/include 
         
-        ${MABY_ROOT}/_BUILD/gen/can
-        ${MABY_ROOT}/_BUILD/gen/eth
+        ${MABY_GEN_DIR}/can
+        ${MABY_GEN_DIR}/eth
 
         ${MABY_RTW_DIR}
     )

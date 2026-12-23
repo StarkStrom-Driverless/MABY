@@ -1,0 +1,68 @@
+set(MABY_BSP_BOARD "" CACHE STRING "Board folder below BSP/<platform>, empty: active board of build_libs / maby_board")
+
+set(MABY_BOARD_FILE ${MABY_ROOT}/_BUILD/board)
+file(GLOB MABY_BOARD_ACTIVE CONFIGURE_DEPENDS ${MABY_BOARD_FILE})
+
+if(MABY_BOARD_ACTIVE)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${MABY_BOARD_FILE})
+    file(STRINGS ${MABY_BOARD_FILE} MABY_BOARD_ACTIVE LIMIT_COUNT 1)
+endif()
+
+file(GLOB MABY_BOARDS RELATIVE ${MABY_ROOT}/BSP ${MABY_ROOT}/BSP/*/*/simulink)
+list(TRANSFORM MABY_BOARDS REPLACE "/simulink$" "")
+string(JOIN ", " MABY_BOARD_NAMES ${MABY_BOARDS})
+
+if(MABY_BSP_BOARD)
+    set(MABY_BOARD ${MABY_BSP_BOARD})
+    if(NOT MABY_BOARD MATCHES "/")
+        foreach(board ${MABY_BOARDS})
+            if(board MATCHES "/${MABY_BSP_BOARD}$")
+                set(MABY_BOARD ${board})
+            endif()
+        endforeach()
+    endif()
+    set(MABY_BOARD_SOURCE "MABY_BSP_BOARD")
+elseif(MABY_BOARD_ACTIVE)
+    set(MABY_BOARD ${MABY_BOARD_ACTIVE})
+    set(MABY_BOARD_SOURCE "_BUILD/board")
+else()
+    set(MABY_BOARD am263p4/lp)
+    set(MABY_BOARD_SOURCE "default")
+endif()
+
+if(NOT MABY_BOARD IN_LIST MABY_BOARDS)
+    message(FATAL_ERROR "Unknown board '${MABY_BOARD}' (${MABY_BOARD_SOURCE}), available: ${MABY_BOARD_NAMES}")
+endif()
+if(NOT TGTSYS STREQUAL "linux" AND NOT MABY_BOARD MATCHES "^${TGTSYS}/")
+    message(FATAL_ERROR "Board '${MABY_BOARD}' (${MABY_BOARD_SOURCE}) does not belong to TGTSYS '${TGTSYS}'")
+endif()
+message(STATUS "Board ${MABY_BOARD} (${MABY_BOARD_SOURCE})")
+if(MABY_BOARD_ACTIVE AND NOT MABY_BOARD STREQUAL MABY_BOARD_ACTIVE)
+    message(WARNING "MABY_BSP_BOARD selects '${MABY_BOARD}', but the active board is '${MABY_BOARD_ACTIVE}'. "
+                    "Configure with -DMABY_BSP_BOARD= to follow the active board.")
+endif()
+
+get_filename_component(MABY_BSP_BOARD ${MABY_BOARD} NAME)
+set(MABY_GEN_DIR ${MABY_ROOT}/_BUILD/gen/${MABY_BOARD})
+set(MABY_RTW_DIR ${MABY_GEN_DIR}/${MDL}_ert_rtw)
+
+if(NOT IS_DIRECTORY ${MABY_GEN_DIR}/can)
+    message(FATAL_ERROR "No generated code for board '${MABY_BOARD}' -> run build_libs('${MABY_BOARD}') in MATLAB first")
+endif()
+
+file(GLOB MABY_RTW_OTHER RELATIVE ${MABY_ROOT}/_BUILD/gen CONFIGURE_DEPENDS ${MABY_ROOT}/_BUILD/gen/*/*/${MDL}_ert_rtw/${MDL}.c)
+if(MABY_RTW_OTHER AND NOT EXISTS ${MABY_RTW_DIR}/${MDL}.c)
+    list(TRANSFORM MABY_RTW_OTHER REPLACE "/${MDL}_ert_rtw/.*$" "")
+    string(JOIN ", " MABY_RTW_OTHER ${MABY_RTW_OTHER})
+    message(FATAL_ERROR "Model '${MDL}' was generated for ${MABY_RTW_OTHER}, but not for '${MABY_BOARD}' (${MABY_BOARD_SOURCE}) "
+                        "-> run maby_board('${MABY_BOARD}') and model_build('${MDL}') in MATLAB")
+endif()
+
+if(EXISTS ${MABY_GEN_DIR}/pins/${MDL}.json)
+    file(READ ${MABY_GEN_DIR}/pins/${MDL}.json MABY_PINS_JSON)
+    string(JSON MABY_PINS_BOARD ERROR_VARIABLE MABY_PINS_ERROR GET "${MABY_PINS_JSON}" board)
+    if(NOT MABY_PINS_BOARD STREQUAL MABY_BOARD)
+        message(FATAL_ERROR "${MABY_GEN_DIR}/pins/${MDL}.json belongs to board '${MABY_PINS_BOARD}', not to '${MABY_BOARD}' "
+                            "-> run model_build('${MDL}') in MATLAB again")
+    endif()
+endif()

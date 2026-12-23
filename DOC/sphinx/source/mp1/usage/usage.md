@@ -11,10 +11,10 @@ From the board configuration to the program
 ```shell
 # 1. MATLAB
 cd COMMON/simulink
-build_libs              % generate the Simulink block libraries (once / after a JSON change)
+build_libs('am263p4/lp') % generate the Simulink block libraries of the board (once / after a JSON change)
 cd ../../CORE/model
 init_model('model')     % apply the global model config (once)
-model_build             % generate the model C code into _BUILD/model_ert_rtw
+model_build             % generate the model C code into _BUILD/gen/am263p4/lp
 
 # 2. Shell
 cmake -S . -B _BUILD/linux -DTGTSYS=linux

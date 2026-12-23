@@ -63,10 +63,10 @@ The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4 --
 ```shell
 # 1. MATLAB
 cd COMMON/simulink
-build_libs              % generate the Simulink block libraries (once / after a JSON change)
+build_libs('am263p4/lp') % generate the Simulink block libraries of the board (once / after a JSON change)
 cd ../../CORE/model
 init_model('model')     % apply the global model config (once)
-model_build             % generate the model C code into _BUILD/model_ert_rtw
+model_build             % generate the model C code into _BUILD/gen/am263p4/lp
 
 # 2. Shell
 cmake -S . -B _BUILD/linux -DTGTSYS=linux
@@ -81,16 +81,30 @@ The model lives in `CORE/model/model.slx`.
 
 | Script | Where | What it does |
 |--------|-------|--------------|
-| `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py` and builds the block libraries (input, output, adc, pwm, can) into `_BUILD/gen/simulink/<lib>/`. Run once and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
+| `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py`, builds the block libraries (input, output, adc, pwm, can, eth) of one board into `_BUILD/gen/<board>/simulink/<lib>/` and makes it the active board. Run once per board and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
+| `maby_board.m`  | `COMMON/simulink/` | Shows the active board, or switches to another one whose libraries are already built. |
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
-| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file into `_BUILD/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for the active board into `_BUILD/gen/<board>/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/<board>/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
-e.g. `BSP/am263p4/lp/simulink/pwm.json`. `build_libs` uses the target `am263p4/lp` by default:
+e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
 
 ```matlab
-build_libs('am263p4/lp')
+build_libs('am263p4/lp')    % build the libraries of a board and make it active
+build_libs                  % same for the active board (without one: am263p4/lp)
+maby_board('am263p4/lp')    % switch to a board that is already built
+maby_board                  % show the active board
 ```
+
+Everything generated for a board is kept in `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The
+libraries have the same names for all boards, only those of the active board are on the MATLAB path. The active board is
+stored in `_BUILD/board`, which `model_build` and CMake read as well. Opening the model restores the path after a MATLAB
+restart. After a switch, run `model_build` before the CMake build.
+
+If the model uses a pin or message the active board does not have, `model_build` stops and lists the blocks. A block keeps
+its pin when the board is switched.
+
+A new board only needs its folder `BSP/<platform>/<board>/` with `simulink/*.json`.
 
 ---
 
@@ -102,6 +116,10 @@ build_libs('am263p4/lp')
 cmake -S . -B _BUILD/linux   -DTGTSYS=linux
 cmake -S . -B _BUILD/am263p4 -DTGTSYS=am263p4
 ```
+
+CMake builds for the active board of `build_libs` / `maby_board` and configures itself again when it changes. A fixed board
+is set with `-DMABY_BSP_BOARD=<board>`, `-DMABY_BSP_BOARD=` follows the active board again. Configuring stops if the
+model was not generated for the selected board.
 
 ### Compile
 
@@ -134,9 +152,9 @@ Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`.
 A pin selected in an input, output, ADC or PWM block does not have to be entered in SysConfig by hand:
 
 1. `model_build` writes the pins of all active MABY blocks (subsystems and referenced models included, commented
-   blocks excluded) to `_BUILD/gen/pins/<model>.json`.
+   blocks excluded) to `_BUILD/gen/<board>/pins/<model>.json`.
 2. `cmake --build` runs `BSP/_build/gen_syscfg.py`. It copies `BSP/am263p4/<board>/<core>/<core>.syscfg` to
-   `_BUILD/am263p4/syscfg/<core>/` and appends the model pins to the file of the core `model` runs on.
+   `_BUILD/am263p4/syscfg/<board>/<core>/` and appends the model pins to the file of the core `model` runs on.
 3. SysConfig runs on these copies, for all cores in one call, so a pin used by two cores is an error.
    It only runs when something changed.
 
@@ -166,7 +184,7 @@ the file. A pin the model does not use is then not configured. Pins that always 
 
 `bank` is the GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3).
 `bank` and `pin_num` are compared with the SysConfig result. The complete SysConfig output is in
-`_BUILD/am263p4/syscfg/sysconfig.log`.
+`_BUILD/am263p4/syscfg/<board>/sysconfig.log`.
 
 ---
 

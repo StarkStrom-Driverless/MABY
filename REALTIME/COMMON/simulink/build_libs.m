@@ -1,23 +1,32 @@
 function build_libs(target)
+% build_libs           Build the Simulink block libraries of the active board (without one: am263p4/lp).
+% build_libs(target)   Build them for a board folder below BSP, e.g. 'am263p4/maby_lp', and make it the active board.
+
+    here = fileparts(mfilename('fullpath'));
+    addpath(here);
 
     if nargin < 1
+        [~, buildDir] = maby_board_dir();
+        file = fullfile(buildDir, 'board');
         target = 'am263p4/lp';
+        if isfile(file)
+            target = strtrim(fileread(file));
+        end
     end
+    target = char(target);
 
-    here   = fileparts(mfilename('fullpath'));
-    root   = fileparts(fileparts(here));
-    genDir = fullfile(root, '_BUILD', 'gen', 'simulink');
+    genDir = fullfile(maby_board_dir(target), 'simulink');
+    fprintf('\n===== build_libs: Board %s =====\n\n', target);
+
+    maby_board_unload();
+    old = dir(fullfile(genDir, '*', '*.slx'));
+    for k = 1:numel(old)
+        delete(fullfile(old(k).folder, old(k).name));
+    end
 
     cmd = sprintf('env -u LD_LIBRARY_PATH python3 "%s" --target "%s"', fullfile(here, 'gen.py'), target);
     if system(cmd) ~= 0
         error('gen.py fehlgeschlagen (target %s)', target);
-    end
-
-    old = [{genDir}, fullfile(here, {'input', 'output', 'adc', 'pwm'})];
-    for k = 1:numel(old)
-        if contains([pathsep path pathsep], [pathsep old{k} pathsep])
-            rmpath(old{k});
-        end
     end
 
     libs = {
@@ -37,6 +46,7 @@ function build_libs(target)
         end
     end
 
+    maby_board(target);
     disp('Build lib -> Refresh Lib-Browser in simulink!');
 
 end
