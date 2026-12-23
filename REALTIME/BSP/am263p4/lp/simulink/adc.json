@@ -1,4 +1,3 @@
 [
-    { "name": "ADC0_AIN0", "core": 0, "channel": 0 },
-    { "name": "ADC1_AIN1", "core": 1, "channel": 1 }
+    { "name": "MON_VIN", "core": 0, "channel": 0 }
 ]

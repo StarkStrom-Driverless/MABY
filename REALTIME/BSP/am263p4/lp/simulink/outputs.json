@@ -1,4 +1,4 @@
 [
-    { "name": "EPWM14_A", "bank": 0, "pin_num": 71 },
-    { "name": "EPWM14_B", "bank": 0, "pin_num": 72 }
+    { "name": "DO2", "bank": 0, "pin_num": 71 },
+    { "name": "SSR1", "bank": 0, "pin_num": 72 }
 ]

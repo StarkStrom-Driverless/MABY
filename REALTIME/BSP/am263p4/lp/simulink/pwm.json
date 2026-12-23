@@ -1,4 +1,4 @@
 [
-    { "name": "EPWM2_A", "base": 2, "channel": 0 },
-    { "name": "EPWM2_B", "base": 2, "channel": 1 }
+    { "name": "DO1", "base": 2, "channel": 0 },
+    { "name": "DO5", "base": 2, "channel": 1 }
 ]
