@@ -5,13 +5,15 @@
 ```shell
 cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
 cmake -S . -B _BUILD/linux/maby_lp -DTGTSYS=linux
+cmake -S . -B _BUILD/linux/linux -DTGTSYS=linux
 cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4
 cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 ```
 
 Every board has its own build folder, `_BUILD/am263p4/<board>` for the target and `_BUILD/linux/<board>` for Linux. The
-folder name selects the board, so the programs of all boards exist side by side. Both use the code generated in
-`_BUILD/gen/am263p4/<board>/`; on Linux the pins are emulated. In a folder outside `_BUILD` the board is set with
+folder name selects the board, so the programs of all boards exist side by side (see the figure in
+[Buildsystem: MATLAB](build_matlab.md)). The target and the Linux build of a board use the same generated code; on Linux
+the pins are emulated. The board `linux` only exists for Linux. In a folder outside `_BUILD` the board is set with
 `-DMABY_BSP_BOARD=<board>`.
 Configuring stops if the model was not generated for the board.
 
@@ -20,6 +22,7 @@ Configuring stops if the model was not generated for the board.
 ```shell
 cmake --build _BUILD/linux/lp
 cmake --build _BUILD/linux/maby_lp
+cmake --build _BUILD/linux/linux
 cmake --build _BUILD/am263p4/lp
 cmake --build _BUILD/am263p4/maby_lp
 ```
@@ -45,6 +48,12 @@ Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`, `eth` → `r5fss1
 ## Pins from the Simulink model (AM263P4)
 
 A pin selected in an input, output, ADC or PWM block is set up at runtime by the BSP, SysConfig is not involved:
+
+```{figure} /DOC/sphinx/img/Build-Pins.drawio.svg
+:width: 100%
+
+SysConfig sets up the board, the BSP sets up the pins used by the model
+```
 
 | Function | Sets up |
 |----------|---------|

@@ -8,6 +8,9 @@
 From the board configuration to the program
 ```
 
+MATLAB generates the C code for one board, CMake builds it together with the C sources. SysConfig only runs for the
+AM263P4 and does not depend on the model.
+
 ```shell
 # 1. MATLAB
 cd COMMON/simulink

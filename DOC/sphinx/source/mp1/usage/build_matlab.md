@@ -9,6 +9,12 @@ The model lives in `CORE/model/model.slx`.
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
 | `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
+```{figure} /DOC/sphinx/img/Build-Boards.drawio.svg
+:width: 100%
+
+Every board has its own generated code and build folders
+```
+
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
 
