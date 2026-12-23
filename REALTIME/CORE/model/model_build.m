@@ -86,22 +86,33 @@ end
 function model_check_pins(mdl, board, jsonDir)
     kinds = pin_kinds();
     msgs = {};
+    stale = {};
     blks = find_blocks(mdl, 'BlockType', 'Reference');
     for b = 1:numel(blks)
         msgs{end + 1} = sprintf('%s: Block %s fehlt', blks{b}, get_param(blks{b}, 'SourceBlock')); %#ok<AGROW>
     end
+    blks = find_blocks(mdl, 'BlockType', 'S-Function');
+    for b = 1:numel(blks)
+        get_param(blks{b}, 'LinkStatus');
+    end
     for k = 1:size(kinds, 1)
-        names = {};
+        pins = {};
         file = fullfile(jsonDir, kinds{k, 4});
         if isfile(file)
-            names = regexp(fileread(file), '"name"\s*:\s*"([^"]*)"', 'tokens');
-            names = [names{:}];
+            pins = jsondecode(fileread(file));
+            if ~iscell(pins)
+                pins = num2cell(pins);
+            end
         end
+        names = cellfun(@(p) p.name, pins, 'UniformOutput', false);
         blks = find_blocks(mdl, 'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
         for b = 1:numel(blks)
             pin = get_param(blks{b}, kinds{k, 3});
-            if ~any(strcmp(pin, names))
+            entry = pins(strcmp(pin, names));
+            if isempty(entry)
                 msgs{end + 1} = sprintf('%s: %s %s fehlt', blks{b}, kinds{k, 2}, pin); %#ok<AGROW>
+            elseif ~eval_pin(blks{b}, entry{1})
+                stale{end + 1} = sprintf('%s: %s %s', blks{b}, kinds{k, 2}, pin); %#ok<AGROW>
             end
         end
     end
@@ -109,6 +120,22 @@ function model_check_pins(mdl, board, jsonDir)
         error('model_build:board', 'Das Modell passt nicht zum Board %s, dort gibt es nicht:\n  %s', board, ...
             strjoin(regexprep(msgs, '\s+', ' '), '\n  '));
     end
+    if ~isempty(stale)
+        error('model_build:stale', 'Die Simulink-Libs fuer %s sind aelter als die Pin-Listen - build_libs(''%s'') ausfuehren:\n  %s', ...
+            board, board, strjoin(regexprep(stale, '\s+', ' '), '\n  '));
+    end
+end
+
+function ok = eval_pin(blk, entry)
+    try
+        Simulink.Block.eval(blk);
+    catch
+        ok = false;
+        return;
+    end
+    values = mask_values(blk);
+    fields = intersect(fieldnames(values), fieldnames(entry));
+    ok = ~isempty(fields) && all(cellfun(@(f) isequal(values.(f), entry.(f)), fields));
 end
 
 function model_export_pins(mdl, board, pinDir)

@@ -39,6 +39,10 @@ function [board, genDir] = maby_board(target)
         maby_board_unload();
         addpath(libs{:});
     end
+    for k = 1:numel(libs)
+        slx = dir(fullfile(libs{k}, '*.slx'));
+        load_system(fullfile(libs{k}, slx(1).name));
+    end
     fprintf('MABY-Libs im Pfad: %s\n', board);
 
     if nargout == 0
