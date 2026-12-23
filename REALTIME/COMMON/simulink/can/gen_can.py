@@ -9,6 +9,8 @@ CAN_INCLUDE = (
     "COMMON/shm_orga/_build/include",
     "COMMON/maby_perf_mon/_build/include",
     "COMMON/maby_ring/_build/include",
+    "COMMON/maby_cli/_build/include",
+    "BSP/linux/tgtcfg",
     "APP/_build/include",
 )
 
