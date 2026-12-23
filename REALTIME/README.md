@@ -83,7 +83,7 @@ The model lives in `CORE/model/model.slx`.
 |--------|-------|--------------|
 | `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py` and builds the block libraries (input, output, adc, pwm, can) into `_BUILD/gen/simulink/<lib>/`. Run once and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
-| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file into `_BUILD/model_ert_rtw/`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file into `_BUILD/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `build_libs` uses the target `am263p4/lp` by default:
@@ -117,8 +117,8 @@ The `model` program is only built when generated model code exists (`model_build
 | Target | Description |
 |--------|-------------|
 | `all`                | Build all programs (default). |
-| `sysconfig`          | Regenerate the SysConfig code of all cores. **Required after every `.syscfg` change** — a normal build does not do this. |
-| `sysconfig_<core>`   | Regenerate one core (`r5fss0_0`, `r5fss1_0`). |
+| `sysconfig`          | Force a SysConfig run for all cores. Not needed after a change, a normal build runs SysConfig when a `.syscfg`, a board JSON or the model pins changed. |
+| `sysconfig_<core>`   | Same as `sysconfig` (`r5fss0_0`, `r5fss1_0`, `r5fss1_1`), the cores are always solved together. |
 | `am263p4-jtag`       | Build and load via JTAG (XDS110) into the cores and run (DEVBOOT mode). |
 | `am263p4-image`      | Build and pack everything into `maby.mcelf`. |
 | `am263p4-flash`      | Flash bootloader + image via UART (UART boot mode). |
@@ -128,6 +128,45 @@ The `model` program is only built when generated model code exists (`model_build
 | `maby-help`          | Show all targets and the current options. |
 
 Core assignment: `model` → `r5fss0_0`, `can` → `r5fss1_0`.
+
+### Pins from the Simulink model (AM263P4)
+
+A pin selected in an input, output, ADC or PWM block does not have to be entered in SysConfig by hand:
+
+1. `model_build` writes the pins of all active MABY blocks (subsystems and referenced models included, commented
+   blocks excluded) to `_BUILD/gen/pins/<model>.json`.
+2. `cmake --build` runs `BSP/_build/gen_syscfg.py`. It copies `BSP/am263p4/<board>/<core>/<core>.syscfg` to
+   `_BUILD/am263p4/syscfg/<core>/` and appends the model pins to the file of the core `model` runs on.
+3. SysConfig runs on these copies, for all cores in one call, so a pin used by two cores is an error.
+   It only runs when something changed.
+
+The `.syscfg` files in `BSP/` stay hand-written: edit them in the SysConfig GUI, but do **not** add pins there that
+the model uses, this is reported as `Resource conflict`. Never edit the copies in `_BUILD/`.
+
+Pin settings are part of the board lists `BSP/am263p4/<board>/simulink/*.json`, in the optional field `sysconfig`:
+
+```json
+{ "name": "EPWM1_A", "bank": 0, "pin_num": 45, "sysconfig": { "pull": "up" } }
+```
+
+| Field  | Lists | Meaning |
+|--------|-------|---------|
+| `pull` | `inputs.json`, `outputs.json` | `none` (default), `up` or `down`. |
+| `pin`  | `inputs.json`, `outputs.json`, `pwm.json` | SysConfig pin name (e.g. `EPWM1_A`), only needed if the signal exists on several pins. |
+
+The pin itself comes from `pin_num` (or `base`/`channel`), so `name` is free, e.g. `DO1`. The same pin may be offered in
+several lists, e.g. as output and as PWM; using it twice in the model is an error. An empty list (`[]`) is allowed, the
+block library is then left out.
+
+A board takes part once it has `simulink/sysconfig.json` with `{ "model_pins": true }`. Without this file nothing is
+added: only the pins in its `.syscfg` count, and the build warns about model pins that are missing there. To convert a
+board, remove the pins offered in the lists from the `.syscfg` of the model core, move pull-ups into the lists and add
+the file. A pin the model does not use is then not configured. Pins that always need a defined state stay in the
+`.syscfg` and must not be used by the model.
+
+`bank` is the GPIO bank of the core `model` runs on (`r5fss0_0` = 0, `r5fss0_1` = 1, `r5fss1_0` = 2, `r5fss1_1` = 3).
+`bank` and `pin_num` are compared with the SysConfig result. The complete SysConfig output is in
+`_BUILD/am263p4/syscfg/sysconfig.log`.
 
 ---
 
@@ -205,5 +244,5 @@ cmake --build _BUILD/am263p4 --target am263p4-jtag-update
 | Logical CAN channel → MCAN instance | `BSP/am263p4/<board>/can_map/maby_can_map.c` |
 | CAN database for the codec | `BSP/<target>/<board>/simulink/can.json` |
 | Board pins for the Simulink blocks | `BSP/<target>/<board>/simulink/*.json` |
-| Pin mux / peripherals (AM263P4) | `BSP/am263p4/<board>/<core>/<core>.syscfg` |
+| Pin mux / peripherals (AM263P4), without the model pins | `BSP/am263p4/<board>/<core>/<core>.syscfg` |
 | Model cycle time | `MABY_STEP_NS` in `CORE/model/_build/include/model.h` and `FixedStep` in `init_model.m` |

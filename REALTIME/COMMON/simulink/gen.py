@@ -1,5 +1,7 @@
 import argparse
 import importlib.util
+import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -14,6 +16,13 @@ from maby_ethfunc import MabyEthFuncError
 from maby_sfunc import MabySFuncBuilder, MabySFuncError
 
 GENERATORS = ("input", "output", "adc", "pwm", "eth", "can")
+
+PIN_LISTS = {
+    "input": "inputs.json",
+    "output": "outputs.json",
+    "adc": "adc.json",
+    "pwm": "pwm.json",
+}
 
 COMMON_INCLUDE = (
     "BSP/_build/include",
@@ -52,6 +61,15 @@ class Context:
     def json(self, name):
         return str(self.bsp / name)
 
+    def empty(self, name):
+        path = self.bsp / PIN_LISTS[name] if name in PIN_LISTS else None
+        if path is None or not path.is_file():
+            return False
+        try:
+            return json.loads(path.read_text()) == []
+        except json.JSONDecodeError:
+            return False
+
     def simulink_out(self, name):
         return f"{self.simulink_dir}/{name}"
 
@@ -78,6 +96,10 @@ def main():
 
     ctx = Context(args.target)
     for name in args.only or GENERATORS:
+        if ctx.empty(name):
+            shutil.rmtree(ROOT / ctx.simulink_out(name), ignore_errors=True)
+            print(f"{name}: {PIN_LISTS[name]} ist leer, keine Library")
+            continue
         try:
             written = load(name).generate(ctx)
         except (MabySFuncError, MabyCanFuncError, MabyEthFuncError) as e:

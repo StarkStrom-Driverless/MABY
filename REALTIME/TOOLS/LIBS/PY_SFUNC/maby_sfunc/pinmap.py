@@ -4,6 +4,9 @@ from pathlib import Path
 from ._common import MabySFuncError, check_ident
 
 
+SYSCONFIG_KEY = "sysconfig"
+
+
 class MabySFuncPinMap:
     def __init__(self, entries=None, path=None):
         self._path = Path(path) if path is not None else None
@@ -39,7 +42,7 @@ class MabySFuncPinMap:
         for i, e in enumerate(entries):
             if not isinstance(e, dict) or not isinstance(e.get("name"), str) or not e["name"]:
                 raise MabySFuncError(f"{src}: Eintrag {i} braucht ein Feld 'name'")
-            keys = [k for k in e if k != "name"]
+            keys = [k for k in e if k not in ("name", SYSCONFIG_KEY)]
             if fields is None:
                 fields = keys
                 for k in fields:

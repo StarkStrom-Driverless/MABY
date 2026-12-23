@@ -14,17 +14,10 @@
  * Import the modules used in this configuration.
  */
 const adc        = scripting.addModule("/drivers/adc/adc", {}, false);
-const adc1       = adc.addInstance();
-const adc2       = adc.addInstance();
 const epwm       = scripting.addModule("/drivers/epwm/epwm", {}, false);
-const epwm1      = epwm.addInstance();
 const flash      = scripting.addModule("/board/flash/flash", {}, false);
 const flash1     = flash.addInstance();
 const gpio       = scripting.addModule("/drivers/gpio/gpio", {}, false);
-const gpio1      = gpio.addInstance();
-const gpio2      = gpio.addInstance();
-const gpio3      = gpio.addInstance();
-const gpio4      = gpio.addInstance();
 const ipc        = scripting.addModule("/drivers/ipc/ipc");
 const rti        = scripting.addModule("/drivers/rti/rti", {}, false);
 const rti1       = rti.addInstance();
@@ -44,28 +37,6 @@ const mpu_armv79 = mpu_armv7.addInstance();
 /**
  * Write custom configuration values to the imported modules.
  */
-adc1.$name            = "CONFIG_ADC0_0";
-adc1.ADC.AIN0.$assign = "ADC0_AIN0";
-adc1.ADC.AIN1.$used   = false;
-adc1.ADC.AIN2.$used   = false;
-adc1.ADC.AIN3.$used   = false;
-adc1.ADC.AIN4.$used   = false;
-adc1.ADC.AIN5.$used   = false;
-
-adc2.$name          = "CONFIG_ADC1_0";
-adc2.ADC.$assign    = "ADC1";
-adc2.ADC.AIN1.$used = false;
-adc2.ADC.AIN2.$used = false;
-adc2.ADC.AIN3.$used = false;
-adc2.ADC.AIN4.$used = false;
-adc2.ADC.AIN5.$used = false;
-
-epwm1.epwmTimebase_emulationMode = "EPWM_EMULATION_FREE_RUN";
-epwm1.$name                      = "CONFIG_EPWM2";
-epwm1.EPWM.$assign               = "EPWM2";
-epwm1.EPWM.A.$assign             = "EPWM2_A";
-epwm1.EPWM.B.$assign             = "EPWM2_B";
-
 flash1.$name                                    = "CONFIG_FLASH0";
 flash1.strDtr_isAddrReg                         = true;
 flash1.strDtr_cmdRegRd                          = "0x85";
@@ -93,22 +64,6 @@ flash1.peripheralDriver.OSPI.D2.$assign         = "OSPI0_D2";
 flash1.peripheralDriver.OSPI.D1.$assign         = "OSPI0_D1";
 flash1.peripheralDriver.OSPI.D0.$assign         = "OSPI0_D0";
 flash1.peripheralDriver.OSPI.RESET_OUT0.$assign = "EPWM11_B";
-
-gpio1.$name          = "CONFIG_GPIO0";
-gpio1.pinDir         = "OUTPUT";
-gpio1.GPIO_n.$assign = "EPWM14_B";
-
-gpio2.$name          = "CONFIG_GPIO1";
-gpio2.pinDir         = "OUTPUT";
-gpio2.GPIO_n.$assign = "EPWM14_A";
-
-gpio3.$name          = "CONFIG_GPIO2";
-gpio3.pu_pd          = "pu";
-gpio3.GPIO_n.$assign = "EPWM1_A";
-
-gpio4.$name          = "CONFIG_GPIO3";
-gpio4.pu_pd          = "pu";
-gpio4.GPIO_n.$assign = "EPWM1_B";
 
 ipc.r5fss0_1 = "NONE";
 ipc.r5fss1_0 = "notify";
@@ -208,11 +163,3 @@ mpu_armv79.size         = 25;
 mpu_armv79.allowExecute = false;
 mpu_armv79.attributes   = "Device";
 mpu_armv79.baseAddr     = 0x60000000;
-
-/**
- * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
- * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
- * re-solve from scratch.
- */
-adc1.ADC.$suggestSolution      = "ADC0";
-adc2.ADC.AIN0.$suggestSolution = "ADC1_AIN0";

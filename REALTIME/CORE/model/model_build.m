@@ -6,7 +6,8 @@ function model_build(mdl, elf)
 %   model_build(mdl)         builds another model
 %   model_build(mdl, elf)    also fills the A2L ECU addresses from that ELF
 %
-% Output: _BUILD/<mdl>_ert_rtw/ (C code) and _BUILD/<mdl>_ert_rtw/<mdl>.a2l.
+% Output: _BUILD/<mdl>_ert_rtw/ (C code), _BUILD/<mdl>_ert_rtw/<mdl>.a2l and
+% _BUILD/gen/pins/<mdl>.json (pins used by the MABY blocks, input of the SysConfig step).
 % Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
 % addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<mdl>.
 %
@@ -58,6 +59,7 @@ function model_build(mdl, elf)
 
     slbuild(mdl);
 
+    model_export_pins(mdl, fullfile(outDir, 'gen', 'pins'));
     model_export_a2l(mdl, elf, outDir);
 
 end
@@ -68,6 +70,56 @@ function restore_settings(mdl, keys, values, wasDirty)
         set_param(mdl, keys{i}, values{i});
     end
     set_param(mdl, 'Dirty', wasDirty);
+end
+
+function model_export_pins(mdl, pinDir)
+    kinds = {
+        'maby_input_sfcn',  'input',  'pin'
+        'maby_output_sfcn', 'output', 'pin'
+        'maby_adc_sfcn',    'adc',    'channel'
+        'maby_pwm_sfcn',    'pwm',    'channel'
+    };
+
+    mdls = cellstr(find_mdlrefs(mdl, 'MatchFilter', @Simulink.match.activeVariants, 'IncludeCommented', 'off'));
+    entries = {};
+    for m = 1:numel(mdls)
+        load_system(mdls{m});
+        for k = 1:size(kinds, 1)
+            blks = find_system(mdls{m}, 'MatchFilter', @Simulink.match.activeVariants, ...
+                'LookUnderMasks', 'all', 'FollowLinks', 'on', 'IncludeCommented', 'off', ...
+                'BlockType', 'S-Function', 'FunctionName', kinds{k, 1});
+            for b = 1:numel(blks)
+                entries{end + 1} = struct( ...
+                    'block',  regexprep(blks{b}, '\s+', ' '), ...
+                    'type',   kinds{k, 2}, ...
+                    'pin',    get_param(blks{b}, kinds{k, 3}), ...
+                    'values', mask_values(blks{b})); %#ok<AGROW>
+            end
+        end
+    end
+
+    if ~exist(pinDir, 'dir')
+        mkdir(pinDir);
+    end
+    file = fullfile(pinDir, [mdl '.json']);
+    fid = fopen(file, 'w', 'n', 'UTF-8');
+    if fid < 0
+        error('model_build:pins', '%s kann nicht geschrieben werden', file);
+    end
+    fprintf(fid, '%s\n', jsonencode(struct('model', mdl, 'blocks', {entries}), 'PrettyPrint', true));
+    fclose(fid);
+    fprintf('Pins: %d -> %s\n', numel(entries), file);
+end
+
+function values = mask_values(blk)
+    values = struct();
+    vars = get_param(blk, 'MaskWSVariables');
+    for i = 1:numel(vars)
+        name = regexprep(vars(i).Name, '^maby_p_', '');
+        if ~strcmp(name, vars(i).Name)
+            values.(name) = double(vars(i).Value);
+        end
+    end
 end
 
 function model_export_a2l(mdl, elf, outDir)

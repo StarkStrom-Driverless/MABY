@@ -2,6 +2,8 @@ set(MABY_BSP_BOARD lp CACHE STRING "Board folder below BSP/am263p4 (lp, maby_lp)
 
 set(MABY_BSP_TGTCFG_INCLUDE ${MABY_ROOT}/BSP/am263p4/${MABY_BSP_BOARD}/tgtcfg)
 
+set(MABY_PYTHON python3 CACHE FILEPATH "Python for the SysConfig step and the SDK boot tools")
+
 include(${MABY_ROOT}/BSP/_build/sysconfig.cmake)
 
 set(MABY_BSP_CORE_model r5fss0_0)
@@ -105,9 +107,10 @@ foreach(prog model can eth)
     set(MABY_BSP_LINK_DEPENDS_${prog} ${linker} ${MABY_ROOT}/BSP/am263p4/common/shm_memory.cmd ${MABY_ROOT}/BSP/am263p4/common/shm_sections.cmd)
 endforeach()
 
+maby_add_sysconfig_targets(${MABY_BSP_CORE_model})
+
 set(MABY_SDK_BOARD  am263px-lp   CACHE STRING   "SDK board folder of the prebuilt bootloaders (am263px-lp, am263px-cc)")
 set(MABY_FLASH_PORT /dev/ttyACM0 CACHE STRING   "UART used by am263p4-flash")
-set(MABY_PYTHON     python3      CACHE FILEPATH "Python for the SDK boot tools")
 
 set(MABY_CCS_PATH   /opt/ti/ccs2101/ccs CACHE PATH "Code Composer Studio (ccs folder) for am263p4-jtag")
 set(MABY_IMAGE_TAG  A                   CACHE STRING "Image tag printed by model at startup (e.g. A, B)")
@@ -140,6 +143,7 @@ function(maby_bsp_add_image_targets)
             set(core ${MABY_BSP_CORE_${prog}})
             list(APPEND images --core-img=${MABY_BSP_CORE_ID_${core}}:$<TARGET_FILE:${prog}>)
             list(APPEND progs ${prog})
+            add_dependencies(${prog} sysconfig_auto)
         endif()
     endforeach()
 
@@ -241,8 +245,8 @@ function(maby_bsp_add_image_targets)
 endfunction()
 
 set(MABY_BSP_HELP
-    "  sysconfig             regenerate the SysConfig code of all cores"
-    "  sysconfig_<core>      regenerate one core (r5fss0_0, r5fss1_0, r5fss1_1)"
+    "  sysconfig             force a SysConfig run for all cores (a normal build runs it when something changed)"
+    "  sysconfig_<core>      same, the cores are always solved together (r5fss0_0, r5fss1_0, r5fss1_1)"
     "  am263p4-image         build all programs and pack them into maby.mcelf"
     "  am263p4-flash         am263p4-image, then flash bootloader + maby.mcelf via UART (UART boot mode)"
     "  am263p4-load          am263p4-image, then load maby.mcelf via UART into RAM and run it (UART boot mode, after every reset)"

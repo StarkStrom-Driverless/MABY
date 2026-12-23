@@ -57,5 +57,5 @@ If the XDS110 does not connect (error `-260`), reconnect USB, close any open CCS
 | Logical CAN channel → MCAN instance | `BSP/am263p4/<board>/can_map/maby_can_map.c` |
 | CAN database for the codec | `BSP/<target>/<board>/simulink/can.json` |
 | Board pins for the Simulink blocks | `BSP/<target>/<board>/simulink/*.json` |
-| Pin mux / peripherals (AM263P4) | `BSP/am263p4/<board>/<core>/<core>.syscfg` |
+| Pin mux / peripherals (AM263P4), without the model pins | `BSP/am263p4/<board>/<core>/<core>.syscfg` |
 | Model cycle time | `MABY_STEP_NS` in `CORE/model/_build/include/model.h` and `FixedStep` in `init_model.m` |
