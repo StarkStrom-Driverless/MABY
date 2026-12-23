@@ -4,7 +4,8 @@ function [targets, boards] = maby_target_list()
     addpath(fullfile(fileparts(fileparts(here)), 'COMMON', 'simulink'));
 
     [~, found] = maby_board_dir();
-    targets = [strcat('linux/', regexprep(found, '^.*/', '')), found];
-    boards = [found, found];
+    own = found(~strcmp(found, 'linux'));
+    targets = [strcat('linux/', regexprep(found, '^.*/', '')), own];
+    boards = [found, own];
 
 end

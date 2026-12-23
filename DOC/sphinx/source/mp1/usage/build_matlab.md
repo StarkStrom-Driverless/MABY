@@ -21,7 +21,10 @@ maby_board                                          % show whose libraries are o
 
 For the LaunchPad on the MABY_LP_Adapter use `build_libs('BSP/am263p4/maby_lp/simulink')`.
 
-The board always has to be given, no active board is stored. Everything generated for a board is kept in
+`BSP/linux/simulink` is the board `linux`, for Linux without a real board: `build_libs('BSP/linux/simulink')`,
+`model_build('model', 'BSP/linux/simulink')`, build folder `_BUILD/linux/linux`.
+
+The board always has to be given as its simulink folder, no active board is stored. Everything generated for a board is kept in
 `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The libraries have the same names for all boards, so
 only those of one board are on the path. After a MATLAB restart none are: run `maby_board` or `model_build` with the
 board before opening the model, otherwise its MABY blocks are not linked and a warning is shown. The Simulink build and

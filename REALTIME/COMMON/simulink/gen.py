@@ -48,7 +48,8 @@ BSP_SOURCES = (
 
 
 def boards():
-    return sorted(p.parent.relative_to(ROOT / "BSP").as_posix() for p in (ROOT / "BSP").glob("*/*/simulink"))
+    return sorted(p.parent.relative_to(ROOT / "BSP").as_posix() for pattern in ("*/simulink", "*/*/simulink")
+                  for p in (ROOT / "BSP").glob(pattern))
 
 
 class Context:
@@ -94,7 +95,7 @@ def load(name):
 
 def main():
     parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-/ETH-Code.")
-    parser.add_argument("--target", default="am263p4/lp", help="Board-Ordner unter BSP, z.B. am263p4/lp")
+    parser.add_argument("--target", default="am263p4/lp", help="Board-Ordner unter BSP, z.B. am263p4/lp oder linux")
     parser.add_argument("--only", nargs="+", choices=GENERATORS, help="nur diese Generatoren")
     args = parser.parse_args()
 

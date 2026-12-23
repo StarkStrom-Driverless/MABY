@@ -3,7 +3,7 @@ function [genDir, boards] = maby_board_dir(board)
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     genDir = fullfile(root, '_BUILD', 'gen');
 
-    boards = dir(fullfile(root, 'BSP', '*', '*', 'simulink'));
+    boards = [dir(fullfile(root, 'BSP', '*', 'simulink')); dir(fullfile(root, 'BSP', '*', '*', 'simulink'))];
     boards = unique(extractAfter({boards.folder}, fullfile(root, 'BSP', filesep)));
     boards = regexprep(boards(endsWith(boards, [filesep 'simulink'])), '.simulink$', '');
     if nargin < 1

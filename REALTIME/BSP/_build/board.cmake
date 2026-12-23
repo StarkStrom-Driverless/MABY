@@ -1,6 +1,6 @@
 set(MABY_BSP_BOARD "" CACHE STRING "Board folder below BSP/<platform>, empty: name of the build folder")
 
-file(GLOB MABY_BOARDS RELATIVE ${MABY_ROOT}/BSP ${MABY_ROOT}/BSP/*/*/simulink)
+file(GLOB MABY_BOARDS RELATIVE ${MABY_ROOT}/BSP ${MABY_ROOT}/BSP/*/simulink ${MABY_ROOT}/BSP/*/*/simulink)
 list(TRANSFORM MABY_BOARDS REPLACE "/simulink$" "")
 string(JOIN ", " MABY_BOARD_NAMES ${MABY_BOARDS})
 
@@ -49,7 +49,8 @@ if(NOT IS_DIRECTORY ${MABY_GEN_DIR}/can)
                         "-> run build_libs('BSP/${MABY_BOARD}/simulink') and model_build('${MDL}', 'BSP/${MABY_BOARD}/simulink') in MATLAB first")
 endif()
 
-file(GLOB MABY_RTW_OTHER RELATIVE ${MABY_ROOT}/_BUILD/gen ${MABY_ROOT}/_BUILD/gen/*/*/${MDL}_ert_rtw/${MDL}.c)
+file(GLOB MABY_RTW_OTHER RELATIVE ${MABY_ROOT}/_BUILD/gen
+     ${MABY_ROOT}/_BUILD/gen/*/${MDL}_ert_rtw/${MDL}.c ${MABY_ROOT}/_BUILD/gen/*/*/${MDL}_ert_rtw/${MDL}.c)
 if(MABY_RTW_OTHER AND NOT EXISTS ${MABY_RTW_DIR}/${MDL}.c)
     list(TRANSFORM MABY_RTW_OTHER REPLACE "/${MDL}_ert_rtw/.*$" "")
     string(JOIN ", " MABY_RTW_OTHER ${MABY_RTW_OTHER})

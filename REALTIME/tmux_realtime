@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Startet die tmux-Session "realtime_<board>" mit 7 Fenstern, alle Panes im REALTIME-Verzeichnis.
-# Aufruf: ./tmux_realtime <board>, z.B. lp, maby_lp oder am263p4/lp
+# Aufruf: ./tmux_realtime <board>, z.B. lp, maby_lp, am263p4/lp oder linux
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BOARD=""
 BOARDS=""
-for path in "$DIR"/BSP/*/*/simulink; do
+for path in "$DIR"/BSP/*/simulink "$DIR"/BSP/*/*/simulink; do
     [ -d "$path" ] || continue
     path="${path%/simulink}"
     path="${path#"$DIR/BSP/"}"
@@ -103,7 +103,7 @@ prefill 3 3 ""
 # --- Fenster 4 ---
 prefill 4 0 "clear && cmake -S . -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
 prefill 4 1 "clear && cmake --build $TARGET_BUILD"
-prefill 4 2 "clear && cmake --build $TARGET_BUILD --target am263p4-jtag"
+[ "$TGTSYS" = am263p4 ] && prefill 4 2 "clear && cmake --build $TARGET_BUILD --target am263p4-jtag"
 prefill 4 3 "clear && tio -b 115200 /dev/ttyACM0"
 
 # --- Fenster 4 ---

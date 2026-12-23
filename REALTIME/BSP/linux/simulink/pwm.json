@@ -1,0 +1,13 @@
+[
+    { "name": "DO1", "base": 0, "channel": 0 },
+    { "name": "DO2", "base": 1, "channel": 0 },
+    { "name": "DO3", "base": 2, "channel": 0 },
+    { "name": "DO4", "base": 3, "channel": 0 },
+    { "name": "DO5", "base": 4, "channel": 0 },
+    { "name": "DO6", "base": 5, "channel": 0 },
+    { "name": "DO7", "base": 6, "channel": 0 },
+    { "name": "DO8", "base": 7, "channel": 0 },
+    { "name": "DO9", "base": 13, "channel": 0 },
+    { "name": "PWM_TP_A", "base": 8, "channel": 0 },
+    { "name": "PWM_TP_B", "base": 8, "channel": 1 }
+]
