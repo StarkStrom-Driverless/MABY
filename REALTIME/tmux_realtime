@@ -1,13 +1,36 @@
 #!/usr/bin/env bash
-# Startet die tmux-Session "realtime" mit 3 Fenstern (Session-Fenster + 2x Ctrl+B c),
-# jedes Fenster in 4 Panes aufgeteilt, alle Panes im REALTIME-Verzeichnis.
+# Startet die tmux-Session "realtime_<board>" mit 7 Fenstern, alle Panes im REALTIME-Verzeichnis.
+# Aufruf: ./tmux_realtime <board>, z.B. lp, maby_lp oder am263p4/lp
 
-SESSION="realtime"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Bestehende Session wieder verwenden
-if tmux has-session -t "$SESSION" 2>/dev/null; then
-    exec tmux attach-session -t "$SESSION"
+BOARD=""
+BOARDS=""
+for path in "$DIR"/BSP/*/*/simulink; do
+    [ -d "$path" ] || continue
+    path="${path%/simulink}"
+    path="${path#"$DIR/BSP/"}"
+    BOARDS="$BOARDS  $path"$'\n'
+    if [ "$1" = "$path" ] || [ "$1" = "${path##*/}" ]; then
+        BOARD="$path"
+    fi
+done
+
+if [ $# -ne 1 ] || [ -z "$BOARD" ]; then
+    [ $# -eq 1 ] && echo "Board '$1' unbekannt" >&2
+    printf 'Aufruf: %s <board>\nVorhandene Boards:\n%s' "$0" "$BOARDS" >&2
+    exit 1
+fi
+
+TGTSYS="${BOARD%/*}"
+BOARD="${BOARD##*/}"
+LINUX_BUILD="_BUILD/linux/$BOARD"
+TARGET_BUILD="_BUILD/$TGTSYS/$BOARD"
+SESSION="realtime_$BOARD"
+
+# Bestehende Session des Boards wieder verwenden
+if tmux has-session -t "=$SESSION" 2>/dev/null; then
+    exec tmux attach-session -t "=$SESSION"
 fi
 
 split_four() {
@@ -60,8 +83,8 @@ prefill 0 2 "cd TOOLS && sudo ./vcan.sh up"
 prefill 0 3 "ls"
 
 # --- Fenster 1 ---
-prefill 1 0 "clear && cmake --build _BUILD/linux/lp -j"
-prefill 1 1 "clear && ./_BUILD/linux/lp/maby"
+prefill 1 0 "clear && cmake --build $LINUX_BUILD -j"
+prefill 1 1 "clear && ./$LINUX_BUILD/maby"
 prefill 1 2 "clear && cd TOOLS/"
 prefill 1 3 ""
 
@@ -72,15 +95,15 @@ prefill 2 2 "echo 1 > dev/input/A1"
 prefill 2 3 "echo 55 > dev/adc/A0"
 
 # --- Fenster 3 ---
-prefill 3 0 "cmake -S . -B _BUILD/linux/lp   -DTGTSYS=linux"
-prefill 3 1 "cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4"
+prefill 3 0 "cmake -S . -B $LINUX_BUILD -DTGTSYS=linux"
+prefill 3 1 "cmake -S . -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
 prefill 3 2 ""
 prefill 3 3 ""
 
 # --- Fenster 4 ---
-prefill 4 0 "clear && cmake -S . -B _BUILD/am263p4/lp   -DTGTSYS=am263p4"
-prefill 4 1 "clear && cmake --build _BUILD/am263p4/lp"
-prefill 4 2 "clear && cmake --build _BUILD/am263p4/lp --target am263p4-jtag"
+prefill 4 0 "clear && cmake -S . -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
+prefill 4 1 "clear && cmake --build $TARGET_BUILD"
+prefill 4 2 "clear && cmake --build $TARGET_BUILD --target am263p4-jtag"
 prefill 4 3 "clear && tio -b 115200 /dev/ttyACM0"
 
 # --- Fenster 4 ---

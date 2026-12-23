@@ -204,7 +204,7 @@ sudo TOOLS/vcan.sh up
 ```
 
 Then start both programs from `REALTIME/`, each in its own terminal
-(`./tmux_realtime` opens a ready-made tmux session):
+(`./tmux_realtime <board>`, e.g. `./tmux_realtime lp`, opens a ready-made tmux session for that board):
 
 ```shell
 ./_BUILD/linux/lp/can

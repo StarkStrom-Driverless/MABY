@@ -30,7 +30,7 @@ sudo TOOLS/vcan.sh up
 ```
 
 Then start the program from `REALTIME/`. On Linux, `maby` contains the model, CAN and Ethernet
-applications (`./tmux_realtime` opens a ready-made tmux session):
+applications (`./tmux_realtime <board>`, e.g. `./tmux_realtime lp`, opens a ready-made tmux session for that board):
 
 ```shell
 ./_BUILD/linux/lp/maby
