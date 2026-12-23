@@ -12,41 +12,40 @@ function maby_target_run(action, target, mdl, log, logModel)
 
     here = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(here));
-    addpath(fullfile(root, 'COMMON', 'simulink'));
-    board = maby_board();
-    if strcmp(target, 'linux')
-        buildDir = fullfile(root, '_BUILD', target);
-    elseif startsWith(board, [target '/'])
-        buildDir = fullfile(root, '_BUILD', board);
-    else
-        error('maby_target_run:board', 'Das aktive Board ''%s'' gehoert nicht zu %s', board, target);
+    [targets, boards] = maby_target_list();
+    board = boards(strcmp(targets, target));
+    if isempty(board)
+        error('maby_target_run:target', 'Target ''%s'' unbekannt, vorhanden: %s', target, strjoin(targets, ', '));
     end
+    board = board{1};
+    tgtsys = extractBefore(target, '/');
+    buildDir = fullfile(root, '_BUILD', target);
 
     switch action
         case 'build'
             addpath(fullfile(root, 'CORE', 'model'));
-            logModel(sprintf('MABY: model_build(''%s'')', mdl));
+            logModel(sprintf('MABY: model_build(''%s'', ''%s'')', mdl, board));
             buildErr = [];
-            txt = evalc('try, model_build(mdl); catch buildErr, end');
+            txt = evalc('try, model_build(mdl, board); catch buildErr, end');
             logModel(maby_target_clean(txt));
             if ~isempty(buildErr)
                 logModel(sprintf('FEHLER: %s', maby_target_clean(buildErr.message)));
                 rethrow(buildErr);
             end
 
-            maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s -DMABY_BSP_BOARD=', root, buildDir, target, mdl));
+            maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s', root, buildDir, tgtsys, mdl));
             maby_target_cmd(log, sprintf('cmake --build "%s"', buildDir));
 
-            if strcmp(target, 'am263p4')
+            if strcmp(tgtsys, 'am263p4')
                 maby_target_cmd(log, sprintf('cmake --build "%s" --target am263p4-image', buildDir));
             end
 
         case 'flash'
-            if ~strcmp(target, 'am263p4')
+            if ~strcmp(tgtsys, 'am263p4')
                 return;
             end
             if ~isfile(fullfile(buildDir, 'CMakeCache.txt'))
-                error('maby_target_run:flash', 'Kein Build fuer %s vorhanden - zuerst Build ausfuehren', board);
+                error('maby_target_run:flash', 'Kein Build fuer %s vorhanden - zuerst Build ausfuehren', target);
             end
             maby_target_cmd(log, sprintf('cmake --build "%s" --target am263p4-jtag-update', buildDir));
 

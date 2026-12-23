@@ -3,20 +3,23 @@
 ## Configure (once per target)
 
 ```shell
-cmake -S . -B _BUILD/linux -DTGTSYS=linux
+cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
+cmake -S . -B _BUILD/linux/maby_lp -DTGTSYS=linux
 cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4
 cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 ```
 
-On the AM263P4 every board has its own build folder `_BUILD/am263p4/<board>`. The folder name selects the board, so the
-images of all boards exist side by side and do not depend on the active board of `build_libs` / `maby_board`. In a folder
-with another name the board is set with `-DMABY_BSP_BOARD=<board>` when configuring. `_BUILD/linux` follows the active board.
+Every board has its own build folder, `_BUILD/am263p4/<board>` for the target and `_BUILD/linux/<board>` for Linux. The
+folder name selects the board, so the programs of all boards exist side by side. Both use the code generated in
+`_BUILD/gen/am263p4/<board>/`; on Linux the pins are emulated. In a folder outside `_BUILD` the board is set with
+`-DMABY_BSP_BOARD=<board>`.
 Configuring stops if the model was not generated for the board.
 
 ## Compile
 
 ```shell
-cmake --build _BUILD/linux
+cmake --build _BUILD/linux/lp
+cmake --build _BUILD/linux/maby_lp
 cmake --build _BUILD/am263p4/lp
 cmake --build _BUILD/am263p4/maby_lp
 ```

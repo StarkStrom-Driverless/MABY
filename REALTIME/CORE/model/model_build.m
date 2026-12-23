@@ -2,41 +2,32 @@
 function model_build(mdl, target, elf)
 % model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
 %
-%   model_build                      builds 'model' for the active board
-%   model_build(mdl)                 builds another model
-%   model_build(mdl, target)         switches to a board first, e.g. 'am263p4/maby_lp' (see maby_board)
+%   model_build(mdl, target)         builds a model for a board, e.g. model_build('model', 'am263p4/maby_lp')
 %   model_build(mdl, target, elf)    also fills the A2L ECU addresses from that ELF
 %
-% Builds for the active board (build_libs / maby_board). Output in _BUILD/gen/<board>/, e.g.
+% Puts the libraries of the board on the path (see maby_board). Output in _BUILD/gen/<board>/, e.g.
 % _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code), <mdl>_ert_rtw/<mdl>.a2l and
 % pins/<mdl>.json (pins used by the MABY blocks, input of the SysConfig step).
 % Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
-% addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<mdl>.
+% addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<board>/<mdl>.
 %
 % Calibration / measurement settings are applied to the loaded model only (the .slx is not saved):
 %   - DefaultParameterBehavior = Tunable  -> block parameters live in <mdl>_P and can be edited over XCP
 %   - OptimizeBlockIOStorage   = off      -> every block output is a global <mdl>_B member and can be measured
 
-    if nargin < 1 || isempty(mdl)
-        mdl = 'model';
-    end
-
     here   = fileparts(mfilename('fullpath'));
     root   = fileparts(fileparts(here));
     addpath(here);
     addpath(fullfile(root, 'COMMON', 'simulink'));
-    if nargin < 2 || isempty(target)
-        [board, outDir] = maby_board();
-    else
-        [board, outDir] = maby_board(target);
-        active = onCleanup(@() fprintf('Aktives Board: %s\n', board));
+    if nargin < 2 || isempty(mdl) || isempty(target)
+        [~, boards] = maby_board_dir();
+        error('model_build:target', 'Modell oder Board fehlt, vorhandene Boards: %s\nBeispiel: model_build(''model'', ''%s'')', ...
+            strjoin(boards, ', '), boards{end});
     end
-    if isempty(board)
-        error('model_build:libs', 'Kein Board aktiv - zuerst build_libs ausfuehren');
-    end
+    [board, outDir] = maby_board(target);
     fprintf('model_build: %s, Board %s\n', mdl, board);
     if nargin < 3 || isempty(elf)
-        elf = fullfile(root, '_BUILD', 'linux', mdl);
+        elf = fullfile(root, '_BUILD', 'linux', regexprep(board, '^.*/', ''), mdl);
     end
 
     altCode  = Simulink.fileGenControl('get', 'CodeGenFolder');

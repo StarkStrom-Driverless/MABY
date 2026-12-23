@@ -9,7 +9,6 @@ function init_model(mdl)
     root = fileparts(fileparts(here));
     addpath(here);
     addpath(fullfile(root, 'COMMON', 'simulink'));
-    maby_board();
 
     if exist(mdl, 'file') == 4
         load_system(mdl);

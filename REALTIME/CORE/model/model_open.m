@@ -6,10 +6,11 @@ function model_open(mdl)
 
     here = fileparts(mfilename('fullpath'));
     addpath(fullfile(fileparts(fileparts(here)), 'COMMON', 'simulink'));
-    try
-        maby_board();
-    catch err
-        warning('model_open:board', '%s', err.message);
+    board = maby_board();
+    if isempty(board)
+        [~, boards] = maby_board_dir();
+        warning('model_open:board', ['Keine MABY-Libs im Pfad, die MABY-Bloecke sind nicht verlinkt. ' ...
+            'Zum Bearbeiten maby_board(''<board>'') ausfuehren, vorhanden: %s'], strjoin(boards, ', '));
     end
 
     if ~usejava('desktop')
@@ -23,22 +24,22 @@ function model_open(mdl)
         warning('model_open:toolstrip', 'MABY-Tab konnte nicht geladen werden: %s', err.message);
     end
 
-    if ~isempty(getenv('MABY_NO_AUTOBUILD'))
+    if isempty(board) || ~isempty(getenv('MABY_NO_AUTOBUILD'))
         return;
     end
 
     t = timer('StartDelay', 0.5, 'ExecutionMode', 'singleShot', ...
-              'TimerFcn', @(tmr, ~) model_open_build(tmr, mdl));
+              'TimerFcn', @(tmr, ~) model_open_build(tmr, mdl, board));
     start(t);
 
 end
 
-function model_open_build(tmr, mdl)
+function model_open_build(tmr, mdl, board)
     stop(tmr);
     delete(tmr);
 
     try
-        model_build(mdl);
+        model_build(mdl, board);
     catch err
         warning('model_open:build', 'Build von %s fehlgeschlagen: %s', mdl, err.message);
     end

@@ -1,17 +1,13 @@
 function build_libs(target)
-% build_libs           Build the Simulink block libraries of the active board (without one: am263p4/lp).
-% build_libs(target)   Build them for a board folder below BSP, e.g. 'am263p4/maby_lp', and make it the active board.
+% build_libs(target)   Build the Simulink block libraries of a board folder below BSP, e.g. 'am263p4/maby_lp',
+%                      and put them on the path of this MATLAB session.
 
     here = fileparts(mfilename('fullpath'));
     addpath(here);
 
-    if nargin < 1
-        [~, buildDir] = maby_board_dir();
-        file = fullfile(buildDir, 'board');
-        target = 'am263p4/lp';
-        if isfile(file)
-            target = strtrim(fileread(file));
-        end
+    if nargin < 1 || isempty(target)
+        [~, boards] = maby_board_dir();
+        error('build_libs:board', 'Board fehlt, vorhanden: %s\nBeispiel: build_libs(''%s'')', strjoin(boards, ', '), boards{end});
     end
     target = char(target);
 
@@ -46,6 +42,7 @@ function build_libs(target)
         end
     end
 
+    maby_board_unload();
     maby_board(target);
     disp('Build lib -> Refresh Lib-Browser in simulink!');
 

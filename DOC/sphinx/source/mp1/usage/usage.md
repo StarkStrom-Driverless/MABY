@@ -14,11 +14,11 @@ cd COMMON/simulink
 build_libs('am263p4/lp') % generate the Simulink block libraries of the board (once / after a JSON change)
 cd ../../CORE/model
 init_model('model')     % apply the global model config (once)
-model_build             % generate the model C code into _BUILD/gen/am263p4/lp
+model_build('model', 'am263p4/lp') % generate the model C code into _BUILD/gen/am263p4/lp
 
 # 2. Shell
-cmake -S . -B _BUILD/linux -DTGTSYS=linux
-cmake --build _BUILD/linux
+cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
+cmake --build _BUILD/linux/lp
 ```
 
 ## Running on Linux
@@ -33,7 +33,7 @@ Then start the program from `REALTIME/`. On Linux, `maby` contains the model, CA
 applications (`./tmux_realtime` opens a ready-made tmux session):
 
 ```shell
-./_BUILD/linux/maby
+./_BUILD/linux/lp/maby
 ```
 
 Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).

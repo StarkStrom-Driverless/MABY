@@ -20,14 +20,10 @@ function maby_target_gui(action, mdl)
     grid.ColumnWidth = {'fit', 200, '1x'};
 
     uilabel(grid, 'Text', 'Target:');
-    dd = uidropdown(grid, 'Items', {'linux', 'am263p4'}, 'Value', 'linux');
+    dd = uidropdown(grid, 'Items', maby_target_list());
     btn = uibutton(grid, 'Text', 'Run');
 
-    here = fileparts(mfilename('fullpath'));
-    addpath(fullfile(fileparts(fileparts(here)), 'COMMON', 'simulink'));
-    board = maby_board();
-
-    status = uilabel(grid, 'Text', sprintf('Model: %s, Board: %s', mdl, board));
+    status = uilabel(grid, 'Text', sprintf('Model: %s', mdl));
     status.Layout.Column = [1 3];
 
     outModel = [];

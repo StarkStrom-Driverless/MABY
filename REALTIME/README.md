@@ -66,11 +66,11 @@ cd COMMON/simulink
 build_libs('am263p4/lp') % generate the Simulink block libraries of the board (once / after a JSON change)
 cd ../../CORE/model
 init_model('model')     % apply the global model config (once)
-model_build             % generate the model C code into _BUILD/gen/am263p4/lp
+model_build('model', 'am263p4/lp') % generate the model C code into _BUILD/gen/am263p4/lp
 
 # 2. Shell
-cmake -S . -B _BUILD/linux -DTGTSYS=linux
-cmake --build _BUILD/linux
+cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
+cmake --build _BUILD/linux/lp
 ```
 
 ---
@@ -81,30 +81,28 @@ The model lives in `CORE/model/model.slx`.
 
 | Script | Where | What it does |
 |--------|-------|--------------|
-| `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py`, builds the block libraries (input, output, adc, pwm, can, eth) of one board into `_BUILD/gen/<board>/simulink/<lib>/` and makes it the active board. Run once per board and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
-| `maby_board.m`  | `COMMON/simulink/` | Shows the active board, or switches to another one whose libraries are already built. |
+| `build_libs.m`  | `COMMON/simulink/` | Runs `gen.py`, builds the block libraries (input, output, adc, pwm, can, eth) of one board into `_BUILD/gen/<board>/simulink/<lib>/` and puts them on the MATLAB path. Run once per board and whenever a board JSON or a generator changes. Then refresh the Library Browser. |
+| `maby_board.m`  | `COMMON/simulink/` | Puts the libraries of a board that are already built on the path of this MATLAB session, or shows whose are on it. |
 | `init_model.m`  | `CORE/model/`      | Sets and saves the global model config (fixed step 2 ms, ERT, portable word sizes, …). |
-| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for the active board into `_BUILD/gen/<board>/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/<board>/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
+| `model_build.m` | `CORE/model/`      | Generates the C code and the A2L file for a board into `_BUILD/gen/<board>/model_ert_rtw/` and the pins used by the MABY blocks into `_BUILD/gen/<board>/pins/model.json`. Parameters are built tunable and block outputs measurable for XCP; the `.slx` stays unchanged. |
 
 The blocks are generated from `COMMON/simulink/<lib>/gen_<lib>.py` using the pin lists of the board,
 e.g. `BSP/am263p4/lp/simulink/pwm.json`. `<board>` is the board folder below `BSP/`:
 
 ```matlab
-build_libs('am263p4/lp')    % build the libraries of a board and make it active
-build_libs                  % same for the active board (without one: am263p4/lp)
-maby_board('am263p4/lp')    % switch to a board that is already built
-maby_board                  % show the active board
-
-model_build('model', 'am263p4/lp')    % switch to a board and build the model for it
-model_build                           % build it for the active board
+build_libs('am263p4/lp')              % build the libraries of a board
+model_build('model', 'am263p4/lp')    % generate the model code for a board
+maby_board('am263p4/lp')              % only put the libraries on the path, to view or edit the model
+maby_board                            % show whose libraries are on the path
 ```
 
-Everything generated for a board is kept in `_BUILD/gen/<board>/`, so the boards do not overwrite each other. The
-libraries have the same names for all boards, only those of the active board are on the MATLAB path. The active board is
-stored in `_BUILD/board`, which `model_build`, the Simulink build buttons and the Linux build read as well. Opening
-the model restores the path after a MATLAB restart. After a switch with `maby_board`, run `model_build` once for that board.
+The board always has to be given, no active board is stored. Everything generated for a board is kept in
+`_BUILD/gen/<board>/`, so the boards do not overwrite each other. The libraries have the same names for all boards, so
+only those of one board are on the path. After a MATLAB restart none are: run `maby_board` or `model_build` with the
+board before opening the model, otherwise its MABY blocks are not linked and a warning is shown. The Simulink build and
+flash buttons offer every board as `linux/<board>` and `am263p4/<board>`.
 
-If the model uses a pin or message the active board does not have, `model_build` stops and lists the blocks. A block keeps
+If the model uses a pin or message the board does not have, `model_build` stops and lists the blocks. A block keeps
 its pin when the board is switched.
 
 A new board only needs its folder `BSP/<platform>/<board>/` with `simulink/*.json`.
@@ -116,20 +114,23 @@ A new board only needs its folder `BSP/<platform>/<board>/` with `simulink/*.jso
 ### Configure (once per target)
 
 ```shell
-cmake -S . -B _BUILD/linux -DTGTSYS=linux
+cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
+cmake -S . -B _BUILD/linux/maby_lp -DTGTSYS=linux
 cmake -S . -B _BUILD/am263p4/lp -DTGTSYS=am263p4
 cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 ```
 
-On the AM263P4 every board has its own build folder `_BUILD/am263p4/<board>`. The folder name selects the board, so the
-images of all boards exist side by side and do not depend on the active board of `build_libs` / `maby_board`. In a folder
-with another name the board is set with `-DMABY_BSP_BOARD=<board>` when configuring. `_BUILD/linux` follows the active board.
+Every board has its own build folder, `_BUILD/am263p4/<board>` for the target and `_BUILD/linux/<board>` for Linux. The
+folder name selects the board, so the programs of all boards exist side by side. Both use the code generated in
+`_BUILD/gen/am263p4/<board>/`; on Linux the pins are emulated. In a folder outside `_BUILD` the board is set with
+`-DMABY_BSP_BOARD=<board>`.
 Configuring stops if the model was not generated for the board.
 
 ### Compile
 
 ```shell
-cmake --build _BUILD/linux
+cmake --build _BUILD/linux/lp
+cmake --build _BUILD/linux/maby_lp
 cmake --build _BUILD/am263p4/lp
 cmake --build _BUILD/am263p4/maby_lp
 ```
@@ -206,11 +207,11 @@ Then start both programs from `REALTIME/`, each in its own terminal
 (`./tmux_realtime` opens a ready-made tmux session):
 
 ```shell
-./_BUILD/linux/can
+./_BUILD/linux/lp/can
 ```
 
 ```shell
-./_BUILD/linux/model
+./_BUILD/linux/lp/model
 ```
 
 Digital and analog IO is emulated through files below `dev/` (e.g. `dev/pwm/`).
