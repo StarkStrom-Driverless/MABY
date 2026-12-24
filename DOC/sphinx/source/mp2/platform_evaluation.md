@@ -56,7 +56,7 @@ On Linux the timer time stamp is taken in the timer thread after it has woken up
 
 `maby_pmu` counts the L1 cache misses, instructions and CPU cycles of every model cycle, with `perf_event_open` on Linux and with the PMU of the Cortex-R5F on the AM263P4.
 
-There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles on Linux and 308,774 cycles on the AM263P4. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum. The figures are generated with `LINUX_RT/bench/plot_maby.py`.
+There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles on Linux and 308,774 cycles on the AM263P4. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum. The figures are generated with `DOC/sphinx/eval/plot_maby.py`.
 
 ```{figure} /DOC/sphinx/img/Eval-Timestamps.drawio.svg
 :width: 100%

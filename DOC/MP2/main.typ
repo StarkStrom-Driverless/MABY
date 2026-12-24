@@ -8,7 +8,7 @@
 #show heading.where(level: 1): it => { v(1em); it; v(0.5em) }
 
 // Experiment 1 tables, generated from the raw values in results/exp1.csv:
-// python3 LINUX_RT/bench/evaluate.py --csv DOC/MP2/results/exp1.csv -o DOC/MP2/results
+// python3 DOC/sphinx/eval/evaluate.py --csv DOC/MP2/results/exp1.csv -o DOC/MP2/results
 #import "results/results_tables.typ": *
 
 #let todo(body) = text(fill: rgb("#b45309"))[#box(stroke: 0.5pt + rgb("#b45309"), inset: 3pt, radius: 2pt)[*TODO:* #body]]

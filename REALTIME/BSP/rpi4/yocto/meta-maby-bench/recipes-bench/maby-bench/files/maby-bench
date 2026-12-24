@@ -2,7 +2,7 @@
 # Timer wake-up latency under stress-ng memory load, with the L1/L2 cache
 # refills of the measured CPU counted by perf. Uses cyclictest on standard
 # and PREEMPT_RT kernels and Xenomai's latency on Xenomai. Every run gets its
-# own directory with the raw tool output; LINUX_RT/bench/evaluate.py turns
+# own directory with the raw tool output; DOC/sphinx/eval/evaluate.py turns
 # a set of result directories into tables and plots.
 set -u
 

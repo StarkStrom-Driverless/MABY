@@ -20,7 +20,7 @@ on; check with `cat /proc/cmdline` (must contain `isolcpus=2,3`).
 6. Regenerate tables and plots and rebuild the paper:
 
    ```bash
-   python3 LINUX_RT/bench/evaluate.py --csv DOC/MP2/results/exp1.csv -o DOC/MP2/results
+   python3 DOC/sphinx/eval/evaluate.py --csv DOC/MP2/results/exp1.csv -o DOC/MP2/results
    ```
 
 ## Flashing
