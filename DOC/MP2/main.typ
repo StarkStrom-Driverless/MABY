@@ -348,4 +348,4 @@ The decision combines the measured timing behavior with the requirements from th
   #figure(tab_raw, caption: [Raw values per run of Experiment 1.]) <tab:raw>
 ]
 
-#todo[Kernel configurations and boot parameters (see `LINUX_RT/` in the repository), build flags, scripts.]
+#todo[Kernel configurations and boot parameters (see `REALTIME/BSP/rpi4/yocto/` in the repository), build flags, scripts.]

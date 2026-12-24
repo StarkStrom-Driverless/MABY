@@ -54,6 +54,8 @@ several targets (currently **Linux** for simulation and the **TI AM263P4** Launc
 | Linux      | GCC, `vcan` kernel module |
 | AM263P4    | TI MCU+ SDK `am263px`, TI ARM-CLANG (`ti-cgt-armllvm`), SysConfig, CCS (for JTAG) |
 
+The Yocto images for the Raspberry Pi 4 are built from [BSP/rpi4/yocto](BSP/rpi4/yocto/README.md).
+
 The TI tool paths are set when configuring; see `cmake --build _BUILD/am263p4/lp --target maby-help`.
 
 ---

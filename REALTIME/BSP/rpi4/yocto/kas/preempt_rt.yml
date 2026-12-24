@@ -1,0 +1,19 @@
+header:
+  version: 14
+
+target:
+  - maby-image-rt
+
+local_conf_header:
+  maby-os: |
+    MABY_OS = "preempt_rt"
+    MABY_KERNEL_FRAGMENT = "file://maby-rt.cfg"
+
+    # PREFERRED_VERSION_<pn> is one of the few bitbake variables that is
+    # never a ":"-override - it must stay underscore-joined with the recipe
+    # name, otherwise meta-raspberrypi's own default silently wins.
+    PREFERRED_VERSION_linux-raspberrypi = "6.12%"
+
+    # Direct firmware->kernel boot, no U-Boot. Core isolation does not need
+    # a bootloader: the firmware writes CMDLINE into /chosen/bootargs itself.
+    RPI_USE_U_BOOT = "0"

@@ -1,0 +1,8 @@
+header:
+  version: 14
+
+local_conf_header:
+  maby-board: |
+    MABY_IP_linux = "192.168.10.71"
+    MABY_IP_preempt_rt = "192.168.10.68"
+    MABY_IP_xenomai = "192.168.10.69"

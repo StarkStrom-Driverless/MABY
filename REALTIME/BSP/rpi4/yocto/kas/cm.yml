@@ -1,0 +1,12 @@
+header:
+  version: 14
+
+local_conf_header:
+  maby-board: |
+    MABY_IP_linux = "192.168.10.72"
+    MABY_IP_preempt_rt = "192.168.10.73"
+
+    RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/mcp251xfd.dtbo"
+    ENABLE_SPI_BUS = "1"
+    ENABLE_DWC2_HOST = "1"
+    RPI_EXTRA_CONFIG = "dtoverlay=mcp251xfd,spi0-0,oscillator=40000000,interrupt=25\ndtoverlay=uart3\ndtoverlay=uart5"

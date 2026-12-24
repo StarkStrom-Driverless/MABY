@@ -6,7 +6,7 @@ The evaluation answers which platform runs the MABY stack with a constant cycle 
 
 ### Measured Systems
 
-Three systems run the same MABY stack with the same cycle time of 2 ms. The two Linux images are built with Yocto from `LINUX_RT`. They use the same kernel version, timer settings and isolation options and differ in the preemption model.
+Three systems run the same MABY stack with the same cycle time of 2 ms. The two Linux images are built with Yocto from `REALTIME/BSP/rpi4/yocto`. They use the same kernel version, timer settings and isolation options and differ in the preemption model.
 
 ```{table} Measured systems
 | | Linux | PREEMPT_RT | AM263P4 |
