@@ -18,7 +18,7 @@ XENO_V = "v3.3.3"
 SRCREV = "826e7b4d0c2700220f95fc30b987dbe26890b509"
 SRCREV_meta = "c2c79110dc202f883e29a94004ce346b6dd0ccb7"
 
-SRC_URI = "git://gitlab.com/xenomai/linux-dovetail.git;protocol=https;branch=v6.12.y-cip-dovetail-rebase \
+SRC_URI = "git://gitlab.com/xenomai/linux-dovetail.git;protocol=https;branch=v6.12.y-cip-dovetail-rebase;nobranch=1 \
            file://xenomai-fragment.cfg \
            file://rpi4-board.cfg"
 SRC_URI += "git://git.yoctoproject.org/yocto-kernel-cache;type=kmeta;name=meta;branch=yocto-6.12;destsuffix=${KMETA};protocol=https"
