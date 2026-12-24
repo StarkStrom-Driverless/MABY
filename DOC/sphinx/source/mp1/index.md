@@ -8,7 +8,7 @@ abstract
 context
 concept
 software_architecture/index
-software_implementation/index
+software_implementation
 dataflow/index
-usage/index
+usage
 ```

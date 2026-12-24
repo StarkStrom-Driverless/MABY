@@ -1,9 +1,0 @@
----
-orphan: true
----
-
-# maby_cli
-
-```{todo}
-Description.
-```

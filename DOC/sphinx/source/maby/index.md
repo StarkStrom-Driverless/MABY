@@ -5,6 +5,7 @@
 :numbered:
 
 hardware/index
-embedded_software
+software/index
+usage/index
 monitoring_software
 ```

@@ -25,7 +25,7 @@ The CPUs are different. Absolute execution times are therefore only comparable b
 - `maby` sets no CPU affinity, so without `taskset` it runs on cores 0 and 1 together with the load and not on the isolated cores. Confirm how the runs were started
 ```
 
-```{figure} /DOC/sphinx/img/Eval-Systems.drawio.svg
+```{figure} /img/Eval-Systems.drawio.svg
 :width: 100%
 
 Measured systems with the same MABY stack
@@ -58,7 +58,7 @@ On Linux the timer time stamp is taken in the timer thread after it has woken up
 
 There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles on Linux and 308,774 cycles on the AM263P4. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum. The figures are generated with `DOC/sphinx/eval/plot_maby.py`.
 
-```{figure} /DOC/sphinx/img/Eval-Timestamps.drawio.svg
+```{figure} /img/Eval-Timestamps.drawio.svg
 :width: 100%
 
 Time stamps and derived values
@@ -82,7 +82,7 @@ Under high load both kernels spread more: 70.7 % of the intervals on standard Li
 \clearpage
 ```
 
-```{figure} /DOC/sphinx/img/Eval-Memrate2-Time.svg
+```{figure} /img/Eval-Memrate2-Time.svg
 :width: 85%
 
 Idle and high load (memrate 2): cycle interval, latency and execution times with minimum and maximum. The y-axis shows the number of model cycles per histogram bin. The bins are 1 µs wide near the center and up to 100 µs wide further out
@@ -109,7 +109,7 @@ Under this load PREEMPT_RT again keeps the cycle better than standard Linux: 90.
 
 The AM263P4 is clearly the most predictable system. All of its cycle intervals are between 1,996 µs and 2,005 µs, the timer-to-task latency is at most 10 µs, and the total execution time is at most 15 µs, compared to 66 µs on standard Linux and 69 µs on PREEMPT_RT. In the median the model needs 8 µs on all three systems. The advantage of the AM263P4 is therefore not the computing speed, but the small spread.
 
-```{figure} /DOC/sphinx/img/Eval-Memrate1-Time.svg
+```{figure} /img/Eval-Memrate1-Time.svg
 :width: 85%
 
 Normal load (memrate 1) and AM263P4: cycle interval, latency and execution times with minimum and maximum. The y-axis shows the number of model cycles per histogram bin. The bins are 1 µs wide near the center and up to 100 µs wide further out

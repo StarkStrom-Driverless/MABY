@@ -28,29 +28,11 @@ todo_include_todos = True
 
 suppress_warnings = ["toc.multiple_toc_parents"]
 
-root_doc = "DOC/sphinx/source/index"
-
-include_patterns = [
-    "DOC/sphinx/source/**",
-    "REALTIME/**/_build/sphinx/**",
-    "LINUX_RT/sphinx/**",
-    "LINUX_RT/*/sphinx/**",
-]
-exclude_patterns = [
-    ".git",
-    "**/.venv",
-    "DOC/sphinx/_build",
-    "REALTIME/_BUILD",
-    "LINUX_RT/*/build",
-    "LINUX_RT/*/poky",
-    "LINUX_RT/*/meta-openembedded",
-    "LINUX_RT/*/meta-raspberrypi",
-]
+root_doc = "index"
 
 html_theme = "furo"
 html_title = "MABY Documentation"
 html_static_path = ["_static"]
-html_extra_path = ["_html_extra"]
 
 latex_engine = "xelatex"
 latex_additional_files = ["_latex/mabystyle.sty"]
@@ -107,10 +89,10 @@ latex_elements = {
     "preamble": r"\usepackage{mabystyle}",
 }
 latex_documents = [
-    ("DOC/sphinx/source/maby/index", "maby.tex", "MABY System Documentation", author, "manual"),
-    ("DOC/sphinx/source/mp1/index", "mp1.tex", "Master Project 1", author, "manual"),
-    ("DOC/sphinx/source/mp2/index", "mp2.tex", "Master Project 2", author, "manual"),
-    ("DOC/sphinx/source/mp/index", "mp.tex", "Master Project (Computer Science)", author, "manual"),
+    ("maby/index", "maby.tex", "MABY System Documentation", author, "manual"),
+    ("mp1/index", "mp1.tex", "Master Project 1", author, "manual"),
+    ("mp2/index", "mp2.tex", "Master Project 2", author, "manual"),
+    ("mp/index", "mp.tex", "Master Project (Computer Science)", author, "manual"),
 ]
 
 

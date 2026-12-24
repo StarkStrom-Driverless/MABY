@@ -14,13 +14,13 @@
 - Effect of jitter on control: discrete controllers assume a constant sampling period
 ```
 
-```{figure} /DOC/sphinx/img/RT-Cyclic-Execution.drawio.svg
+```{figure} /img/RT-Cyclic-Execution.drawio.svg
 :width: 100%
 
 Latency, execution time and margin within one cycle
 ```
 
-```{figure} /DOC/sphinx/img/RT-Jitter.drawio.svg
+```{figure} /img/RT-Jitter.drawio.svg
 :width: 100%
 
 Effect of jitter on the sampling period
@@ -34,7 +34,7 @@ Effect of jitter on the sampling period
 - Typical use on microcontrollers, FreeRTOS as example
 ```
 
-```{figure} /DOC/sphinx/img/RTOS-vs-Linux.drawio.svg
+```{figure} /img/RTOS-vs-Linux.drawio.svg
 :width: 100%
 
 Structure of an RTOS and an embedded Linux system
@@ -49,13 +49,13 @@ Structure of an RTOS and an embedded Linux system
 - Limit: L2 cache and memory bus stay shared
 ```
 
-```{figure} /DOC/sphinx/img/Linux-PREEMPT-RT.drawio.svg
+```{figure} /img/Linux-PREEMPT-RT.drawio.svg
 :width: 100%
 
 Latency with and without a preemptible kernel
 ```
 
-```{figure} /DOC/sphinx/img/Linux-Core-Isolation.drawio.svg
+```{figure} /img/Linux-Core-Isolation.drawio.svg
 :width: 100%
 
 Core isolation on the Raspberry Pi 4 with shared L2 cache
@@ -69,7 +69,7 @@ Core isolation on the Raspberry Pi 4 with shared L2 cache
 - TCM: fixed access time, no misses
 ```
 
-```{figure} /DOC/sphinx/img/Memory-Hierarchy.drawio.svg
+```{figure} /img/Memory-Hierarchy.drawio.svg
 :width: 100%
 
 Memory hierarchy of the Cortex-A72 and the Cortex-R5F
@@ -83,7 +83,7 @@ Memory hierarchy of the Cortex-A72 and the Cortex-R5F
 - Complexity of Linux vs. RTOS
 ```
 
-```{figure} /DOC/sphinx/img/Safety-Watchdog.drawio.svg
+```{figure} /img/Safety-Watchdog.drawio.svg
 :width: 100%
 
 Fault detection and transition to the safe state
