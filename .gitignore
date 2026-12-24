@@ -20,7 +20,6 @@ changelog/
 
 *.pyc
 
-LINUX_RT/
 *.cache
 *.cache
 DOC/sphinx/.venv/

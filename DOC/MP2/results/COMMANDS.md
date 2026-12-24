@@ -25,17 +25,18 @@ on; check with `cat /proc/cmdline` (must contain `isolcpus=2,3`).
 
 ## Flashing
 
-Find the SD card with `lsblk` and replace `/dev/sdX` (the whole card, not a
-partition). `dd` overwrites the target without asking.
+Find the SD card with `lsblk` and replace `sdX` (the whole card, not a
+partition). The script shows the card and asks before it overwrites it. Build
+the images first, see `REALTIME/BSP/rpi4/yocto/README.md`.
 
 ```bash
-IMG=/home/maximilian/Git/MABY/LINUX_RT
+cd REALTIME
 # PREEMPT_RT, 192.168.10.68
-bzcat $IMG/LINUX_RT_PI4/build/tmp/deploy/images/raspberrypi4-64/maby-image-rt-raspberrypi4-64.rootfs-20261117165823.wic.bz2 | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+SD=sdX cmake --build _BUILD/yocto --target flash_rpi4_preempt_rt_image
 # Standard Linux, 192.168.10.71
-bzcat $IMG/LINUX_STD_PI4/build/tmp/deploy/images/raspberrypi4-64/maby-image-std-raspberrypi4-64.rootfs-20261117165826.wic.bz2 | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+SD=sdX cmake --build _BUILD/yocto --target flash_rpi4_linux_image
 # Xenomai, 192.168.10.69
-bzcat $IMG/LINUX_XENO_PI4/build/tmp/deploy/images/raspberrypi4-64/maby-image-xeno-raspberrypi4-64.rootfs-20261117165822.wic.bz2 | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+SD=sdX cmake --build _BUILD/yocto --target flash_rpi4_xenomai_image
 ```
 
 If `ssh` complains about a changed host key after flashing:
