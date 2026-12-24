@@ -6,6 +6,8 @@ IMAGE_FEATURES += "ssh-server-openssh"
 
 IMAGE_INSTALL += " \
     can-utils \
+    iproute2 \
+    kernel-modules \
     rt-tests \
     i2c-tools \
     util-linux-taskset \
