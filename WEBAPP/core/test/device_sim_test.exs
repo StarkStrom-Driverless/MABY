@@ -154,6 +154,28 @@ defmodule Maby.DeviceSimTest do
     TestSim.stop(sim2)
   end
 
+  test "A2L sofort neu laden, während verbunden und gemessen wird", %{dev: dev, sim: sim} do
+    {:ok, _} = Device.start_daq(dev, ["model_counter"], "10ms")
+    assert_receive {:maby, :daq, _}, 1000
+    assert %{override: false, signals: n} = Device.a2l_info(dev)
+    assert n > 10
+
+    # kaputte Datei als Ersatz: Fehler, bisherige A2L bleibt
+    override = Path.join(sim.dir, "upload.a2l")
+    :sys.replace_state(dev, fn st -> %{st | opts: Keyword.put(st.opts, :a2l_override, override)} end)
+    File.write!(override, "/begin PROJECT kaputt")
+    assert {:error, msg} = Device.reload_a2l(dev)
+    assert msg =~ "A2L nicht lesbar"
+    assert Device.status(dev).daq_running
+
+    # gültige Datei: neu verbunden, Messung läuft mit derselben Signalliste weiter
+    File.cp!(sim.a2l, override)
+    assert {:ok, %{override: true, path: ^override}} = Device.reload_a2l(dev)
+    assert Device.status(dev).connected
+    flush_daq()
+    assert_receive {:maby, :daq, %{values: %{"model_counter" => _}}}, 3000
+  end
+
   # ---------------------------------------------------------------- Hilfen
   defp wait_connected(dev, tries \\ 50) do
     cond do

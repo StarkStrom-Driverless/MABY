@@ -108,6 +108,11 @@ defmodule MabyUiWeb.ParamsLive do
   def handle_info({:maby_push, %{type: "param", name: n, value: v}}, socket),
     do: {:noreply, assign(socket, values: Map.put(socket.assigns.values, n, v))}
 
+  def handle_info({:maby_push, %{type: "a2l"}}, socket) do
+    params = (LiveStatus.safe(fn -> Maby.Device.signals() end) || []) |> Enum.filter(&(&1.kind == :characteristic))
+    {:noreply, socket |> assign(params: params) |> load()}
+  end
+
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   defp check_writer(socket) do

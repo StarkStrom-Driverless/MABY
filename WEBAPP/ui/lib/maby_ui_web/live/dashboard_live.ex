@@ -696,6 +696,16 @@ defmodule MabyUiWeb.DashboardLive do
   def handle_info({:maby, :history, batches}, socket),
     do: {:noreply, push_event(socket, "history", %{batches: batches})}
 
+  # neue A2L: Signalbeschreibungen neu lesen und neu abonnieren (Adressen können sich geändert haben)
+  def handle_info({:maby_push, %{type: "a2l"}}, socket) do
+    signals = LiveStatus.safe(fn -> Maby.Device.signals() end) || []
+
+    {:noreply,
+     socket
+     |> assign(signals: Map.new(signals, &{&1.name, meta(&1)}), signal_names: Enum.map(signals, & &1.name), subscribed: nil)
+     |> refresh_tab()}
+  end
+
   def handle_info({:maby_push, %{type: "param", name: n, value: v}}, socket),
     do: {:noreply, assign(socket, params: Map.put(socket.assigns.params, n, v))}
 

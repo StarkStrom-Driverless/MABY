@@ -41,6 +41,7 @@ defmodule MabyUiWeb.Router do
     pipe_through [:auth, :api_session]
 
     get "/classic", PageController, :index
+    get "/a2l/download", A2lController, :download
     get "/api/token", ApiController, :token
     get "/api/status", ApiController, :status
     get "/api/version", ApiController, :version

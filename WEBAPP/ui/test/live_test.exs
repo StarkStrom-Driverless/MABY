@@ -265,6 +265,69 @@ defmodule MabyUiWeb.LiveTest do
     refute get_session(conn, "writer_until")
   end
 
+  describe "A2L hochladen" do
+    setup %{conn: conn} do
+      # eigenes Gerät mit Ersatzdatei-Pfad (wie /data/maby.a2l auf dem Pi)
+      stop_supervised!(Maby.Device)
+      sim = MabyUi.TestSim.start()
+      override = Path.join(sim.dir, "upload/maby.a2l")
+      Application.put_env(:maby_ui, :device, Keyword.put(Application.get_env(:maby_ui, :device), :a2l_override, override))
+      on_exit(fn -> Application.put_env(:maby_ui, :device, Keyword.delete(Application.get_env(:maby_ui, :device), :a2l_override)) end)
+      start_supervised!({Maby.Device, a2l: sim.a2l, a2l_override: override, transport: MabyUi.TestSim.transport(sim)})
+      wait_connected()
+      on_exit(fn -> MabyUi.TestSim.stop(sim) end)
+      %{conn: conn, override: override, a2l: File.read!(sim.a2l)}
+    end
+
+    test "gesperrt: Anzeige ja, Hochladen nein", %{conn: conn} do
+      {:ok, view, html} = live(conn, "/signals")
+      assert html =~ "A2L-Datei" and html =~ "mitgeliefert"
+      assert html =~ "Hochladen nur mit Schreibrecht"
+      assert has_element?(view, "#a2l-upload input[type=file][disabled]")
+    end
+
+    test "freigeschaltet: gültige Datei wird geladen, alle Browser erfahren es", %{conn: conn, override: override, a2l: a2l} do
+      conn = unlock(conn)
+      {:ok, _} = Dashboards.create("A", [Dashboards.widget("value", ["apps_pct"])])
+      {:ok, dash, _} = live(conn, "/d/a")
+      {:ok, view, _} = live(conn, "/signals")
+
+      upload = file_input(view, "#a2l-upload", :a2l, [%{name: "neu.A2L", content: a2l, type: "text/plain"}])
+      assert render_upload(upload, "neu.A2L") =~ "neu.A2L"
+      html = view |> form("#a2l-upload") |> render_submit()
+      assert html =~ "Neue A2L geladen" and html =~ "hochgeladen"
+      assert File.read!(override) == a2l
+      assert %{override: true} = Maby.Device.a2l_info()
+      assert Maby.Device.status().connected
+      assert_push_event(dash, "toast", %{message: "A2L „neu.A2L“ geladen" <> _}, 2000)
+
+      # zurück zur mitgelieferten
+      html = view |> element("button", "Mitgelieferte verwenden") |> render_click()
+      assert html =~ "mitgeliefert"
+      refute File.exists?(override)
+    end
+
+    test "ungültige Datei oder falsche Endung: Fehler, nichts geändert", %{conn: conn, override: override} do
+      conn = unlock(conn)
+      {:ok, view, _} = live(conn, "/signals")
+
+      upload = file_input(view, "#a2l-upload", :a2l, [%{name: "kaputt.a2l", content: "/begin PROJECT x", type: "text/plain"}])
+      render_upload(upload, "kaputt.a2l")
+      html = view |> form("#a2l-upload") |> render_submit()
+      assert html =~ "MODULE fehlt" or html =~ "nicht lesbar"
+      refute File.exists?(override)
+
+      upload = file_input(view, "#a2l-upload", :a2l, [%{name: "bild.png", content: "x", type: "image/png"}])
+      render_upload(upload, "bild.png")
+      html = view |> form("#a2l-upload") |> render_submit()
+      assert html =~ "Bitte eine .a2l-Datei wählen"
+    end
+
+    test "aktuelle A2L herunterladen", %{conn: conn, a2l: a2l} do
+      assert conn |> get("/a2l/download") |> response(200) == a2l
+    end
+  end
+
   test "Signalliste mit Suche", %{conn: conn} do
     {:ok, view, html} = live(conn, "/signals")
     assert html =~ "torque_limit_nm" and html =~ "apps_pct"

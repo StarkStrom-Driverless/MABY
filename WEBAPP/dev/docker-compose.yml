@@ -48,6 +48,8 @@ services:
       - ../ui/data/dashboards:/data/dashboards
     environment:
       MABY_DASHBOARDS_DIR: /data/dashboards
+      # A2L-Upload in der Oberfläche testen (liegt nur im Container, Neubauen nimmt wieder die des Slaves)
+      MABY_A2L_OVERRIDE: /tmp/maby_upload.a2l
       MABY_CAN_INTERFACE: can6
       MABY_CAN_FD: "1"
       MABY_A2L: /shared/maby.a2l

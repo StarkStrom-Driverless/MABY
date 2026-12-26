@@ -58,7 +58,7 @@ defmodule MabyUiWeb.Layouts do
       </div>
       <nav class="nav">
         <.link navigate="/" class={@page == :dashboard && "active"}>Dashboards</.link>
-        <.link navigate="/signals" class={@page == :signals && "active"}>Signale</.link>
+        <.link navigate="/signals" class={@page == :signals && "active"}>Signale &amp; A2L</.link>
         <.link navigate="/params" class={@page == :params && "active"}>Parameter</.link>
         <a href="/classic" title="Bisherige Oberfläche">Klassisch</a>
       </nav>

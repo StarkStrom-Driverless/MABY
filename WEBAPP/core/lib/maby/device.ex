@@ -54,6 +54,20 @@ defmodule Maby.Device do
   def subscribe(dev \\ __MODULE__), do: GenServer.call(dev, {:subscribe, self()})
   def status(dev \\ __MODULE__), do: GenServer.call(dev, :status)
   def signals(dev \\ __MODULE__), do: GenServer.call(dev, :signals)
+
+  @doc """
+  Angaben zur geladenen A2L: `path`, `override` (Ersatzdatei aktiv?), `override_path`,
+  `module`, `epk`, `signals` (Anzahl), `size`, `mtime` (Unix-Sekunden).
+  """
+  def a2l_info(dev \\ __MODULE__), do: GenServer.call(dev, :a2l_info)
+
+  @doc """
+  A2L sofort neu laden (z. B. nach dem Hochladen einer Ersatzdatei), statt erst beim nächsten
+  Verbindungsaufbau. Ist das Steuergerät verbunden, wird mit der neuen A2L neu verbunden
+  (EPK prüfen, Raster abfragen); eine laufende Messung läuft weiter, wenn es ihre Signale noch
+  gibt. `{:ok, a2l_info}` oder `{:error, meldung}` (dann bleibt die bisherige A2L aktiv).
+  """
+  def reload_a2l(dev \\ __MODULE__), do: GenServer.call(dev, :reload_a2l, 15_000)
   def read(dev \\ __MODULE__, name), do: GenServer.call(dev, {:read, name}, 5_000)
   def read_all_parameters(dev \\ __MODULE__), do: GenServer.call(dev, :read_params, 10_000)
   def write(dev \\ __MODULE__, name, value), do: GenServer.call(dev, {:write, name, value}, 5_000)
@@ -175,6 +189,35 @@ defmodule Maby.Device do
   def handle_call(:signals, _from, s),
     do: {:reply, s.db.signals |> Map.values() |> Enum.sort_by(& &1.name), s}
 
+  def handle_call(:a2l_info, _from, s), do: {:reply, a2l_info_map(s), s}
+
+  def handle_call(:reload_a2l, _from, s) do
+    path = a2l_path(s.opts)
+
+    try do
+      db = A2L.load(path)
+      if db.module in [nil, "unknown"], do: raise("kein MODULE gefunden")
+      if map_size(db.signals) == 0, do: raise("keine Messgrößen oder Parameter gefunden")
+      Logger.info("[Device] A2L neu geladen: #{path} (#{map_size(db.signals)} Signale)")
+      s = %{s | db: db, a2l_src: a2l_source(path)}
+
+      # verbunden: mit der neuen A2L neu verbinden (EPK, Raster); Messung über restore fortsetzen
+      s =
+        if s.connected do
+          stop_master(s.master)
+          restore = if s.daq, do: {s.daq.names, s.daq.event}, else: s.restore
+          s = %{s | master: nil, connected: false, daq: nil, rate: 0.0, missed: 0}
+          try_connect(%{s | restore: keep_restore(restore, db)})
+        else
+          %{s | restore: keep_restore(s.restore, db)}
+        end
+
+      {:reply, {:ok, a2l_info_map(s)}, broadcast_status(s)}
+    rescue
+      e -> {:reply, {:error, "A2L nicht lesbar: " <> Exception.message(e)}, s}
+    end
+  end
+
   def handle_call({:read, name}, _from, s), do: reply(do_read(name, s), s)
 
   def handle_call(:read_params, _from, s) do
@@ -292,12 +335,31 @@ defmodule Maby.Device do
     end
   end
 
+  defp a2l_path(opts) do
+    case Keyword.get(opts, :a2l_override) do
+      nil -> Keyword.fetch!(opts, :a2l)
+      o -> if File.regular?(o), do: o, else: Keyword.fetch!(opts, :a2l)
+    end
+  end
+
+  defp a2l_info_map(s) do
+    {path, mtime, size} = s.a2l_src
+    override = Keyword.get(s.opts, :a2l_override)
+
+    %{
+      path: path,
+      override: override != nil and path == override,
+      override_path: override,
+      module: s.db.module,
+      epk: s.db.epk,
+      signals: map_size(s.db.signals),
+      size: size,
+      mtime: mtime
+    }
+  end
+
   defp maybe_reload_a2l(s) do
-    path =
-      case Keyword.get(s.opts, :a2l_override) do
-        nil -> Keyword.fetch!(s.opts, :a2l)
-        o -> if File.regular?(o), do: o, else: Keyword.fetch!(s.opts, :a2l)
-      end
+    path = a2l_path(s.opts)
 
     if a2l_source(path) == s.a2l_src do
       s

@@ -276,6 +276,23 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--t
 .axis-name { min-width: 60px; color: var(--muted); }
 .axes-pick input { width: 110px; }
 
+/* ---------------------------------------------------------------- A2L */
+.a2l-panel { margin-bottom: 10px; }
+.a2l-panel h2 { margin: 0 0 8px; font-size: 15px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 10px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.tag-state { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid; }
+.tag-state.ok { color: var(--ok); }
+.tag-state.bad { color: var(--bad); }
+a.button {
+  display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--input);
+}
+a.button:hover { border-color: var(--line-2); }
+.upload { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.upload input[type=file] { border: 1px dashed var(--line-2); padding: 8px; }
+
 /* ---------------------------------------------------------------- Tabellen */
 .table-wrap { overflow: auto; max-height: calc(100vh - 200px); }
 .table { width: 100%; border-collapse: collapse; }

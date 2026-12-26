@@ -53,6 +53,10 @@ defmodule MabyUiWeb.LiveStatus do
   defp handle_info({:maby_push, %{type: "info", message: msg}}, socket),
     do: {:halt, push_event(socket, "toast", %{message: msg})}
 
+  # neue A2L: Hinweis zeigen, die Seite liest ihre Signale selbst neu (handle_info der LiveView)
+  defp handle_info({:maby_push, %{type: "a2l", message: msg}}, socket),
+    do: {:cont, push_event(socket, "toast", %{message: msg})}
+
   defp handle_info({:maby_push, %{type: "param", name: n, value: v} = m}, socket) do
     by = if m[:by], do: " (#{m.by})", else: ""
     {:cont, push_event(socket, "toast", %{message: "#{n} = #{v}#{by}"})}
