@@ -40,9 +40,12 @@ defmodule Firmware.Application do
       ] ++ can_dev_children()
     end
 
-    # MABY-Entwicklungsaufbau: vcan0 + socketcand (siehe Firmware.CanDev)
+    # MABY-Platine: echter CAN-FD-Bus can0 (Firmware.CanLink);
+    # Entwicklungsaufbau: vcan0 + socketcand + UDP-Brücke zum Mac (Firmware.CanDev)
     defp can_dev_children() do
-      if Application.get_env(:firmware, :can_dev, [])[:enabled], do: [Firmware.CanDev], else: []
+      link = if Application.get_env(:firmware, :can_link, [])[:enabled], do: [Firmware.CanLink], else: []
+      dev = if Application.get_env(:firmware, :can_dev, [])[:enabled], do: [Firmware.CanDev], else: []
+      link ++ dev
     end
   end
 end

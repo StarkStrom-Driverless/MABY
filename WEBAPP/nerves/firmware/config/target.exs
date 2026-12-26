@@ -1,6 +1,23 @@
 import Config
 
-config :nerves, :firmware, fwup_conf: "config/yellow/fwup.conf"
+# Zielplatine, beim Bauen wählen:
+#   MABY_BOARD=maby   (Standard) MABY-Platine mit CM4 (Lite: von SD-Karte), CAN FD über MCP2518FD als can0
+#   MABY_BOARD=yellow Entwicklungsaufbau auf Home Assistant Yellow: vcan0 + Brücken zum Mac
+board = System.get_env("MABY_BOARD", "maby")
+
+unless board in ["maby", "yellow"],
+  do: Mix.raise("MABY_BOARD=#{board} unbekannt (maby oder yellow)")
+
+config :nerves, :firmware, fwup_conf: "config/#{board}/fwup.conf"
+
+# Ohne Overlay gibt es kein can0: lieber jetzt abbrechen als ein Image ohne CAN ausliefern
+if board == "maby" and
+     not (Path.expand("maby/config.txt", __DIR__) |> File.read!() |> String.match?(~r/^dtoverlay=mcp251xfd/m)),
+   do:
+     Mix.raise("""
+     config/maby/config.txt: Zeile dtoverlay=mcp251xfd,… fehlt oder ist auskommentiert.
+     Quarzfrequenz und Interrupt-GPIO des MCP2518FD eintragen (siehe Kommentar dort).
+     """)
 
 # Use shoehorn to start the main application. See the shoehorn
 # library documentation for more control in ordering how OTP
@@ -100,12 +117,20 @@ config :mdns_lite,
     }
   ]
 
-# MABY-Entwicklungsaufbau: vcan0 (CAN FD) anlegen und Slaves auf dem Mac anbinden:
+# MABY-Platine: echter Bus can0 mit CAN FD, 1 Mbit/s Arbitrierung, 2 Mbit/s Daten (AM263P4)
+config :firmware, :can_link,
+  enabled: board == "maby",
+  bus: "can0",
+  bitrate: 1_000_000,
+  dbitrate: 2_000_000,
+  fd: true,
+  restart_ms: 100
+
+# Entwicklungsaufbau (yellow): vcan0 (CAN FD) anlegen und Slaves auf dem Mac anbinden:
 #   Python-Simulator über socketcand (TCP 29536, klassisches CAN)
 #   Maximilians Slave im Container über die UDP-Brücke (29540, CAN FD), siehe WEBAPP/dev/README.md
-# Mit der finalen Platine abschalten.
 config :firmware, :can_dev,
-  enabled: true,
+  enabled: board == "yellow",
   bus: "vcan0",
   fd: true,
   socketcand: true,
@@ -116,12 +141,23 @@ config :firmware, :can_dev,
 # MABY-Weboberfläche auf Port 80: http://nerves.local/ (Benutzer/Passwort siehe config.exs)
 config :maby_ui, MabyUiWeb.Endpoint, http: [ip: {0, 0, 0, 0}, port: 80], server: true
 
-# XCP-Master spricht direkt SocketCAN. vcan0 legt Firmware.CanDev an; bis dahin
-# versucht Maby.Device sekündlich neu zu verbinden. Später: bus "can0" (MCP2518FD).
-# A2L: /data/maby.a2l hat Vorrang (per scp auf den Pi kopieren, wird ohne Neustart geladen),
-# sonst die des Python-Simulators. CAN-IDs kommen aus der A2L.
-# short_as_classic: kurze Nachrichten klassisch senden, damit auch der Python-Simulator hinter
-# socketcand (kann kein CAN FD) antwortet; Maximilians Slave nimmt beides an.
+# XCP-Master spricht direkt SocketCAN; bis das Interface läuft, versucht Maby.Device sekündlich
+# neu zu verbinden.
+# A2L: /data/maby.a2l hat Vorrang (in der Oberfläche unter „Signale & A2L“ hochladen, wird ohne
+# Neustart geladen), sonst die des Python-Simulators – deren EPK passt nicht zum AM263P4, Schreiben
+# bleibt dann gesperrt. CAN-IDs kommen aus der A2L (sonst 0x7E0/0x7E1).
+transport =
+  case board do
+    # Platine: CAN FD mit Bitratenumschaltung (BRS) für die Datenphase mit 2 Mbit/s
+    "maby" ->
+      {Maby.Xcp.Transport.SocketCan, interface: "can0", fd: true, brs: true}
+
+    # Entwicklung: kurze Nachrichten klassisch, damit auch der Python-Simulator hinter
+    # socketcand (kann kein CAN FD) antwortet; Maximilians Slave nimmt beides an
+    "yellow" ->
+      {Maby.Xcp.Transport.SocketCan, interface: "vcan0", fd: true, short_as_classic: true}
+  end
+
 config :maby_ui, :device,
   start: true,
   a2l: "a2l/maby_sim.a2l",
@@ -130,7 +166,7 @@ config :maby_ui, :device,
   fd: true,
   timeout: 200,
   event_cycles_ms: %{"model_step" => 2},
-  transport: {Maby.Xcp.Transport.SocketCan, interface: "vcan0", fd: true, short_as_classic: true}
+  transport: transport
 
 # Dashboards der Weboberfläche auf der beschreibbaren Datenpartition (übersteht Updates)
 config :maby_ui, :dashboards_dir, "/data/dashboards"

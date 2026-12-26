@@ -36,11 +36,26 @@ den Bus passt, wird abgelehnt; alle anderen messen weiter. Dashboards liegen auf
 
 ## Firmware (Pi)
 
+Zwei Zielplatinen (`MABY_BOARD`, Standard `maby`):
+
+| `MABY_BOARD` | Hardware | CAN |
+|---|---|---|
+| `maby` | MABY-Platine, CM4 Lite bootet von der SD-Karte | MCP2518FD an SPI0/CE1 → `can0`, CAN FD 1 Mbit/s / 2 Mbit/s |
+| `yellow` | Home Assistant Yellow (Entwicklung) | `vcan0` + Brücken zum Mac (`dev/`) |
+
 ```bash
 cd WEBAPP/nerves/firmware
 export MIX_TARGET=maby_cm4
-mix deps.get && mix firmware
+MABY_WRITE_PASSWORD=… mix deps.get && MABY_WRITE_PASSWORD=… mix firmware
+mix burn                        # SD-Karte im Kartenleser beschreiben
+mix firmware.image maby.img     # oder Image-Datei, z. B. für Raspberry Pi Imager / balenaEtcher
 ```
+
+Ein CM4 Lite aus der Verpackung bootet ohne weitere Einstellungen von der SD-Karte (kein
+`rpiboot` nötig, das braucht nur ein CM4 mit eMMC). Nach dem Start per Ethernet (DHCP) unter
+`http://nerves.local` erreichbar. Spätere Updates ohne SD-Karte: `mix upload nerves.local`
+(SSH-Schlüssel des Bauenden sind in der Firmware). Auf dem Pi zeigt `Firmware.CanLink.status()`
+den Zustand von `can0`.
 
 ## Gegen den echten XCP-Slave (ohne Hardware)
 
