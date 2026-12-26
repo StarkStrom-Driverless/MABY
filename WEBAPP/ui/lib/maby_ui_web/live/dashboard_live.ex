@@ -47,7 +47,10 @@ defmodule MabyUiWeb.DashboardLive do
 
   @impl true
   def handle_params(params, _uri, %{assigns: %{live_action: :index}} = socket) do
-    {:ok, id} = Dashboards.ensure_default(socket.assigns.default_signals)
+    # Start-Dashboard nur aus einer A2L füllen, die zum Steuergerät passt (frischer Pi mit der
+    # mitgelieferten Simulator-A2L: leerer Reiter statt Widgets mit fehlenden Signalen)
+    signals = if socket.assigns.status.epk_ok, do: socket.assigns.default_signals, else: []
+    {:ok, id} = Dashboards.ensure_default(signals)
     {:noreply, push_patch(socket, to: path(id, params["tab"]), replace: true)}
   end
 
