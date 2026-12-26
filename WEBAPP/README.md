@@ -40,7 +40,7 @@ Zwei Zielplatinen (`MABY_BOARD`, Standard `maby`):
 
 | `MABY_BOARD` | Hardware | CAN |
 |---|---|---|
-| `maby` | MABY-Platine, CM4 Lite bootet von der SD-Karte | MCP2518FD an SPI0/CE1 → `can0`, CAN FD 1 Mbit/s / 2 Mbit/s |
+| `maby` | MABY-Platine, CM4 Lite bootet von der SD-Karte | MCP2518FD an SPI0/CE0 (INT GPIO 25, 40 MHz) → `can0`, CAN FD 1 Mbit/s / 2 Mbit/s |
 | `yellow` | Home Assistant Yellow (Entwicklung) | `vcan0` + Brücken zum Mac (`dev/`) |
 
 ```bash

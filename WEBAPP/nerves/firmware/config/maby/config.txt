@@ -75,8 +75,7 @@ dtoverlay=dwc2,dr_mode=host
 [all]
 enable_uart=1
 
-# MABY-Platine: CAN-FD-Controller MCP2518FD an SPI0, Chip-Select CE1 (GPIO 7),
-# SCK GPIO 11, MISO GPIO 9, MOSI GPIO 10 → Treiber mcp251xfd, Interface can0.
-# TODO vor dem ersten Bauen: Quarzfrequenz (oscillator) und Interrupt-GPIO (INT-Pin des
-# MCP2518FD) aus dem Schaltplan eintragen und die Zeile einkommentieren.
-#dtoverlay=mcp251xfd,spi0-1,oscillator=40000000,interrupt=25
+# MABY-Platine: CAN-FD-Controller MCP2518FD an SPI0, Chip-Select CE0 (GPIO 8),
+# SCK GPIO 11, MISO GPIO 9, MOSI GPIO 10, INT an GPIO 25, Quarz 40 MHz
+# (Würth 830108213209) → Treiber mcp251xfd, Interface can0.
+dtoverlay=mcp251xfd,spi0-0,oscillator=40000000,interrupt=25
