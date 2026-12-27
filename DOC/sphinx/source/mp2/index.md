@@ -1,17 +1,41 @@
 # Master Project 2
 
-```{toctree}
-:maxdepth: 2
-:numbered:
+:::{include} abstract.md
+:heading-offset: 1
+:::
 
-abstract
-context
-research_question
-state_of_the_art
-requirements
-selection
-fundamentals
-maby_architecture
-platform_evaluation
-summary
-```
+:::{include} context.md
+:heading-offset: 1
+:::
+
+:::{include} research_question.md
+:heading-offset: 1
+:::
+
+:::{include} state_of_the_art.md
+:heading-offset: 1
+:::
+
+:::{include} requirements.md
+:heading-offset: 1
+:::
+
+:::{include} selection.md
+:heading-offset: 1
+:::
+
+:::{include} fundamentals.md
+:heading-offset: 1
+:::
+
+:::{include} maby_architecture.md
+:heading-offset: 1
+:::
+
+:::{include} platform_evaluation.md
+:heading-offset: 1
+:::
+
+:::{include} summary.md
+:heading-offset: 1
+:::

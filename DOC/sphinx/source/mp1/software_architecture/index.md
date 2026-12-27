@@ -7,9 +7,10 @@
 - Ethernet
 ```
 
-```{toctree}
-:maxdepth: 1
+:::{include} software_architecture/software_overview.md
+:heading-offset: 2
+:::
 
-software_overview
-detailed
-```
+:::{include} software_architecture/detailed.md
+:heading-offset: 2
+:::

@@ -1,7 +1,5 @@
 # Dataflow
 
-```{toctree}
-:maxdepth: 1
-
-processing_flow
-```
+:::{include} dataflow/processing_flow.md
+:heading-offset: 2
+:::

@@ -1,3 +1,4 @@
+from docutils import nodes
 from furo.navigation import get_navigation_tree
 
 project = "MABY"
@@ -29,6 +30,13 @@ todo_include_todos = True
 suppress_warnings = ["toc.multiple_toc_parents"]
 
 root_doc = "index"
+
+single_page_docs = ["mp1/index", "mp2/index"]
+exclude_patterns = [
+    "mp1/[!i]*.md",
+    "mp1/*/*.md",
+    "mp2/[!i]*.md",
+]
 
 html_theme = "furo"
 html_title = "MABY Documentation"
@@ -96,17 +104,42 @@ latex_documents = [
 ]
 
 
-def _top_level_navigation(app, pagename, templatename, context, doctree):
+def _navigation(app, pagename, templatename, context, doctree):
     if "toctree" in context:
+        single_page = pagename in single_page_docs
         context["furo_navigation_tree"] = get_navigation_tree(
             context["toctree"](
                 collapse=True,
-                titles_only=True,
-                maxdepth=1,
+                titles_only=not single_page,
+                maxdepth=2 if single_page else 1,
                 includehidden=True,
             )
         )
 
 
+def _number_sections(items, prefix, numbers):
+    for index, item in enumerate(items, start=1):
+        number = (*prefix, index)
+        for child in item.children:
+            if isinstance(child, nodes.bullet_list):
+                _number_sections(child.children, number, numbers)
+            else:
+                for reference in child.findall(nodes.reference):
+                    reference["secnumber"] = number
+                    numbers[reference["anchorname"]] = number
+
+
+def _number_single_pages(app, env):
+    for docname in single_page_docs:
+        numbers = {}
+        for page in env.tocs[docname].children:
+            for child in page.children:
+                if isinstance(child, nodes.bullet_list):
+                    _number_sections(child.children, (), numbers)
+        env.toc_secnumbers[docname] = numbers
+    return []
+
+
 def setup(app):
-    app.connect("html-page-context", _top_level_navigation, priority=600)
+    app.connect("env-get-updated", _number_single_pages, priority=600)
+    app.connect("html-page-context", _navigation, priority=600)
