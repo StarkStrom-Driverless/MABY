@@ -12,7 +12,7 @@ cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 
 Every board has its own build folder, `_BUILD/am263p4/<board>` for the target and `_BUILD/linux/<board>` for Linux. The
 folder name selects the board, so the programs of all boards exist side by side (see the figure in
-[Buildsystem: MATLAB](build_matlab.md)). The target and the Linux build of a board use the same generated code; on Linux
+section "Buildsystem: MATLAB"). The target and the Linux build of a board use the same generated code; on Linux
 the pins are emulated. The board `linux` only exists for Linux. In a folder outside `_BUILD` the board is set with
 `-DMABY_BSP_BOARD=<board>`.
 Configuring stops if the model was not generated for the board.
