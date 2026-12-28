@@ -47,7 +47,7 @@ int maby_canfd_ll_get_fd(MABY_CANFD_LL_HDL* hdl) {
     return (hdl == NULL) ? -1 : hdl->fd;
 }
 
-MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
+MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate, uint32_t data_baudrate) {
     struct ifreq ifr = {0};
     struct sockaddr_can addr = { .can_family = AF_CAN };
     int enable = 1;
@@ -72,7 +72,7 @@ MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
 
     hdl->status.states = MABY_CAN_LL_OFF;
 
-    MABY_PRINT(MABY_LOG_DEBUG, "canfd%u: init baudrate %u (not applied on linux)", channel, baudrate);
+    MABY_PRINT(MABY_LOG_DEBUG, "canfd%u: init baudrate %u/%u (not applied on linux)", channel, baudrate, data_baudrate);
 
     return hdl;
 
@@ -93,10 +93,10 @@ MABY_RET maby_canfd_ll_deinit(MABY_CANFD_LL_HDL* hdl) {
     return MABY_OK;
 }
 
-MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
+MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate, uint32_t data_baudrate) {
     if (hdl == NULL) return MABY_ERR;
 
-    MABY_PRINT(MABY_LOG_DEBUG, "canfd%u: baudrate %u (not applied on linux)", hdl->channel, baudrate);
+    MABY_PRINT(MABY_LOG_DEBUG, "canfd%u: baudrate %u/%u (not applied on linux)", hdl->channel, baudrate, data_baudrate);
 
     return MABY_OK;
 }

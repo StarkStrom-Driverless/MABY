@@ -13,6 +13,7 @@
 #define MABY_CANFD_LL_BASE_STRIDE       0x10000u
 #define MABY_CANFD_LL_CLK_HZ            80000000u
 #define MABY_CANFD_LL_NOM_MAX_BAUD      1000000u
+#define MABY_CANFD_LL_DAT_MAX_BAUD      8000000u
 #define MABY_CANFD_LL_NOM_TQ_PER_BIT    20u
 #define MABY_CANFD_LL_NOM_TSEG1         16u
 #define MABY_CANFD_LL_NOM_TSEG2         3u
@@ -21,6 +22,10 @@
 #define MABY_CANFD_LL_DAT_TSEG1         12u
 #define MABY_CANFD_LL_DAT_TSEG2         3u
 #define MABY_CANFD_LL_DAT_SJW           3u
+#define MABY_CANFD_LL_DAT_ALT_TQ        20u
+#define MABY_CANFD_LL_DAT_ALT_TSEG1     14u
+#define MABY_CANFD_LL_DAT_ALT_TSEG2     5u
+#define MABY_CANFD_LL_TDC_MAX_PRESC     2u
 #define MABY_CANFD_LL_TDC_MAX           0x7Fu
 #define MABY_CANFD_LL_TX_FIFO_CNT       16u
 #define MABY_CANFD_LL_RX_FIFO_CNT       32u
@@ -38,6 +43,7 @@
 struct MABY_CANFD_LL_HDL {
     uint32_t base;
     uint32_t baudrate;
+    uint32_t data_baudrate;
     bool running;
     MABY_CAN_STB_HDL* stb;
     MABY_CAN_LL_STATUS status;
@@ -77,12 +83,20 @@ static MABY_RET canfd_ll_presc(uint32_t baudrate, uint32_t tq_per_bit, uint32_t 
     return MABY_OK;
 }
 
-static MABY_RET canfd_ll_bit_time(uint32_t baudrate, MCAN_BitTimingParams* bt, MCAN_InitParams* init) {
-    uint32_t nom_baud = (baudrate > MABY_CANFD_LL_NOM_MAX_BAUD) ? MABY_CANFD_LL_NOM_MAX_BAUD : baudrate;
+static MABY_RET canfd_ll_bit_time(uint32_t baudrate, uint32_t data_baudrate, MCAN_BitTimingParams* bt, MCAN_InitParams* init) {
+    uint32_t dat_tseg1 = MABY_CANFD_LL_DAT_TSEG1;
+    uint32_t dat_tseg2 = MABY_CANFD_LL_DAT_TSEG2;
     uint32_t nom_presc, dat_presc;
 
-    if (canfd_ll_presc(nom_baud, MABY_CANFD_LL_NOM_TQ_PER_BIT, 512u, &nom_presc) != MABY_OK) return MABY_ERR;
-    if (canfd_ll_presc(baudrate, MABY_CANFD_LL_DAT_TQ_PER_BIT, 32u, &dat_presc) != MABY_OK) return MABY_ERR;
+    if (baudrate > MABY_CANFD_LL_NOM_MAX_BAUD) return MABY_ERR;
+    if (data_baudrate < baudrate || data_baudrate > MABY_CANFD_LL_DAT_MAX_BAUD) return MABY_ERR;
+
+    if (canfd_ll_presc(baudrate, MABY_CANFD_LL_NOM_TQ_PER_BIT, 512u, &nom_presc) != MABY_OK) return MABY_ERR;
+    if (canfd_ll_presc(data_baudrate, MABY_CANFD_LL_DAT_TQ_PER_BIT, 32u, &dat_presc) != MABY_OK) {
+        dat_tseg1 = MABY_CANFD_LL_DAT_ALT_TSEG1;
+        dat_tseg2 = MABY_CANFD_LL_DAT_ALT_TSEG2;
+        if (canfd_ll_presc(data_baudrate, MABY_CANFD_LL_DAT_ALT_TQ, 32u, &dat_presc) != MABY_OK) return MABY_ERR;
+    }
 
     memset(bt, 0, sizeof(*bt));
     bt->nomRatePrescalar   = nom_presc - 1u;
@@ -90,15 +104,15 @@ static MABY_RET canfd_ll_bit_time(uint32_t baudrate, MCAN_BitTimingParams* bt, M
     bt->nomTimeSeg2        = MABY_CANFD_LL_NOM_TSEG2 - 1u;
     bt->nomSynchJumpWidth  = MABY_CANFD_LL_NOM_SJW - 1u;
     bt->dataRatePrescalar  = dat_presc - 1u;
-    bt->dataTimeSeg1       = MABY_CANFD_LL_DAT_TSEG1 - 1u;
-    bt->dataTimeSeg2       = MABY_CANFD_LL_DAT_TSEG2 - 1u;
+    bt->dataTimeSeg1       = dat_tseg1 - 1u;
+    bt->dataTimeSeg2       = dat_tseg2 - 1u;
     bt->dataSynchJumpWidth = MABY_CANFD_LL_DAT_SJW - 1u;
 
-    uint32_t tdco = dat_presc * (1u + MABY_CANFD_LL_DAT_TSEG1);
+    uint32_t tdco = dat_presc * (1u + dat_tseg1);
     if (tdco > MABY_CANFD_LL_TDC_MAX - 1u) tdco = MABY_CANFD_LL_TDC_MAX - 1u;
 
     init->brsEnable        = TRUE;
-    init->tdcEnable        = (baudrate > nom_baud) ? TRUE : FALSE;
+    init->tdcEnable        = (data_baudrate > baudrate && dat_presc <= MABY_CANFD_LL_TDC_MAX_PRESC) ? TRUE : FALSE;
     init->tdcConfig.tdco   = tdco;
     init->tdcConfig.tdcf   = tdco + 1u;
 
@@ -117,7 +131,7 @@ static MABY_RET canfd_ll_configure(MABY_CANFD_LL_HDL* priv) {
     init.fdMode    = TRUE;
     init.darEnable = FALSE;
 
-    if (canfd_ll_bit_time(priv->baudrate, &bt, &init) != MABY_OK) return MABY_ERR;
+    if (canfd_ll_bit_time(priv->baudrate, priv->data_baudrate, &bt, &init) != MABY_OK) return MABY_ERR;
 
     MCAN_initGlobalFilterConfigParams(&cfg);
     cfg.filterConfig.anfs = MCAN_RX_FIFO_NUM_0;
@@ -162,7 +176,7 @@ static MABY_RET canfd_ll_configure(MABY_CANFD_LL_HDL* priv) {
 }
 
 
-MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
+MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate, uint32_t data_baudrate) {
     if (channel >= MABY_CANFD_LL_NUM_CHANNELS) goto err_1;
 
     int mcan = maby_can_map(channel);
@@ -173,6 +187,7 @@ MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate) {
 
     priv->base = CSL_MCAN0_MSG_RAM_U_BASE + ((uint32_t)mcan * MABY_CANFD_LL_BASE_STRIDE);
     priv->baudrate = baudrate;
+    priv->data_baudrate = data_baudrate;
     priv->running = false;
     priv->status.states = MABY_CAN_LL_OFF;
 
@@ -208,7 +223,7 @@ MABY_RET maby_canfd_ll_deinit(MABY_CANFD_LL_HDL* hdl) {
     return MABY_OK;
 }
 
-MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
+MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate, uint32_t data_baudrate) {
     if (hdl == NULL) return MABY_ERR;
 
     MABY_CANFD_LL_HDL* priv = hdl;
@@ -216,13 +231,16 @@ MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate) {
     MCAN_BitTimingParams bt;
 
     MCAN_initOperModeParams(&init);
-    if (canfd_ll_bit_time(baudrate, &bt, &init) != MABY_OK) return MABY_ERR;
+    if (canfd_ll_bit_time(baudrate, data_baudrate, &bt, &init) != MABY_OK) return MABY_ERR;
 
     uint32_t old = priv->baudrate;
+    uint32_t old_data = priv->data_baudrate;
     priv->baudrate = baudrate;
+    priv->data_baudrate = data_baudrate;
 
     if (canfd_ll_configure(priv) != MABY_OK) {
         priv->baudrate = old;
+        priv->data_baudrate = old_data;
         canfd_ll_configure(priv);
         if (priv->running) canfd_ll_set_mode(priv->base, MCAN_OPERATION_MODE_NORMAL);
         return MABY_ERR;

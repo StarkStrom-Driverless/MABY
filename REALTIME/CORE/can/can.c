@@ -95,13 +95,14 @@ static MABY_RET maby_can_channel_open(MABY_CAN* hdl, const MABY_CLI_OPTION_NODE*
     ch->owner = hdl;
     ch->idx = idx;
     ch->baudrate = cfg->option.can.baudrate;
+    ch->data_baudrate = cfg->option.can.data_baudrate;
     ch->decode = cfg->option.can.decode;
     ch->encode = cfg->option.can.encode;
     ch->pass = cfg->option.can.pass;
 
     if (cfg->type == MABY_CLI_OPTION_CANFD) {
         ch->type = MABY_CAN_CHANNEL_CANFD;
-        ch->can_type.canfd = maby_canfd_ll_init(idx, ch->baudrate);
+        ch->can_type.canfd = maby_canfd_ll_init(idx, ch->baudrate, ch->data_baudrate);
         ll = ch->can_type.canfd;
         isr_type = (MABY_ISR_TYPE)(MABY_ISR_TYPE_MCANFD0 + idx);
     }

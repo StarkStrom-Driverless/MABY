@@ -36,7 +36,7 @@ static char* cmd_args_can[] = {
     "--can-channel", "2:1000000:DE",
     "--can-channel", "3:1000000:DE", 
     "--can-channel", "4:1000000:DE", 
-    "--canfd-channel", "6:1000000:P",
+    "--canfd-channel", "6:1000000:1000000:P",
     NULL
 };
 

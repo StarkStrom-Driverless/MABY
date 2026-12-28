@@ -21,7 +21,7 @@ typedef struct {
 
 static const MABY_CLI_OPTION_DESC g_maby_cli_options[] = {
     { "--can-channel",   "<ch>:<baudrate>[:DEP]", MABY_CLI_OPTION_CAN,               maby_cli_parse_can  },
-    { "--canfd-channel", "<ch>:<baudrate>[:DEP]", MABY_CLI_OPTION_CANFD,             maby_cli_parse_can  },
+    { "--canfd-channel", "<ch>:<baudrate>:<data baudrate>[:DEP]", MABY_CLI_OPTION_CANFD, maby_cli_parse_canfd },
     { "--dest-ip",       "<a.b.c.d>",       MABY_CLI_OPTION_DEST_IP,           maby_cli_parse_ip   },
     { "--dest-port",     "<port>",          MABY_CLI_OPTION_DEST_PORT,         maby_cli_parse_port },
     { "--host-port",     "<port>",          MABY_CLI_OPTION_HOST_PORT,         maby_cli_parse_port },
@@ -67,6 +67,7 @@ void maby_cli_print(MABY_CLI_HDL* hdl) {
                 MABY_PRINT(MABY_LOG_INFO, "MABY_CLI_OPTION_CANFD");
                 MABY_PRINT(MABY_LOG_INFO, "\t\tChannel: %u", node->option.can.channel);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tBaudrate: %d", node->option.can.baudrate);
+                MABY_PRINT(MABY_LOG_INFO, "\t\tData Baudrate: %d", node->option.can.data_baudrate);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tDecode: %d", node->option.can.decode);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tEncode: %d", node->option.can.encode);
                 MABY_PRINT(MABY_LOG_INFO, "\t\tPass: %d", node->option.can.pass);

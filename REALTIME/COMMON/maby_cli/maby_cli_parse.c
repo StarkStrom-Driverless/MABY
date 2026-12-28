@@ -51,7 +51,7 @@ static MABY_RET maby_cli_parse_can_flags(const char* str, bool* decode, bool* en
     return MABY_OK;
 }
 
-MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
+static MABY_RET maby_cli_parse_can_channel(const char* arg, bool fd, MABY_CLI_OPTION* out) {
     const char* sep = strchr(arg, ':');
     if (sep == NULL) return MABY_ERR;
 
@@ -66,6 +66,18 @@ MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
     if (maby_cli_parse_uint(baud, baud_len, UINT32_MAX, &baudrate) != MABY_OK) return MABY_ERR;
     if (baudrate == 0) return MABY_ERR;
 
+    unsigned long data_baudrate = baudrate;
+    if (fd) {
+        if (flags == NULL) return MABY_ERR;
+
+        const char* data = flags + 1;
+        flags = strchr(data, ':');
+        size_t data_len = (flags != NULL) ? (size_t)(flags - data) : strlen(data);
+
+        if (maby_cli_parse_uint(data, data_len, UINT32_MAX, &data_baudrate) != MABY_OK) return MABY_ERR;
+        if (data_baudrate < baudrate) return MABY_ERR;
+    }
+
     bool decode = false;
     bool encode = false;
     bool pass = false;
@@ -73,11 +85,20 @@ MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
 
     out->can.channel = (uint8_t)channel;
     out->can.baudrate = (uint32_t)baudrate;
+    out->can.data_baudrate = (uint32_t)data_baudrate;
     out->can.decode = decode;
     out->can.encode = encode;
     out->can.pass = pass;
 
     return MABY_OK;
+}
+
+MABY_RET maby_cli_parse_can(const char* arg, MABY_CLI_OPTION* out) {
+    return maby_cli_parse_can_channel(arg, false, out);
+}
+
+MABY_RET maby_cli_parse_canfd(const char* arg, MABY_CLI_OPTION* out) {
+    return maby_cli_parse_can_channel(arg, true, out);
 }
 
 MABY_RET maby_cli_parse_ip(const char* arg, MABY_CLI_OPTION* out) {

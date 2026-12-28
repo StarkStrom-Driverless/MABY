@@ -8,10 +8,10 @@ typedef struct MABY_CANFD_LL_HDL MABY_CANFD_LL_HDL;
 
 
 
-MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate);
+MABY_CANFD_LL_HDL* maby_canfd_ll_init(uint8_t channel, uint32_t baudrate, uint32_t data_baudrate);
 MABY_RET maby_canfd_ll_deinit(MABY_CANFD_LL_HDL* hdl);
 
-MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate);
+MABY_RET maby_canfd_ll_set_baudrate(MABY_CANFD_LL_HDL* hdl, uint32_t baudrate, uint32_t data_baudrate);
 MABY_RET maby_canfd_ll_start(MABY_CANFD_LL_HDL* hdl);
 MABY_RET maby_canfd_ll_stop(MABY_CANFD_LL_HDL* hdl);
 

@@ -4,8 +4,8 @@
 #include "maby_common.h"
 #include "maby_canfd.h"
 
-#define MABY_XCP_CRO_ID         0x7E0u
-#define MABY_XCP_DTO_ID         0x7E1u
+#define MABY_XCP_CRO_ID         0x7F0u
+#define MABY_XCP_DTO_ID         0x7F1u
 #define MABY_XCP_TASK_PRIO      1
 #define MABY_XCP_TASK_STACK     32768
 #define MABY_XCP_IDLE_MS        1u

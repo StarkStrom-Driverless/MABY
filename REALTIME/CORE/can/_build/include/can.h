@@ -36,6 +36,7 @@ typedef struct {
     struct MABY_CAN* owner;
     int idx;
     uint32_t baudrate;
+    uint32_t data_baudrate;
     bool decode;
     bool encode;
     bool pass;

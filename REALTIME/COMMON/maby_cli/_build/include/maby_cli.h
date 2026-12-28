@@ -19,6 +19,7 @@ typedef enum {
 typedef struct {
   uint8_t channel;
   uint32_t baudrate;
+  uint32_t data_baudrate;
   bool decode;
   bool encode;
   bool pass;
