@@ -87,12 +87,22 @@ Typical examples are:
 
 ## Embedded Linux
 
-```{todo}
-- Linux as general purpose OS and why it is not real-time capable by default
-- PREEMPT_RT: what it changes, mainline since 6.12
-- Core isolation: one CPU core exclusively for the real-time task
-- Limit: L2 cache and memory bus stay shared
-```
+Linux is a general-purpose operating system. It is designed for high throughput and a fair distribution of the CPU time, so that the system as a whole feels fast for the user.
+
+The problem for real-time applications is the kernel itself. While it is working, it cannot be interrupted in many places:
+
+- **Spinlocks:** As long as the kernel holds a spinlock, no other task can be scheduled on this CPU core.
+- **Interrupt handlers:** They always run before the real-time task, regardless of its priority.
+- **Softirqs:** Deferred work of interrupts, for example of the network stack. It often runs directly after the interrupt handler and also delays the real-time task.
+
+The latency therefore depends on what the kernel is doing at the moment of the trigger. Even a program with low priority can delay the most important task if the kernel is currently working for this program. There is no fixed upper bound for the latency, so standard Linux is not real-time capable.
+
+### PREEMPT_RT
+
+PREEMPT_RT makes the kernel preemptible except for a few short sections, for example in the scheduler and at the entry of an interrupt. It has been part of the official Linux kernel since version 6.12. The main changes are:
+
+- Most spinlocks become mutexes with priority inheritance.
+- Most interrupt handlers and softirqs run in threads with a priority. The real-time task can therefore have a higher priority than, for example, the network.
 
 ```{figure} /img/Linux-PREEMPT-RT.drawio.svg
 :width: 100%
@@ -100,19 +110,53 @@ Typical examples are:
 Latency with and without a preemptible kernel
 ```
 
+The latency then hardly depends on what was running before the trigger. The throughput is usually slightly lower, but the worst-case latency is much shorter and can be estimated. This upper bound is determined by measurements and is not formally proven.
+
+### Optimization
+
+**Core isolation:** One CPU core is reserved for the real-time program, and Linux does not schedule other programs on it. Interrupts have to be moved to the other cores as well. If the program is small enough, it stays in the L1 cache of this core. The L2 cache and the memory bus are still shared with the other cores.
+
 ```{figure} /img/Linux-Core-Isolation.drawio.svg
 :width: 100%
 
 Core isolation on the Raspberry Pi 4 with shared L2 cache
 ```
 
+**Cache partitioning:** If the hardware supports it, a part of the L2 cache can be assigned to one core. The L2 cache is much larger than the L1 cache, so the complete application often fits into it. Other cores can then no longer evict its data, which makes the execution time more constant. The Raspberry Pi 4 does not support this in hardware.
+
+**Dual kernel:** A small real-time kernel is placed in front of the Linux kernel and receives the interrupts first. It starts the real-time task without waiting for the Linux kernel, and Linux only continues when the real-time part is idle. This shortens the latency, but not the execution time of the task. An example is Xenomai.
+
+```{figure} /img/Linux-Dual-Kernel.drawio.svg
+:width: 100%
+
+Dual-kernel approach with a real-time kernel in front of Linux
+```
+
 ## Cache and Tightly Coupled Memory
 
-```{todo}
-- Memory hierarchy: L1, shared L2, DRAM
-- Cache misses make the execution time variable → jitter
-- TCM: fixed access time, no misses
+### Cache
+
+A cache is a small and fast memory between the CPU core and the main memory. Every access of the program goes through the cache first. If the data is already there, this is a hit and the access is fast. If not, this is a miss, and the data has to be loaded from the slower main memory. Data is always loaded as a complete cache line.
+
+The number of cache lines results from the cache size and the line size. A cache with 64 KB and 32 bytes per line has 2048 lines. A main memory with 32 MB is 512 times larger than this cache, so in the simplest case 512 memory blocks share the same cache line and evict each other.
+
+```{figure} /img/Cache-Mapping.drawio.svg
+:width: 100%
+
+Several blocks of the main memory share the same cache line
 ```
+
+Most caches therefore provide several places for each block, for example two or four (set-associative cache). This reduces the evictions, but does not prevent them.
+
+For a real-time system, this means that the execution time depends on what is currently in the cache. The same model can take different amounts of time in two cycles.
+
+### Normal Cache Layout
+
+A processor usually has several memory levels. The larger a level is, the slower it is:
+
+- **L1 cache:** Very fast and small. Every core has its own L1 cache.
+- **L2 cache:** Larger and slower. It is usually shared by several cores, so that they can evict each other's data. With cache partitioning, a part of it can be assigned to one core.
+- **DRAM:** The main memory, which is large and the slowest level.
 
 ```{figure} /img/Memory-Hierarchy.drawio.svg
 :width: 100%
@@ -120,16 +164,8 @@ Core isolation on the Raspberry Pi 4 with shared L2 cache
 Memory hierarchy of the Cortex-A72 and the Cortex-R5F
 ```
 
-## Safety
+### Tightly Coupled Memory
 
-```{todo}
-- Freedom from interference
-- Watchdog and safe state (e.g. torque off)
-- Complexity of Linux vs. RTOS
-```
+Some ARM cores, for example the Cortex-R5F, also have a tightly coupled memory (TCM). It is a fast memory directly at the core with its own fixed address range. It is not cached, so there are no misses and no evictions, and the access time is always the same.
 
-```{figure} /img/Safety-Watchdog.drawio.svg
-:width: 100%
-
-Fault detection and transition to the safe state
-```
+The TCM is often larger than the L1 cache, but much smaller than a DRAM. The developer defines which code and data are placed in it, usually the time-critical parts. On the MABY, the code of the model is located in the TCM.
