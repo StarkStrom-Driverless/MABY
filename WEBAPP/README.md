@@ -57,6 +57,72 @@ Ein CM4 Lite aus der Verpackung bootet ohne weitere Einstellungen von der SD-Kar
 (SSH-Schlüssel des Bauenden sind in der Firmware). Auf dem Pi zeigt `Firmware.CanLink.status()`
 den Zustand von `can0`.
 
+### Zugang zum Pi
+
+- **SSH:** `ssh nerves.local` (Benutzername egal), nur mit einem öffentlichen Schlüssel, der beim
+  Bauen in `~/.ssh` lag (`id_ed25519.pub`, `id_ecdsa.pub` oder `id_rsa.pub`). Optional zusätzlich
+  Passwort-Login: mit `MABY_SSH_PASSWORD=… mix firmware` bauen, dann `ssh maby@nerves.local`.
+  Das Passwort steht im Klartext in der Firmware – Image/`.fw` nicht öffentlich weitergeben.
+- **UART:** IEx-Konsole auf GPIO 14 (TXD) / GPIO 15 (RXD), 115200 8N1, 3,3-V-Pegel.
+  Am Mac z. B. `screen /dev/tty.usbserial-XXXX 115200` (beenden: Ctrl-A, K).
+- Unter Windows wird `nerves.local` oft nicht aufgelöst – dann die IP nehmen
+  (über UART: `VintageNet.get(["interface", "eth0", "addresses"])`).
+
+### Bauen unter Linux (x86_64) oder Windows mit WSL2
+
+Nerves baut nur unter Linux oder macOS; unter Windows in WSL2 (Ubuntu).
+
+**1. Einmalig einrichten**
+
+```bash
+sudo apt install build-essential automake autoconf git squashfs-tools ssh-askpass \
+  pkg-config curl libssl-dev libncurses-dev
+# fwup: aktuelles .deb von https://github.com/fwup-home/fwup/releases
+sudo apt install ./fwup_*_amd64.deb
+# Erlang/OTP 29 + Elixir 1.20.5 (Version steht in nerves/firmware/.tool-versions), z. B. mit mise:
+mise use -g erlang@29 elixir@1.20.5-otp-29
+mix local.hex --force && mix local.rebar --force
+mix archive.install hex nerves_bootstrap
+# eigener SSH-Schlüssel – landet automatisch in der Firmware
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
+```
+
+**2. Nerves-System übernehmen statt selbst bauen**
+
+`nerves/system_cm4` hat keinen Download-Server; ohne fertiges System baut `mix firmware` Kernel
+und Buildroot selbst (1–2 h, braucht viele weitere Pakete). Wer das System schon gebaut hat,
+exportiert es:
+
+```bash
+cd WEBAPP/nerves/firmware
+MIX_TARGET=maby_cm4 mix nerves.artifact maby_system_cm4
+# → maby_system_cm4-portable-<version>-<prüfsumme>.tar.gz
+```
+
+Die Datei ist unabhängig vom Rechner (macOS/Linux) und kommt beim Bauenden nach `~/.nerves/dl/`.
+Sie passt nur, solange `nerves/system_cm4` unverändert ist (die Prüfsumme hängt daran) –
+Änderungen an Firmware oder UI sind egal.
+
+**3. Bauen**
+
+```bash
+git clone <repo> && cd maby_system_ti && git checkout FB20/WEBAPP
+cd WEBAPP/nerves/firmware
+export MIX_TARGET=maby_cm4      # MABY_BOARD=maby ist Standard
+mix deps.get
+mix firmware                    # → _build/maby_cm4_dev/nerves/images/firmware.fw
+```
+
+**4. Auf den Pi bringen**
+
+- Linux mit Kartenleser: `mix burn`
+- WSL2 sieht keinen Kartenleser: `mix firmware.image maby.img`, die Datei unter Windows mit dem
+  Raspberry Pi Imager schreiben („Eigenes Image“, `\\wsl$\Ubuntu\…` oder vorher nach
+  `/mnt/c/…` kopieren).
+- Läuft auf dem Pi schon eine Firmware mit dem eigenen Schlüssel: `mix upload <IP>`
+  (ca. 30 s, ohne SD-Karte). Mit der Firmware eines anderen geht das erst nach einmal SD-Karte
+  oder mit Passwort-Login.
+
 ## Gegen den echten XCP-Slave (ohne Hardware)
 
 `dev/` startet die Oberfläche zusammen mit dem Slave-Container aus `REALTIME/TOOLS/SIL`
