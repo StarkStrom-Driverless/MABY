@@ -20,3 +20,6 @@ erl_crash.dump
 *.img
 *.img.xz
 *.img.zip
+
+# Nerves build/archive logs
+*.log

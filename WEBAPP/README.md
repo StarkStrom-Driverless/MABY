@@ -95,9 +95,15 @@ exportiert es:
 
 ```bash
 cd WEBAPP/nerves/firmware
-MIX_TARGET=maby_cm4 mix nerves.artifact maby_system_cm4
-# → maby_system_cm4-portable-<version>-<prüfsumme>.tar.gz
+V=$(cat ../system_cm4/VERSION)
+ART=~/.nerves/artifacts/maby_system_cm4-portable-$V
+NAME=maby_system_cm4-portable-$V-$(head -c 7 "$ART/CHECKSUM")
+tar -czf ~/Desktop/$NAME.tar.gz -C "$ART/" .
+# → ~/Desktop/maby_system_cm4-portable-<version>-<prüfsumme>.tar.gz
 ```
+
+(`mix nerves.artifact` geht auf dem Mac nur, solange das Docker-Volume mit dem Buildroot-Baum
+noch existiert – nach dem Umzug ins Monorepo ist es leer; daher direkt aus dem Cache packen.)
 
 Die Datei ist unabhängig vom Rechner (macOS/Linux) und kommt beim Bauenden nach `~/.nerves/dl/`.
 Sie passt nur, solange `nerves/system_cm4` unverändert ist (die Prüfsumme hängt daran) –
