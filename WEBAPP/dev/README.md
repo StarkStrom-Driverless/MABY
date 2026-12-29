@@ -3,6 +3,20 @@
 Nutzt den Slave-Container aus `REALTIME/TOOLS/SIL` (Linux-Emulation mit Simulink-Modell,
 CAN FD auf `can6`). Vorbereitung (MATLAB-Codegenerierung, MATLAB-Header) siehe dort.
 
+## Lokal unter Linux mit SocketCAN
+```sh
+./build.sh sim            # Slave als Linux-Emulation auf vcan im Container, http://localhost:4000
+```
+Gegen das echte Board, z. B. mit PCAN-USB FD an CAN-Kanal 6 (XCP):
+```sh
+./build.sh can can0       # 1 Mbit/s, Daten 2 Mbit/s, CAN FD (sudo)
+./build.sh serve can0     # http://localhost:4000 (maby / maby)
+```
+`serve` erzeugt die A2L aus `REALTIME/_BUILD/am263p4/<board>/model.out` (braucht `arm-none-eabi-gdb`);
+die ELF muss zur geflashten Firmware passen. Anderes Board: `MABY_BOARD=lp`, eigene A2L: `MABY_A2L=<Pfad>`.
+`sim` und `serve` belegen beide Port 4000 (`serve` anders: `PORT=4001`). Vor `sim` nach einem
+MATLAB-Update `REALTIME/TOOLS/SIL/copy_matlab_headers.sh` ausführen.
+
 ## Oberfläche im Container (Mac mit OrbStack oder Docker Desktop)
 ```sh
 cd WEBAPP/dev
@@ -42,5 +56,6 @@ kopieren: `scp WEBAPP/ui/data/dashboards/*.json nerves.local:/data/dashboards/`.
 |---|---|
 | `docker-compose.yml` | Slave (aus `REALTIME/TOOLS/SIL`) + Oberfläche im selben Netzwerk-Namespace |
 | `Dockerfile.ui`, `Dockerfile.ui.dockerignore` | Oberfläche im Entwicklungsmodus (Build-Kontext: Wurzel des Monorepos, davon nur `VERSION`, `core`, `ui`) |
+| `build.sh`, `Dockerfile.build` | Toolchain-Container: Webapp und Firmware bauen, testen, lokal starten |
 | `can_udp_bridge.py` | CAN-FD-Brücke `can6` ↔ UDP ↔ Pi (`Firmware.CanUdpBridge`) |
 | `test_ti_slave.sh` | Integrationstest von `core` gegen den echten Slave |

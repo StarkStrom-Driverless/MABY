@@ -11,7 +11,7 @@ die Werte in der ELF-Datei.
 
 Außerdem ergänzt es, was der Master braucht und Simulink nicht schreibt:
   * MOD_PAR: EPK "V1.0" an 0xFFFFFF00 (wie XcpInit("maby", "V1.0", …) in maby_xcp.c)
-  * IF_DATA XCP / XCP_ON_CAN: CAN-IDs 0x7E0/0x7E1, CAN FD
+  * IF_DATA XCP / XCP_ON_CAN: CAN-IDs 0x7F0/0x7F1, CAN FD
 """
 import re
 import subprocess
@@ -19,13 +19,20 @@ import sys
 
 PLACEHOLDER = re.compile(r"0x[0-9A-Fa-f]+(\s*/\*\s*@ECU_Address@(.+?)@\s*\*/)")
 EPK, ADDR_EPK = "V1.0", 0xFFFFFF00
+EM_ARM = 40
+
+
+def gdb(elf):
+    with open(elf, "rb") as f:
+        machine = int.from_bytes(f.read(20)[18:20], "little")
+    return "arm-none-eabi-gdb" if machine == EM_ARM else "gdb"
 
 
 def addresses(elf, exprs):
     cmds = []
     for e in exprs:
         cmds += ["-ex", f'printf "ADDR %lx\\n", &({e})']
-    out = subprocess.run(["gdb", "-batch", "-nx", *cmds, elf], capture_output=True, text=True).stdout
+    out = subprocess.run([gdb(elf), "-batch", "-nx", *cmds, elf], capture_output=True, text=True).stdout
     found = [int(line.split()[1], 16) for line in out.splitlines() if line.startswith("ADDR ")]
     if len(found) != len(exprs):
         sys.exit(f"gdb lieferte {len(found)} von {len(exprs)} Adressen:\n{out[-2000:]}")
@@ -50,8 +57,8 @@ def main(elf, src, dst):
         if_data = (
             "    /begin IF_DATA XCP\n"
             "      /begin XCP_ON_CAN 0x0104\n"
-            "        CAN_ID_MASTER 0x7E0\n"
-            "        CAN_ID_SLAVE 0x7E1\n"
+            "        CAN_ID_MASTER 0x7F0\n"
+            "        CAN_ID_SLAVE 0x7F1\n"
             "        BAUDRATE 1000000\n"
             "        /begin CAN_FD MAX_DLC 64 /end CAN_FD\n"
             "      /end XCP_ON_CAN\n"

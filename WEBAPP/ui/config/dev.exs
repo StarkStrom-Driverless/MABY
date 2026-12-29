@@ -17,7 +17,8 @@ transport =
        host: System.get_env("MABY_CAN_HOST", "127.0.0.1"), port: String.to_integer(System.get_env("MABY_CAN_PORT", "29536")), channel: "vcan0"}
 
     interface ->
-      {Maby.Xcp.Transport.SocketCan, interface: interface, fd: System.get_env("MABY_CAN_FD") == "1"}
+      {Maby.Xcp.Transport.SocketCan,
+       interface: interface, fd: System.get_env("MABY_CAN_FD") == "1", brs: System.get_env("MABY_CAN_BRS") == "1"}
   end
 
 event_cycles =

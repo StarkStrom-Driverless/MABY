@@ -5,10 +5,10 @@
 #   ./copy_matlab_headers.sh [/Applications/MATLAB_R2026a.app]
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-MK="$HERE/../../_BUILD/model_ert_rtw/model.mk"
+MK="$HERE/../../_BUILD/gen/linux/model_ert_rtw/model.mk"
 ROOT=${1:-$(sed -n 's/^MATLAB_ROOT *= *//p' "$MK" 2>/dev/null)}
 [ -d "$ROOT/simulink/include" ] || { echo "MATLAB nicht gefunden: '$ROOT' (Pfad als Argument angeben)"; exit 1; }
-python3 - "$ROOT" "$HERE/matlab_include" "$HERE/../../_BUILD/model_ert_rtw" <<'PY'
+python3 - "$ROOT" "$HERE/matlab_include" "$HERE/../../_BUILD/gen/linux/model_ert_rtw" <<'PY'
 import os, re, shutil, sys
 root, out, rtw = sys.argv[1:]
 dirs = [os.path.join(root, "simulink", "include"), os.path.join(root, "extern", "include")]

@@ -37,6 +37,7 @@ services:
     build:
       context: ../..
       dockerfile: WEBAPP/dev/Dockerfile.ui
+      network: host
     network_mode: "service:slave"
     depends_on:
       slave:

@@ -212,4 +212,16 @@ defmodule Maby.UnitTest do
       assert fd > 0.15 and fd < 0.30
     end
   end
+
+  describe "EPK" do
+    test "lesbarer Text endet am Nullbyte" do
+      assert Maby.Device.epk_text("V1.0" <> <<0, 0xFF>>) == "V1.0"
+    end
+
+    test "Speicherinhalt ohne Text wird als Hex angezeigt" do
+      text = Maby.Device.epk_text(<<0x30, 0xF0, 0xFF, 0x4D>>)
+      assert text == "0x30F0FF4D"
+      assert String.valid?(text)
+    end
+  end
 end

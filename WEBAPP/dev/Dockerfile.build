@@ -1,0 +1,22 @@
+FROM hexpm/elixir:1.20.5-erlang-29.2.1-debian-bookworm-20261218
+
+ARG UID=1000
+ARG GID=1000
+ARG FWUP_VERSION=1.17.2
+ARG NERVES_BOOTSTRAP_VERSION=1.18.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      automake autoconf bc build-essential ca-certificates cmake cpio curl file gawk git jq \
+      libmnl-dev libncurses-dev libssl-dev locales openssh-client pkg-config python3 \
+      rsync squashfs-tools unzip wget xz-utils zip iproute2 can-utils \
+ && curl -fsSL -o /tmp/fwup.deb \
+      "https://github.com/fwup-home/fwup/releases/download/v${FWUP_VERSION}/fwup_${FWUP_VERSION}_amd64.deb" \
+ && apt-get install -y /tmp/fwup.deb \
+ && rm -rf /tmp/fwup.deb /var/lib/apt/lists/*
+
+ENV LANG=C.UTF-8 MIX_HOME=/opt/mix HEX_HOME=/opt/hex
+RUN mix local.hex --force && mix local.rebar --force \
+ && mix archive.install hex nerves_bootstrap ${NERVES_BOOTSTRAP_VERSION} --force \
+ && groupadd -g ${GID} build && useradd -m -u ${UID} -g ${GID} build \
+ && chown -R build:build /opt/mix && mkdir -p /opt/hex && chown -R build:build /opt/hex
+USER build

@@ -568,8 +568,14 @@ defmodule Maby.Device do
 
   defp read_epk(m, db) do
     with {:ok, raw} <- Master.read(m, db.epk_address, byte_size(db.epk)) do
-      {:ok, raw |> :binary.split(<<0>>) |> hd()}
+      {:ok, epk_text(raw)}
     end
+  end
+
+  @doc false
+  def epk_text(raw) do
+    text = raw |> :binary.split(<<0>>) |> hd()
+    if String.printable?(text), do: text, else: "0x" <> Base.encode16(raw)
   end
 
   # ---------------------------------------------------------------- Lesen/Schreiben/Messen

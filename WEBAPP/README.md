@@ -1,7 +1,7 @@
 # WEBAPP – Mess- und Kalibrieroberfläche (XCP-Master + Weboberfläche)
 
 Läuft auf dem Raspberry Pi CM4 (Nerves) und spricht per XCP on CAN FD mit dem AM263P4
-(IDs 0x7E0 Master→Slave, 0x7E1 Slave→Master).
+(IDs 0x7F0 Master→Slave, 0x7F1 Slave→Master).
 
 | Ordner               | Mix-App           | Inhalt |
 |----------------------|-------------------|--------|
@@ -20,6 +20,20 @@ sind über die jeweiligen `.gitignore` ausgeschlossen.
 cd WEBAPP/core && mix test
 cd WEBAPP/ui   && mix deps.get && mix phx.server   # http://localhost:4000
 ```
+
+Ohne installiertes Elixir unter Linux: `dev/build.sh` baut und startet alles in einem Container mit
+Erlang, Elixir, fwup und den Paketen für den Nerves-System-Build (nur Docker nötig):
+
+```bash
+cd WEBAPP/dev
+./build.sh ui          # Webapp bauen
+./build.sh sim         # Webapp gegen die Linux-Emulation von MABY (vcan im Container)
+./build.sh can can0    # CAN-Adapter einstellen: CAN FD 1/2 Mbit/s (sudo)
+./build.sh serve can0  # Webapp gegen das echte MABY über SocketCAN
+./build.sh firmware    # Nerves-Firmware und SD-Karten-Image nerves/firmware/maby.img
+```
+
+Details zu `sim` und `serve`: [dev/README.md](dev/README.md).
 
 Die Tests gegen das simulierte Steuergerät erwarten `xcp-prototype` neben dem Monorepo
 (`git/xcp-prototype`) oder einen Pfad in `MABY_XCP_PROTOTYPE`. Die Tests gegen den echten
