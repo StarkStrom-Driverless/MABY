@@ -39,6 +39,11 @@ config :nerves_runtime, startup_guard_enabled: true
 # Advance the system clock on devices without a real-time clock.
 config :nerves, :erlinit, update_clock: true
 
+# IEx-Konsole auf der seriellen Schnittstelle (115200 8N1):
+#   maby:   UART0 an GPIO 14 (TXD) / GPIO 15 (RXD) = ttyAMA0 (miniuart-bt in config/maby/config.txt)
+#   yellow: Debug-UART des Home Assistant Yellow = ttyAMA2
+config :nerves, :erlinit, ctty: if(board == "maby", do: "ttyAMA0", else: "ttyAMA2")
+
 # Default to not starting so that the console logger isn't started. See
 # runtime.exs for logger configuration.
 config :logger, :default_handler, false
@@ -61,8 +66,14 @@ if keys == [],
     See your project's config.exs for this error message.
     """)
 
+# Zusätzlich Passwort-Login, wenn beim Bauen MABY_SSH_PASSWORD gesetzt ist (Benutzer "maby"):
+#   MABY_SSH_PASSWORD=… mix firmware   →   ssh maby@nerves.local
+# Das Passwort steht im Klartext in der Firmware – nur für den Teamaufbau, nicht weitergeben.
+ssh_password = System.get_env("MABY_SSH_PASSWORD")
+
 config :nerves_ssh,
-  authorized_keys: Enum.map(keys, &File.read!/1)
+  authorized_keys: Enum.map(keys, &File.read!/1),
+  user_passwords: if(ssh_password not in [nil, ""], do: [{"maby", ssh_password}], else: [])
 
 # Configure the network using vintage_net
 #

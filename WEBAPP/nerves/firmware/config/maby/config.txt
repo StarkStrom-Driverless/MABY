@@ -74,6 +74,9 @@ dtoverlay=dwc2,dr_mode=host
 
 [all]
 enable_uart=1
+# Serielle Konsole (IEx) auf GPIO 14/15 mit dem vollwertigen UART (PL011, ttyAMA0). Bei einem
+# CM4 mit Funkmodul nutzt Bluetooth sonst diesen UART; so bekommt Bluetooth den Mini-UART.
+dtoverlay=miniuart-bt
 
 # MABY-Platine: CAN-FD-Controller MCP2518FD an SPI0, Chip-Select CE0 (GPIO 8),
 # SCK GPIO 11, MISO GPIO 9, MOSI GPIO 10, INT an GPIO 25, Quarz 40 MHz
