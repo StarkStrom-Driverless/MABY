@@ -21,7 +21,7 @@ static char* cmd_args[] = {
     "maby_can",
     "--can-channel", "2:1000000:DE",
     "--can-channel", "3:1000000:DE",
-    "--canfd-channel", "6:1000000:2000000:P",
+    "--canfd-channel", "6:1000000:4000000:P",
     "--verbose", "0",
     NULL
 };
