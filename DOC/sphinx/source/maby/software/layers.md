@@ -14,4 +14,4 @@ Layers of the software, the framed layers are platform-independent
 | `PLAT/`    | OS abstraction (threads, semaphores, memory). Lets e.g. an STM32 and a TI chip share FreeRTOS while using different BSPs. |
 | `BSP/`     | Hardware abstraction per target: low-level CAN, IO, ADC, PWM, IPC, shared memory. The board's IO is described in `BSP/<target>/<board>/simulink/*.json`, which drives the Simulink blocks. |
 | `TOOLS/`   | Helper scripts and the Python libraries `PY_SFUNC` (S-function generator) and `PY_CANFUNC` (CAN codec generator). |
-| `_BUILD/`  | All generated and compiled output. Never edit by hand. |
+| `_BUILD/`  | Output of the documentation and the Raspberry Pi images. Models are built in the `_BUILD/` of their project. |

@@ -1,5 +1,8 @@
 # Buildsystem: CMake
 
+Run in the project folder. Its `CMakeLists.txt` takes the stack path from `cfg.maby` in `maby.m`; another stack is
+selected with `-DMABY_STACK=<MABY>/REALTIME`.
+
 ## Configure (once per target)
 
 ```shell
@@ -13,8 +16,8 @@ cmake -S . -B _BUILD/am263p4/maby_lp -DTGTSYS=am263p4
 Every board has its own build folder, `_BUILD/am263p4/<board>` for the target and `_BUILD/linux/<board>` for Linux. The
 folder name selects the board, so the programs of all boards exist side by side (see the figure in
 section "Buildsystem: MATLAB"). The target and the Linux build of a board use the same generated code; on Linux
-the pins are emulated. The board `linux` only exists for Linux. In a folder outside `_BUILD` the board is set with
-`-DMABY_BSP_BOARD=<board>`.
+the pins are emulated. The board `linux` only exists for Linux. For a build folder
+outside `_BUILD` set `-DMABY_BSP_BOARD=<board>` and `-DMABY_PROJECT_BUILD=<project>/_BUILD`.
 Configuring stops if the model was not generated for the board.
 
 ## Compile
@@ -28,7 +31,7 @@ cmake --build _BUILD/am263p4/maby_lp
 ```
 
 On Linux, everything is linked into one program, `maby`. On the AM263P4, `model`, `can` and `eth` are separate
-programs, one per core. `maby` and `model` are only built when generated model code exists (`model_build` was run).
+programs, one per core. `maby` and `model` are only built when generated model code exists (`maby --build` was run).
 
 ## AM263P4 targets
 
@@ -81,9 +84,9 @@ The pins come from the board lists `BSP/am263p4/<board>/simulink/*.json`:
 | `base`, `channel`  | `pwm.json` | EPWM 0 to 14 on its own pins, channel 0 = A, 1 = B. EPWM15 triggers the ADC. |
 | `core`, `channel`  | `adc.json` | ADC 0 to 4, input 0 to 5. |
 
-The same pin may be offered in several lists, e.g. as output and as PWM; `model_build` stops if the model uses it twice.
+The same pin may be offered in several lists, e.g. as output and as PWM; the model build stops if the model uses it twice.
 Do not offer pins in the lists that a `.syscfg` uses, this is not checked.
-After a change of a list run `build_libs` and `model_build` again.
+After a change of a list run `maby --update`.
 
 ```{todo}
 CMake structure (_build folder per module, sources.cmake), TGTSYS files, code generator PY_CANFUNC.

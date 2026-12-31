@@ -93,8 +93,11 @@ def _tx_box(ch, m):
 def generate(ctx):
     codec = MabyCanFuncBuilder("can_codec")
     codec.root(ctx.root)
-    codec.json(ctx.json("can.json"))
+    codec.json(ctx.project)
+    codec.available(ctx.can_channels())
     written = codec.build(ctx.can_dir)
+    for name in codec.skipped:
+        print(f"can: {name} gibt es auf {ctx.target} nicht, übersprungen")
 
     builder = ctx.builder("maby_can", bsp=False)
     builder.include(*CAN_INCLUDE, ctx.can_dir, ctx.eth_dir)

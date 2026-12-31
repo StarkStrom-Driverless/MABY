@@ -53,18 +53,28 @@ def boards():
 
 
 class Context:
-    def __init__(self, target):
+    def __init__(self, target, project, build):
         self.root = ROOT
+        self.project = project.resolve()
+        gen = (build.resolve() / "gen" / target).as_posix()
         self.target = target
         self.bsp = ROOT / "BSP" / target / "simulink"
-        self.simulink_dir = f"_BUILD/gen/{target}/simulink"
-        self.can_dir = f"_BUILD/gen/{target}/can"
-        self.eth_dir = f"_BUILD/gen/{target}/eth"
+        self.simulink_dir = f"{gen}/simulink"
+        self.can_dir = f"{gen}/can"
+        self.eth_dir = f"{gen}/eth"
         if target not in boards():
             raise SystemExit(f"Board '{target}' unbekannt, vorhanden: {', '.join(boards())}")
 
     def json(self, name):
         return str(self.bsp / name)
+
+    def can_channels(self):
+        path = self.bsp / "can.json"
+        try:
+            channels = json.loads(path.read_text())["channels"]
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
+            raise MabyCanFuncError(f"{path}: erwartet {{\"channels\": [\"can0\", ...]}} ({e})") from None
+        return channels
 
     def empty(self, name):
         path = self.bsp / PIN_LISTS[name] if name in PIN_LISTS else None
@@ -95,14 +105,16 @@ def load(name):
 
 def main():
     parser = argparse.ArgumentParser(description="Erzeugt die Simulink-Libraries und den CAN-/ETH-Code.")
-    parser.add_argument("--target", default="am263p4/lp", help="Board-Ordner unter BSP, z.B. am263p4/lp oder linux")
+    parser.add_argument("--project", required=True, type=Path, help="maby.json des Projekts")
+    parser.add_argument("--build", type=Path, help="Ausgabeordner, Standard: _BUILD neben der maby.json")
+    parser.add_argument("--target", required=True, help="Board-Ordner unter BSP, z.B. am263p4/lp oder linux")
     parser.add_argument("--only", nargs="+", choices=GENERATORS, help="nur diese Generatoren")
     args = parser.parse_args()
 
-    ctx = Context(args.target)
+    ctx = Context(args.target, args.project, args.build or args.project.resolve().parent / "_BUILD")
     for name in args.only or GENERATORS:
         if ctx.empty(name):
-            shutil.rmtree(ROOT / ctx.simulink_out(name), ignore_errors=True)
+            shutil.rmtree(ctx.simulink_out(name), ignore_errors=True)
             print(f"{name}: {PIN_LISTS[name]} ist leer, keine Library")
             continue
         try:
@@ -112,7 +124,7 @@ def main():
             return 1
         print(f"{name}: {len(written)} Dateien")
         for p in written:
-            print(f"    {Path(p).relative_to(ROOT)}")
+            print(f"    {p}")
     return 0
 
 

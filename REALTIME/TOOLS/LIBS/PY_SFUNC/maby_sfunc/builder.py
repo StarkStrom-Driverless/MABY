@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -15,6 +17,10 @@ def _block_size(b):
     w = max(120, 7 * (lin + lout + len(b.name)) + 40)
     h = max(40, 16 * n)
     return w, h
+
+
+def _hash(data):
+    return hashlib.sha256(json.dumps(data, default=str).encode()).hexdigest()
 
 
 def _mlist(items, indent):
@@ -85,11 +91,28 @@ class MabySFuncBuilder:
                 written.append(self._write(out / (h[:-2] + ".c"), self._render_source(h, includes, funcs)))
         written.append(self._write(out / "slblocks.m", self._render_slblocks()))
         written.append(self._write(out / f"build_{self.name}_lib.m", self._render_m(root, out, boxes, subsystems)))
+        sfuncs = {b.sfunc: self._fingerprint(root, b) for b in boxes}
+        lib = _hash([p.read_text() for p in written] + sorted(sfuncs.items()))
+        written.append(self._write(out / "manifest.json", json.dumps({"lib": lib, "sfuncs": sfuncs}, indent=4) + "\n"))
         return written
+
+    def _fingerprint(self, root, b):
+        src_path = [root / p for p in dict.fromkeys(b.src_path + self._src_path)]
+        texts = []
+        for name in b.sources:
+            for path in src_path:
+                if (path / name).is_file():
+                    texts.append((path / name).read_text())
+                    break
+        funcs = [(f.prototype(), f.body, f.impl_prototype(), f.impl_call()) if f.body is not None else (f.prototype(),)
+                 for f in b.funcs]
+        return _hash([b.specs, funcs, b.header, b.c_include, b.sources, b.sample is not None,
+                      b.include + self._include, b.src_path + self._src_path, self._defines, texts])
 
     @staticmethod
     def _write(path, text):
-        path.write_text(text)
+        if not path.is_file() or path.read_text() != text:
+            path.write_text(text)
         return path
 
     def _check_unique(self, boxes):
@@ -200,7 +223,11 @@ class MabySFuncBuilder:
         mp = lambda p: self._mpath(root, p)
         L = []
         a = L.append
-        a(f"function build_{self.name}_lib()")
+        a(f"function build_{self.name}_lib(update)")
+        a("")
+        a("    if nargin < 1")
+        a("        update = false;")
+        a("    end")
         a("")
         a("    here = fileparts(mfilename('fullpath'));")
         a(f"    root = fullfile(here, {mstr(rel)});")
@@ -208,6 +235,19 @@ class MabySFuncBuilder:
         a("    old   = pwd;")
         a("    guard = onCleanup(@() cd(old));")
         a("    cd(here);")
+        a("")
+        a(f"    lib = {mstr(self.name)};")
+        a(f"    names = {_mlist([mstr(b.sfunc) for b in boxes], 13)};")
+        a("    [todo, same] = maby_lib_state(lib, names, update);")
+        a("    if same")
+        a("        addpath(here);")
+        a("        fprintf('%s unveraendert.\\n', lib);")
+        a("        return;")
+        a("    end")
+        a("    if isfile('built.json')")
+        a("        delete('built.json');")
+        a("    end")
+        a("    maby_lib_clean(names(~todo));")
         a("")
         a("    p = strsplit(getenv('PATH'), ':');")
         a("    p(contains(p, 'ccache')) = [];")
@@ -231,12 +271,13 @@ class MabySFuncBuilder:
             a("    d.Options.language = 'C';")
             a("    defs = [defs, d];")
         a("")
-        a("    legacy_code('sfcn_cmex_generate', defs);")
-        a(f"    legacy_code('compile',            defs, {mcell('-D' + d for d in self._defines)});")
-        a("    legacy_code('sfcn_tlc_generate',  defs);")
+        a("    if any(todo)")
+        a("        legacy_code('sfcn_cmex_generate', defs(todo));")
+        a(f"        legacy_code('compile',            defs(todo), {mcell('-D' + d for d in self._defines)});")
+        a("        legacy_code('sfcn_tlc_generate',  defs(todo));")
+        a("    end")
         a("    legacy_code('rtwmakecfg_generate', defs);")
         a("")
-        a(f"    lib = {mstr(self.name)};")
         a("    if bdIsLoaded(lib)")
         a("        close_system(lib, 0);")
         a("    end")
@@ -265,9 +306,10 @@ class MabySFuncBuilder:
         a("    set_param(lib, 'EnableLBRepository', 'on');")
         a("    save_system(lib, fullfile(here, [lib '.slx']));")
         a("    close_system(lib, 0);")
+        a("    copyfile('manifest.json', 'built.json');")
         a("")
         a("    addpath(here);")
-        a("    fprintf('%s build (%s): %d Bloecke.\\n', lib, here, numel(defs));")
+        a("    fprintf('%s build (%s): %d Bloecke, %d kompiliert.\\n', lib, here, numel(defs), nnz(todo));")
         a("")
         a("end")
         L += _HELPERS
@@ -275,6 +317,33 @@ class MabySFuncBuilder:
 
 
 _HELPERS = """
+function [todo, same] = maby_lib_state(lib, names, update)
+    todo = true(1, numel(names));
+    same = false;
+    if ~update || ~isfile('built.json')
+        return;
+    end
+    new = jsondecode(fileread('manifest.json'));
+    old = jsondecode(fileread('built.json'));
+    for k = 1:numel(names)
+        n = names{k};
+        todo(k) = ~isfield(old.sfuncs, n) || ~strcmp(old.sfuncs.(n), new.sfuncs.(n)) || ...
+            ~isfile([n '.' mexext]) || ~isfile([n '.c']) || ~isfile([n '.tlc']);
+    end
+    same = ~any(todo) && strcmp(old.lib, new.lib) && isfile([lib '.slx']);
+end
+
+function maby_lib_clean(keep)
+    files = dir('*_sfcn.*');
+    for k = 1:numel(files)
+        [~, name] = fileparts(files(k).name);
+        if ~any(strcmp(name, keep))
+            clear(name);
+            delete(files(k).name);
+        end
+    end
+end
+
 function maby_subsystem(path, pos)
     add_block('built-in/Subsystem', path, 'Position', pos);
     Simulink.SubSystem.deleteContents(path);

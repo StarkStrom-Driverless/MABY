@@ -23,6 +23,8 @@ class MabyCanFuncBuilder:
         self._root = None
         self._node = None
         self._json = None
+        self._available = None
+        self.skipped = []
         self._channels = []
 
     def root(self, path):
@@ -41,6 +43,10 @@ class MabyCanFuncBuilder:
         self._json = Path(path)
         return self
 
+    def available(self, channels):
+        self._available = set(channels)
+        return self
+
     def _apply_json(self):
         if self._json is None:
             return
@@ -51,14 +57,19 @@ class MabyCanFuncBuilder:
             raise MabyCanFuncError(f"{path} nicht gefunden") from None
         except json.JSONDecodeError as e:
             raise MabyCanFuncError(f"{path}: kein gültiges JSON ({e})") from None
+        cfg = cfg.get("can") if isinstance(cfg, dict) else None
         if not isinstance(cfg, dict) or not isinstance(cfg.get("node"), str) or not isinstance(cfg.get("channels"), dict):
-            raise MabyCanFuncError(f"{path}: erwartet {{\"node\": \"...\", \"channels\": {{\"can0\": \"x.dbc\", ...}}}}")
+            raise MabyCanFuncError(f"{path}: erwartet {{\"can\": {{\"node\": \"...\", \"channels\": {{\"can0\": {{\"dbc\": \"x.dbc\"}}, ...}}}}}}")
         if self._node is not None and self._node != cfg["node"]:
             raise MabyCanFuncError(f"{path}: node '{cfg['node']}' widerspricht node('{self._node}')")
         self._node = cfg["node"]
-        for name, dbc in cfg["channels"].items():
+        for name, channel in cfg["channels"].items():
+            dbc = channel.get("dbc") if isinstance(channel, dict) and set(channel) == {"dbc"} else None
             if not isinstance(dbc, str) or not dbc:
-                raise MabyCanFuncError(f"{path}: {name} braucht einen DBC-Pfad")
+                raise MabyCanFuncError(f"{path}: {name} muss {{\"dbc\": \"x.dbc\"}} sein")
+            if self._available is not None and name not in self._available:
+                self.skipped.append(name)
+                continue
             p = Path(dbc)
             self.add(MabyCanChannelBuilder(name).dbc(p if p.is_absolute() else path.parent / p))
         self._json = None

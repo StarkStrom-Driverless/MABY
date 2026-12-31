@@ -1,7 +1,11 @@
 function [genDir, boards] = maby_board_dir(board)
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    genDir = fullfile(root, '_BUILD', 'gen');
+    genDir = '';
+    p = getappdata(0, 'maby_project');
+    if ~isempty(p)
+        genDir = fullfile(p.build, 'gen');
+    end
 
     boards = [dir(fullfile(root, 'BSP', '*', 'simulink')); dir(fullfile(root, 'BSP', '*', '*', 'simulink'))];
     boards = unique(extractAfter({boards.folder}, fullfile(root, 'BSP', filesep)));
@@ -13,6 +17,7 @@ function [genDir, boards] = maby_board_dir(board)
     if ~any(strcmp(board, boards))
         error('maby_board:unknown', 'Board ''%s'' unbekannt, vorhanden: %s', board, strjoin(boards, ', '));
     end
-    genDir = fullfile(genDir, board);
+    p = maby_project();
+    genDir = fullfile(p.build, 'gen', board);
 
 end
