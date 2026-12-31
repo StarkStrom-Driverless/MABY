@@ -3,10 +3,11 @@ function model_build(mdl, target, elf)
 % model_build  Generate the model code and an ASAP2 (A2L) file for XCP.
 %
 %   model_build(mdl, target)         builds a model for a board, e.g.
-%                                    model_build('model', 'BSP/am263p4/maby_lp/simulink')
+%                                    model_build('model', 'am263p4/maby_lp')
 %   model_build(mdl, target, elf)    also fills the A2L ECU addresses from that ELF
 %
-% Puts the libraries of the board on the path (see maby_board). Output in _BUILD/gen/<board>/, e.g.
+% Loads the workspace parameters of the project and puts the libraries of the board on the path
+% (see maby_params, maby_board). Output in _BUILD/gen/<board>/ of the project, e.g.
 % _BUILD/gen/am263p4/lp/: <mdl>_ert_rtw/ (C code) and <mdl>_ert_rtw/<mdl>.a2l.
 % Without an ELF (first build: the ELF is linked by CMake only afterwards) the A2L has no
 % addresses; caneo resolves them from the ELF by symbol name. Default ELF: _BUILD/linux/<board>/<mdl>.
@@ -15,19 +16,16 @@ function model_build(mdl, target, elf)
 %   - DefaultParameterBehavior = Tunable  -> block parameters live in <mdl>_P and can be edited over XCP
 %   - OptimizeBlockIOStorage   = off      -> every block output is a global <mdl>_B member and can be measured
 
-    here   = fileparts(mfilename('fullpath'));
-    root   = fileparts(fileparts(here));
-    addpath(here);
-    addpath(fullfile(root, 'COMMON', 'simulink'));
+    p = maby_project();
     if nargin < 2 || isempty(mdl) || isempty(target)
         [~, boards] = maby_board_dir();
-        error('model_build:target', 'Modell oder Simulink-Ordner fehlt, vorhandene Boards: %s\nBeispiel: model_build(''model'', ''BSP/%s/simulink'')', ...
+        error('model_build:target', 'Modell oder Board fehlt, vorhanden: %s\nBeispiel: model_build(''model'', ''%s'')', ...
             strjoin(boards, ', '), boards{end});
     end
     [board, outDir] = maby_board(target);
     fprintf('model_build: %s, Board %s\n', mdl, board);
     if nargin < 3 || isempty(elf)
-        elf = fullfile(root, '_BUILD', 'linux', regexprep(board, '^.*/', ''), mdl);
+        elf = fullfile(p.build, 'linux', regexprep(board, '^.*/', ''), mdl);
     end
 
     altCode  = Simulink.fileGenControl('get', 'CodeGenFolder');
@@ -36,8 +34,9 @@ function model_build(mdl, target, elf)
         'CodeGenFolder', altCode, 'CacheFolder', altCache));
     Simulink.fileGenControl('set', 'CodeGenFolder', outDir, 'CacheFolder', outDir);
 
-    load_system(mdl);
-    model_check_pins(mdl, board, fullfile(root, 'BSP', board, 'simulink'));
+    maby_params();
+    load_system(p.model);
+    model_check_pins(mdl, board, fullfile(p.maby, 'BSP', board, 'simulink'));
 
     % XCP: tunable parameters, measurable block outputs. Only for this build: the previous values and
     % the dirty flag are restored afterwards, so the .slx stays unchanged.
@@ -121,7 +120,7 @@ function model_check_pins(mdl, board, jsonDir)
             strjoin(regexprep(msgs, '\s+', ' '), '\n  '));
     end
     if ~isempty(stale)
-        error('model_build:stale', 'Die Simulink-Libs fuer %s sind aelter als die Pin-Listen - build_libs(''BSP/%s/simulink'') ausfuehren:\n  %s', ...
+        error('model_build:stale', 'Die Simulink-Libs fuer %s sind aelter als die Pin-Listen - "maby --update %s" ausfuehren:\n  %s', ...
             board, board, strjoin(regexprep(stale, '\s+', ' '), '\n  '));
     end
     check_double_pins(kinds);

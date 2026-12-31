@@ -1,7 +1,3 @@
 {
-    "node": "MABY",
-    "channels": {
-        "can2": "../../../../../../Git/fse_datenbasen_2713/can3.dbc",
-        "can3": "../../../../../../Git/fse_datenbasen_2713/can4.dbc"
-    }
+    "channels": ["can2", "can3"]
 }

@@ -11,19 +11,18 @@ several targets (currently **Linux** for simulation and the **TI AM263P4** Launc
 | `PLAT/`    | OS abstraction (threads, semaphores, memory). Lets e.g. an STM32 and a TI chip share FreeRTOS while using different BSPs. |
 | `BSP/`     | Hardware abstraction per target: low-level CAN, IO, ADC, PWM, IPC, shared memory. The board's IO is described in `BSP/<target>/<board>/simulink/*.json`, which drives the Simulink blocks. |
 | `TOOLS/`   | Helper scripts and the Python libraries `PY_SFUNC` (S-function generator) and `PY_CANFUNC` (CAN codec generator). |
-| `_BUILD/`  | All generated and compiled output. Never edit by hand. |
+| `_BUILD/`  | Output of the documentation and the Raspberry Pi images. Models are built in the `_BUILD/` of their project. |
 
 ## Quick start
 
-```shell
-# 1. MATLAB
-cd COMMON/simulink
-build_libs('BSP/am263p4/lp/simulink') % generate the Simulink block libraries of the board (once / after a JSON change)
-cd ../../CORE/model
-init_model('model')     % apply the global model config (once)
-model_build('model', 'BSP/am263p4/lp/simulink') % generate the model C code into _BUILD/gen/am263p4/lp
+The model is not part of this repository, every project has its own folder. Copy `fse_maby_template`, set `cfg.maby` in
+`maby.m` to this folder and run in the project folder, first in MATLAB, then in the shell:
 
-# 2. Shell
+```matlab
+maby --create am263p4/lp
+```
+
+```shell
 cmake -S . -B _BUILD/linux/lp -DTGTSYS=linux
 cmake --build _BUILD/linux/lp
 ```

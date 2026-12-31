@@ -1,14 +1,17 @@
 function [board, genDir] = maby_board(target)
 % maby_board           Show whose block libraries are on the path of this MATLAB session.
 % maby_board(target)   Put the libraries of a board on the path, without building them,
-%                      e.g. maby_board('BSP/am263p4/maby_lp/simulink').
+%                      e.g. maby_board('am263p4/maby_lp').
 
     genDir = maby_board_dir();
     dirs = strsplit(path, pathsep);
 
     if nargin < 1
         board = '';
-        libs = dirs(startsWith(dirs, [genDir filesep]));
+        libs = {};
+        if ~isempty(genDir)
+            libs = dirs(startsWith(dirs, [genDir filesep]));
+        end
         if ~isempty(libs)
             board = regexprep(extractAfter(libs{1}, [genDir filesep]), '.simulink.*$', '');
         end
@@ -33,7 +36,7 @@ function [board, genDir] = maby_board(target)
         built = built && ~isempty(dir(fullfile(libs{k}, '*.slx')));
     end
     if ~built
-        error('maby_board:libs', 'Simulink-Libs fuer %s fehlen oder sind unvollstaendig - build_libs(''BSP/%s/simulink'') ausfuehren', board, board);
+        error('maby_board:libs', 'Simulink-Libs fuer %s fehlen oder sind unvollstaendig - "maby --create %s" ausfuehren', board, board);
     end
 
     if ~all(ismember(libs, dirs))

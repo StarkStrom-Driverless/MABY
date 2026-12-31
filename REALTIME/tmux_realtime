@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Startet die tmux-Session "realtime_<board>" mit 7 Fenstern, alle Panes im REALTIME-Verzeichnis.
-# Aufruf: ./tmux_realtime <board>, z.B. lp, maby_lp, am263p4/lp oder linux
+# Aufruf: ./tmux_realtime <board> <projektordner>, z.B. ./tmux_realtime maby_lp ~/Git/fse_maby_template
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -16,17 +16,22 @@ for path in "$DIR"/BSP/*/simulink "$DIR"/BSP/*/*/simulink; do
     fi
 done
 
-if [ $# -ne 1 ] || [ -z "$BOARD" ]; then
-    [ $# -eq 1 ] && echo "Board '$1' unbekannt" >&2
-    printf 'Aufruf: %s <board>\nVorhandene Boards:\n%s' "$0" "$BOARDS" >&2
+if [ $# -ne 2 ] || [ -z "$BOARD" ]; then
+    [ $# -ge 1 ] && [ -z "$BOARD" ] && echo "Board '$1' unbekannt" >&2
+    printf 'Aufruf: %s <board> <projektordner>\nVorhandene Boards:\n%s' "$0" "$BOARDS" >&2
     exit 1
 fi
 
 TGTSYS="${BOARD%/*}"
 BOARD="${BOARD##*/}"
-LINUX_BUILD="_BUILD/linux/$BOARD"
-TARGET_BUILD="_BUILD/$TGTSYS/$BOARD"
-SESSION="realtime_$BOARD"
+PROJECT="$(cd "$2" 2>/dev/null && pwd)"
+if [ -z "$PROJECT" ] || [ ! -f "$PROJECT/maby.json" ]; then
+    echo "Kein MABY-Projekt in '$2' (maby.json fehlt)" >&2
+    exit 1
+fi
+SESSION="realtime_${BOARD}_$(basename "$PROJECT" | tr '.: ' '___')"
+LINUX_BUILD="$PROJECT/_BUILD/linux/$BOARD"
+TARGET_BUILD="$PROJECT/_BUILD/$TGTSYS/$BOARD"
 
 # Bestehende Session des Boards wieder verwenden
 if tmux has-session -t "=$SESSION" 2>/dev/null; then
@@ -78,13 +83,13 @@ prefill() {
 
 # --- Fenster 0 ---
 prefill 0 0 "lite . &"
-prefill 0 1 "matlab &"
+prefill 0 1 "cd $PROJECT && matlab &"
 prefill 0 2 "cd TOOLS && sudo ./vcan.sh up"
 prefill 0 3 "ls"
 
 # --- Fenster 1 ---
 prefill 1 0 "clear && cmake --build $LINUX_BUILD -j"
-prefill 1 1 "clear && ./$LINUX_BUILD/maby"
+prefill 1 1 "clear && $LINUX_BUILD/maby"
 prefill 1 2 "clear && cd TOOLS/"
 prefill 1 3 ""
 
@@ -95,13 +100,13 @@ prefill 2 2 "echo 1 > dev/input/A1"
 prefill 2 3 "echo 55 > dev/adc/A0"
 
 # --- Fenster 3 ---
-prefill 3 0 "cmake -S . -B $LINUX_BUILD -DTGTSYS=linux"
-prefill 3 1 "cmake -S . -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
+prefill 3 0 "cmake -S $PROJECT -B $LINUX_BUILD -DTGTSYS=linux"
+prefill 3 1 "cmake -S $PROJECT -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
 prefill 3 2 ""
 prefill 3 3 ""
 
 # --- Fenster 4 ---
-prefill 4 0 "clear && cmake -S . -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
+prefill 4 0 "clear && cmake -S $PROJECT -B $TARGET_BUILD -DTGTSYS=$TGTSYS"
 prefill 4 1 "clear && cmake --build $TARGET_BUILD"
 [ "$TGTSYS" = am263p4 ] && prefill 4 2 "clear && cmake --build $TARGET_BUILD --target am263p4-jtag"
 prefill 4 3 "clear && tio -b 115200 /dev/ttyACM0"

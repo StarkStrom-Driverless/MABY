@@ -8,7 +8,7 @@ from maby_canfunc import MabyCanFuncBuilder
 
 builder = MabyCanFuncBuilder("can_codec")
 builder.root(HERE.parents[4])
-builder.json("BSP/am263p4/lp/simulink/can.json")
+builder.json(Path(sys.argv[1]).resolve())
 
 for path in builder.build("TOOLS/TMP/can/"):
     print(path)

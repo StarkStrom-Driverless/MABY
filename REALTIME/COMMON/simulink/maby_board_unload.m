@@ -1,6 +1,9 @@
 function maby_board_unload()
 
     genDir = maby_board_dir();
+    if isempty(genDir)
+        return;
+    end
     dirs = strsplit(path, pathsep);
     dirs = dirs(startsWith(dirs, [genDir filesep]));
 

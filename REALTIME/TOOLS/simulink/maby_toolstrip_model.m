@@ -1,14 +1,6 @@
-function mdl = maby_toolstrip_model(cbinfo)
+function mdl = maby_toolstrip_model(~)
 
-    mdl = 'model';
-
-    try
-        mdl = cbinfo.model.Name;
-    catch
-        try
-            mdl = bdroot;
-        catch
-        end
-    end
+    p = maby_project();
+    mdl = p.mdl;
 
 end

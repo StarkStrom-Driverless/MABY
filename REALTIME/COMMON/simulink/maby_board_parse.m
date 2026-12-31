@@ -11,9 +11,10 @@ function board = maby_board_parse(target)
     end
     folder = regexprep(folder, '^\./', '');
 
-    hit = strcmp(folder, folders);
-    if ~any(hit)
-        error('maby_board:unknown', 'Simulink-Ordner ''%s'' unbekannt, vorhanden:\n  %s', folder, strjoin(folders, '\n  '));
+    names = strrep(boards, filesep, '/');
+    hit = strcmp(folder, folders) | strcmp(folder, names) | strcmp(folder, regexprep(names, '^.*/', ''));
+    if nnz(hit) ~= 1
+        error('maby_board:unknown', 'Board ''%s'' unbekannt, vorhanden: %s', folder, strjoin(names, ', '));
     end
     board = boards{hit};
 

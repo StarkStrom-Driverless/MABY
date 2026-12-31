@@ -50,8 +50,9 @@ class MabyEthFuncBuilder:
             raise MabyEthFuncError(f"{path} nicht gefunden") from None
         except json.JSONDecodeError as e:
             raise MabyEthFuncError(f"{path}: kein gültiges JSON ({e})") from None
+        cfg = cfg.get("eth") if isinstance(cfg, dict) else None
         if not isinstance(cfg, dict) or not isinstance(cfg.get("interfaces"), dict):
-            raise MabyEthFuncError(f"{path}: erwartet {{\"interfaces\": {{\"udp0\": {{\"rx\": \"x.proto\", \"tx\": \"y.proto\"}}}}}}")
+            raise MabyEthFuncError(f"{path}: erwartet {{\"eth\": {{\"interfaces\": {{\"udp0\": {{\"rx\": \"x.proto\", \"tx\": \"y.proto\"}}}}}}}}")
         for name, ifc in cfg["interfaces"].items():
             if not isinstance(ifc, dict) or not set(ifc) <= {"rx", "tx"} or not ifc:
                 raise MabyEthFuncError(f"{path}: {name} braucht \"rx\" und/oder \"tx\"")

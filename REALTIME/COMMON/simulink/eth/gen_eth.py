@@ -93,7 +93,7 @@ def _tx_box(ifc, m):
 def generate(ctx):
     codec = MabyEthFuncBuilder("eth_codec")
     codec.root(ctx.root)
-    codec.json(ctx.json("eth.json"))
+    codec.json(ctx.project)
     written = codec.build(ctx.eth_dir)
 
     builder = ctx.builder("maby_eth", bsp=False)

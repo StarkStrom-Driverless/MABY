@@ -10,8 +10,6 @@ function maby_target_run(action, target, mdl, log, logModel)
         logModel = log;
     end
 
-    here = fileparts(mfilename('fullpath'));
-    root = fileparts(fileparts(here));
     [targets, boards] = maby_target_list();
     board = boards(strcmp(targets, target));
     if isempty(board)
@@ -19,21 +17,24 @@ function maby_target_run(action, target, mdl, log, logModel)
     end
     board = board{1};
     tgtsys = extractBefore(target, '/');
-    buildDir = fullfile(root, '_BUILD', target);
+    p = maby_project();
+    buildDir = fullfile(p.build, target);
 
     switch action
         case 'build'
-            addpath(fullfile(root, 'CORE', 'model'));
-            logModel(sprintf('MABY: model_build(''%s'', ''BSP/%s/simulink'')', mdl, board));
+            if ~isfile(fullfile(p.root, 'CMakeLists.txt'))
+                error('maby_target_run:cmake', 'CMakeLists.txt fehlt in %s - "maby --create" legt sie an', p.root);
+            end
+            logModel(sprintf('MABY: model_build(''%s'', ''%s'')', mdl, board));
             buildErr = [];
-            txt = evalc('try, model_build(mdl, [''BSP/'' board ''/simulink'']); catch buildErr, end');
+            txt = evalc('try, model_build(mdl, board); catch buildErr, end');
             logModel(maby_target_clean(txt));
             if ~isempty(buildErr)
                 logModel(sprintf('FEHLER: %s', maby_target_clean(buildErr.message)));
                 rethrow(buildErr);
             end
 
-            maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s', root, buildDir, tgtsys, mdl));
+            maby_target_cmd(log, sprintf('cmake -S "%s" -B "%s" -DTGTSYS=%s -DMDL=%s', p.root, buildDir, tgtsys, mdl));
             maby_target_cmd(log, sprintf('cmake --build "%s"', buildDir));
 
             if strcmp(tgtsys, 'am263p4')
