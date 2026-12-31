@@ -13,8 +13,8 @@ from matplotlib.ticker import FuncFormatter
 DARK = "#1F3A5F"
 GRAY = "#6B7280"
 GRID = "#E3E8EF"
-COLORS = {"Linux": "#C2352B", "PREEMPT_RT": "#2B4BA8", "AM263P4": "#1B9E77"}
-IDLE_COLORS = {"Linux": "#EDA100", "PREEMPT_RT": "#3FA7E0"}
+SYSTEMS = ("Linux", "PREEMPT_RT", "AM263P4")
+COLORS = {"Idle": "#3FA7E0", "memrate 1": "#EDA100", "memrate 2": "#C2352B", "FreeRTOS": "#1B9E77"}
 
 TIME = [
     ("MCI", "Cycle interval (MCI)", "Time between two model cycles [µs]"),
@@ -28,8 +28,7 @@ LINEAR = 10
 
 
 def series(label):
-    system, _, load = label.partition(", ")
-    return IDLE_COLORS[system] if load == "Idle" else COLORS[system]
+    return COLORS[label.partition(", ")[2]]
 
 
 def parse(path):
@@ -112,11 +111,13 @@ def x_axis(ax, offset, low, high):
         reach = max(offset - low, high - offset) * 1.15
         left, right = offset - reach, offset + reach
         steps = [d for d in decades if d >= LINEAR and scale(offset + d, offset) > 0.16 * scale(right, offset)]
+        if reach < 2 * LINEAR:
+            steps = range(2, int(reach) + 1, 2)
         major = [offset - d for d in steps] + [offset] + [offset + d for d in steps]
         minor = [offset - v for v in fine] + [offset + v for v in fine]
     else:
         left, right = low / 1.08, high * 1.08
-        major, minor = decades, fine
+        major, minor = (range(int(left) + 1, int(right) + 1), []) if right / left < 5 else (decades, fine)
     ax.set_xlim(left, right)
     ax.set_xticks([t for t in major if left <= t <= right])
     ax.set_xticks([t for t in minor if left <= t <= right], minor=True)
@@ -207,6 +208,44 @@ def figure(metrics, runs, title, path):
     print(path)
 
 
+def cache_figure(runs, path):
+    rows = [
+        ("Median", lambda hist: hist[0][quantile(hist, 0.5)][1] - 1),
+        ("Maximum", lambda hist: hist[2]["MAX"]),
+    ]
+    centers, ticks, x = [], {}, 0
+    for i, (label, _) in enumerate(runs):
+        system = label.partition(", ")[0]
+        if i and system != runs[i - 1][0].partition(", ")[0]:
+            x += 0.6
+        centers.append(x)
+        ticks.setdefault(system, []).append(x)
+        x += 1
+    fig, axes = plt.subplots(len(rows), len(CACHE), figsize=(9, 5.4))
+    for line, (kind, pick) in zip(axes, rows):
+        for ax, (key, title) in zip(line, CACHE):
+            values = [pick(data[key]) for _, data in runs]
+            bars = ax.bar(centers, values, width=0.86, color=[series(label) for label, _ in runs])
+            ax.bar_label(bars, labels=[f"{v:,}" for v in values], padding=2, fontsize=8, color=DARK)
+            ax.set_title(f"{title}, {kind.lower()}", loc="left", color=DARK, fontweight="bold", fontsize=10)
+            ax.set_ylabel("Misses per model cycle")
+            ax.set_xticks([sum(v) / len(v) for v in ticks.values()], list(ticks))
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+            ax.margins(y=0.12)
+            ax.grid(True, axis="y", color=GRID, linewidth=0.8)
+            ax.set_axisbelow(True)
+            ax.tick_params(length=0)
+            for side in ("top", "right", "left"):
+                ax.spines[side].set_visible(False)
+    names = dict.fromkeys(label.partition(", ")[2] for label, _ in runs)
+    handles = [plt.Line2D([], [], color=COLORS[name], linewidth=4, label="No additional load" if name == "FreeRTOS" else name) for name in names]
+    fig.legend(handles=handles, loc="upper center", ncols=len(handles), frameon=False, labelcolor=DARK)
+    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=2, w_pad=2)
+    fig.savefig(path, metadata={"Date": None})
+    plt.close(fig)
+    print(path)
+
+
 def table(runs):
     keys = [k for k in CACHE if any(k[0] in data for _, data in runs)]
     lines = ["| System | " + " | ".join(f"{title} {kind}" for _, title in keys for kind in ("min", "median", "max")) + " |"]
@@ -225,12 +264,14 @@ def main():
     parser.add_argument("-o", "--output", type=Path, required=True)
     parser.add_argument("-n", "--name", required=True)
     parser.add_argument("-t", "--title", default="")
+    parser.add_argument("-c", "--cache", action="store_true")
     args = parser.parse_args()
     runs = []
     for run in args.runs:
         label, _, name = run.partition("=")
-        if label.partition(", ")[0] not in COLORS:
-            parser.error(f"{label}: label must start with {', '.join(COLORS)}")
+        system, _, load = label.partition(", ")
+        if system not in SYSTEMS or load not in COLORS:
+            parser.error(f"{label}: label must be one of {', '.join(SYSTEMS)} followed by one of {', '.join(COLORS)}")
         runs.append((label, parse(Path(name))))
     args.output.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
@@ -244,7 +285,10 @@ def main():
         "ytick.color": GRAY,
         "axes.edgecolor": GRAY,
     })
-    figure(TIME, runs, args.title, args.output / f"{args.name}-Time.svg")
+    if args.cache:
+        cache_figure(runs, args.output / f"{args.name}-Cache.svg")
+    else:
+        figure(TIME, runs, args.title, args.output / f"{args.name}-Time.svg")
     table(runs)
 
 

@@ -169,3 +169,14 @@ Memory hierarchy of the Cortex-A72 and the Cortex-R5F
 Some ARM cores, for example the Cortex-R5F, also have a tightly coupled memory (TCM). It is a fast memory directly at the core with its own fixed address range. It is not cached, so there are no misses and no evictions, and the access time is always the same.
 
 The TCM is often larger than the L1 cache, but much smaller than a DRAM. The developer defines which code and data are placed in it, usually the time-critical parts. On the MABY, the code of the model is located in the TCM.
+
+### Cache Measurement
+
+The influence of the cache can be examined by putting a load on the memory system while the real-time task is running. A common tool for this on Linux is `stress-ng`. It contains many load generators, each of which puts a load on a certain part of the system, for example the CPU or the memory.
+
+The load generator `memrate` is used for the memory. `stress-ng --memrate N` starts `N` workers. Every worker continuously reads and writes its own buffer as fast as possible, by default with a size of 256 MB. This has two effects:
+
+- The buffer is much larger than the L2 cache, for example 1 MB on the Raspberry Pi 4. The workers therefore continuously evict the content of the shared L2 cache, including the data of the real-time task.
+- The workers read from and write to the DRAM all the time and thereby occupy the memory bus.
+
+A miss in the L1 cache of the real-time task then takes longer, because the data has to be loaded from the DRAM more often and the memory bus is busy. Core isolation does not prevent this, since the L2 cache and the memory bus are shared by all cores.
