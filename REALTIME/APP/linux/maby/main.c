@@ -31,11 +31,11 @@ static char* cmd_args_eth[] = {
 
 static char* cmd_args_can[] = {
     "maby_can",
-    "--can-channel", "0:1000000:DE", 
-    "--can-channel", "1:1000000:DE",
+    "--can-channel", "0:1000000:P", 
+    "--can-channel", "1:1000000:P",
     "--can-channel", "2:1000000:DE",
     "--can-channel", "3:1000000:DE", 
-    "--can-channel", "4:1000000:DE", 
+    "--can-channel", "4:1000000:P", 
     "--canfd-channel", "6:1000000:1000000:P",
     NULL
 };
