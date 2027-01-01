@@ -40,16 +40,14 @@ static void maby_eth_unsync(void* arg) {
 MABY_RET maby_engine_eth_start(MABY_ETH* hdl) {
     if (hdl == NULL) goto err_1;
 
-    
-    if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_1;
-    
-
     hdl->ipc_hdl = maby_ipc_create(MABY_IPC_LINE_CORE0_CORE3, MABY_IPC_SLAVE);
     if (hdl->ipc_hdl == NULL) goto err_1;
 
     maby_ipc_unsync_cb(hdl->ipc_hdl, maby_eth_unsync, hdl);
 
     if (maby_ipc_sync(hdl->ipc_hdl) == MABY_ERR) goto err_2;
+
+    if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_2;
 
     hdl->shm_hdl = maby_shm_open(1, sizeof(MABY_SHM_ORGA));
     if (hdl->shm_hdl == NULL) goto err_2;

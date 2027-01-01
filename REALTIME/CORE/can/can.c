@@ -203,8 +203,6 @@ static void maby_can_unsync(void* arg) {
 MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     if (hdl == NULL) goto err_1;
 
-     if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_1;
-
     /**
      *      create interprocess communication interface with model and sync to it 
      */
@@ -214,6 +212,8 @@ MABY_RET maby_engine_can_start(MABY_CAN* hdl) {
     maby_ipc_unsync_cb(hdl->can_ipc_hdl, maby_can_unsync, hdl);
 
     if (maby_ipc_sync(hdl->can_ipc_hdl) == MABY_ERR) goto err_2;
+
+    if (maby_tim_init(MABY_TIM_RESOLUTION_NS) == MABY_ERR) goto err_2;
 
 
 
