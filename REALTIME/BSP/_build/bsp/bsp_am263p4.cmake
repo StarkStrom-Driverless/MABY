@@ -161,6 +161,17 @@ function(maby_bsp_add_image_targets)
     )
     add_dependencies(am263p4-image ${progs})
 
+    if(TARGET model)
+        set(package ${MABY_PROJECT_DIR}/${MABY_BSP_BOARD}.zip)
+        add_custom_command(TARGET am263p4-image POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MABY_RTW_DIR}/${MDL}.a2l ${CMAKE_BINARY_DIR}/${MDL}.a2l
+            COMMAND ${CMAKE_COMMAND} -E tar cf ${package} --format=zip maby.mcelf $<TARGET_FILE_NAME:model> ${MDL}.a2l
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+            COMMENT "Package ${package}"
+            VERBATIM
+        )
+    endif()
+
     file(WRITE ${cfg}
         "--flash-writer=${sbl}/sbl_uart_uniflash.release.tiimage\n"
         "--operation=flash-phy-tuning-data\n"
@@ -246,7 +257,7 @@ endfunction()
 set(MABY_BSP_HELP
     "  sysconfig             force a SysConfig run for all cores (a normal build runs it when something changed)"
     "  sysconfig_<core>      same, the cores are always solved together (r5fss0_0, r5fss1_0, r5fss1_1)"
-    "  am263p4-image         build all programs and pack them into maby.mcelf"
+    "  am263p4-image         build all programs and pack them into maby.mcelf, plus _BUILD/<board>.zip (mcelf, out, a2l)"
     "  am263p4-flash         am263p4-image, then flash bootloader + maby.mcelf via UART (UART boot mode)"
     "  am263p4-load          am263p4-image, then load maby.mcelf via UART into RAM and run it (UART boot mode, after every reset)"
     "  am263p4-jtag          build all programs, load them via JTAG (XDS110) into the cores and run them (DEVBOOT mode)"

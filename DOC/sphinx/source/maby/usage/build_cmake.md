@@ -41,7 +41,7 @@ programs, one per core. `maby` and `model` are only built when generated model c
 | `sysconfig`          | Force a SysConfig run for all cores. Not needed after a change, a normal build runs SysConfig when a `.syscfg` changed. |
 | `sysconfig_<core>`   | Same as `sysconfig` (`r5fss0_0`, `r5fss1_0`, `r5fss1_1`), the cores are always solved together. |
 | `am263p4-jtag`       | Build and load via JTAG (XDS110) into the cores and run (DEVBOOT mode). |
-| `am263p4-image`      | Build and pack everything into `maby.mcelf`. |
+| `am263p4-image`      | Build and pack everything into `maby.mcelf`, plus `_BUILD/<board>.zip` with mcelf, out and A2L. |
 | `am263p4-flash`      | Flash bootloader + image via UART (UART boot mode). |
 | `am263p4-load`       | Load the image via UART into RAM and run it (UART boot mode). |
 | `am263p4-jtag-flash-init` | Flash bootloader + bootinfo (region A) + image A via JTAG (DEVBOOT mode). |
