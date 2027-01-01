@@ -15,7 +15,7 @@ from maby_canfunc import MabyCanFuncError
 from maby_ethfunc import MabyEthFuncError
 from maby_sfunc import MabySFuncBuilder, MabySFuncError
 
-GENERATORS = ("input", "output", "adc", "pwm", "eth", "can")
+GENERATORS = ("input", "output", "adc", "pwm", "tim", "eth", "can")
 
 PIN_LISTS = {
     "input": "inputs.json",

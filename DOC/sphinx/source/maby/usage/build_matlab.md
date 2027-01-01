@@ -31,10 +31,27 @@ used, otherwise the dialog asks. Without the MATLAB desktop, action and board ha
 matlab -batch "maby --build linux"
 ```
 
-The program itself is built by the Build button in the MABY tab or by CMake.
+The program itself is built by the MABY tab or by CMake.
 
 Existing files are never replaced by `--create`. If `maby.json` is missing, it is created and has to be filled in before
 `--create` is run again. Values changed by hand in the workspace are overwritten by `model_params.m` with the next build.
+
+## MABY tab
+
+The tab is created from the boards in `maby.json` when the model is opened, in `_BUILD/toolstrip/` of the project.
+
+| Button | What it does |
+|--------|--------------|
+| Platform list   | Selects the target for all buttons, `linux/<board>` or `am263p4/<board>`; the button shows the selected one |
+| `Build`         | Generates the model code and builds the program, only changed files are compiled |
+| `Full-Build`    | Deletes the build folder of the target and the model code of the board, then builds everything |
+| `Build + Flash` | `Build`, then flashes the image over JTAG (`am263p4-jtag-update`, AM263P4 only) |
+| `Flash`         | Flashes without generating new model code; changed C sources are still compiled |
+| `Log-Fenster`   | Opens a window that shows the output as well |
+
+The output appears in the MATLAB command window. While the log window is open, the output of the model build is only shown
+once the model build has finished. `Full-Build` keeps the block libraries, use `maby --update` or `maby --create` for them.
+Options set with `cmake -D...` are lost with the build folder.
 
 ## maby.json
 
