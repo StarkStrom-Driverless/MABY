@@ -38,6 +38,7 @@ function build_libs(target, update)
         'input',  'build_maby_input_lib'
         'adc',    'build_maby_adc_lib'
         'pwm',    'build_maby_pwm_lib'
+        'tim',    'build_maby_tim_lib'
         'can',    'build_maby_can_lib'
         'eth',    'build_maby_eth_lib'
     };
