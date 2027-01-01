@@ -53,6 +53,9 @@ The output appears in the MATLAB command window. While the log window is open, t
 once the model build has finished. `Full-Build` keeps the block libraries, use `maby --update` or `maby --create` for them.
 Options set with `cmake -D...` are lost with the build folder.
 
+For the AM263P4 every build also writes `_BUILD/<board>.zip` with `maby.mcelf`, `model.out` and `model.a2l` of the
+same build. It belongs to the CMake target `am263p4-image` and is replaced each time.
+
 ## maby.json
 
 ```json
