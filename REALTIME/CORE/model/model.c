@@ -208,6 +208,7 @@ void* maby_engine_model_task(MABY_THREAD_HDL* self, void* args) {
     if (hdl->pmu != NULL) {
         maby_pmu_add(hdl->pmu, "I-Cache Misses", MABY_PMU_ICACHE_MISS);
         maby_pmu_add(hdl->pmu, "D-Cache Misses", MABY_PMU_DCACHE_MISS);
+        maby_pmu_add(hdl->pmu, "L2-Cache Misses", MABY_PMU_L2_MISS);
         maby_pmu_add(hdl->pmu, "Instructions", MABY_PMU_INSTRUCTIONS);
         maby_pmu_add(hdl->pmu, "CPU Cycles", MABY_PMU_CYCLES);
         maby_perf_mon_pmu_init(hdl->perf_mon_hdl);
