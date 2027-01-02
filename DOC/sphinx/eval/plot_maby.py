@@ -14,7 +14,7 @@ DARK = "#1F3A5F"
 GRAY = "#6B7280"
 GRID = "#E3E8EF"
 SYSTEMS = ("Linux", "PREEMPT_RT", "AM263P4")
-COLORS = {"Idle": "#3FA7E0", "memrate 1": "#EDA100", "memrate 2": "#C2352B", "FreeRTOS": "#1B9E77"}
+COLORS = {"Idle": "#3FA7E0", "memrate 1": "#EDA100", "memrate 2": "#C2352B", "CAN/ETH traffic": "#1B9E77"}
 
 TIME = [
     ("MCI", "Cycle interval (MCI)", "Time between two model cycles [µs]"),
@@ -22,13 +22,19 @@ TIME = [
     ("MET", "Model execution time (MET)", "Model task start to model end [µs]"),
     ("XET", "Total execution time (XET)", "Model task start to CAN/ETH notified [µs]"),
 ]
-CACHE = [("I-Cache Misses", "L1 I-cache misses"), ("D-Cache Misses", "L1 D-cache misses")]
+CACHE = [("I-Cache Misses", "L1 I-cache misses"), ("D-Cache Misses", "L1 D-cache misses"), ("L2-Cache Misses", "L2 cache misses")]
 PERIOD = 2000
 LINEAR = 10
+VARIANTS = {"": "With taskset (isolated core 3)", "no taskset": "Without taskset (cores 0 and 1)"}
+
+
+def split(label):
+    system, load, variant = (label.split(", ") + ["", ""])[:3]
+    return system, load, variant
 
 
 def series(label):
-    return COLORS[label.partition(", ")[2]]
+    return COLORS[split(label)[1]]
 
 
 def parse(path):
@@ -129,7 +135,7 @@ def x_axis(ax, offset, low, high):
     ax.grid(True, which="minor", axis="x", color=GRID, linewidth=0.4)
 
 
-def draw(ax, key, title, xlabel, runs):
+def draw(ax, key, title, xlabel, runs, span=()):
     used, clamped = [], []
     offset = PERIOD if key == "MCI" else 0
     for label, data in runs:
@@ -149,7 +155,7 @@ def draw(ax, key, title, xlabel, runs):
             clamped.append(f"{label}: {counts[-1]:,} cycles ≥ {edges[-1][0]:,} µs{longest}")
     if clamped:
         ax.text(0.995, 0.96, "\n".join(clamped), transform=ax.transAxes, ha="right", va="top", color=DARK, fontsize=8)
-    x_axis(ax, offset, min(used), max(used))
+    x_axis(ax, offset, min([*used, *span]), max([*used, *span]))
     ax.set_yscale("log")
     ax.set_ylim(bottom=0.5)
     ax.set_title(title, loc="left", color=DARK, fontweight="bold", fontsize=10)
@@ -163,9 +169,14 @@ def draw(ax, key, title, xlabel, runs):
         ax.spines[side].set_visible(False)
 
 
-def extremes(ax, key, runs):
-    rows = [("", "System", "Min [µs]", "Max [µs]")]
-    rows += [(series(label), label, *limits(data[key])) for label, data in runs if key in data]
+def extremes(ax, key, runs, paired=False):
+    rows = [("", "Load" if paired else "System", "Min [µs]", "Max [µs]")]
+    for label, data in runs:
+        name = split(label)[1] if paired else label
+        if key in data:
+            rows.append((series(label), name, *limits(data[key])))
+        elif not data:
+            rows.append((series(label), name, "", "Not measured yet"))
     width, height = 262, 14
     left = ax.get_position().width * ax.figure.get_figwidth() * 72 / 2 - width / 2
     where = dict(xycoords="axes points", textcoords="axes points", annotation_clip=False)
@@ -184,6 +195,8 @@ def extremes(ax, key, runs):
 
 def figure(metrics, runs, title, path):
     metrics = [m for m in metrics if any(m[0] in data for _, data in runs)]
+    if not any(label.startswith("AM263P4") for label, _ in runs):
+        metrics = [m for m in metrics if m[0] != "MTJ"]
     wide = len(metrics) % 2
     rows = (len(metrics) + 1) // 2
     plot = 2.0
@@ -208,28 +221,75 @@ def figure(metrics, runs, title, path):
     print(path)
 
 
+def paired_figure(metrics, runs, path):
+    metrics = [m for m in metrics if m[0] != "MTJ"]
+    plot, loads = 2.0, list(dict.fromkeys(split(label)[1] for label, _ in runs))
+    block = plot + 1.05 + 14 / 72 * (len(loads) + 1)
+    height = block * len(metrics) + 0.55
+    fig = plt.figure(figsize=(9, height))
+    top = height - 0.7
+    for metric in metrics:
+        key = metric[0]
+        span = []
+        for _, data in runs:
+            if key in data:
+                x, _ = bins(data[key], PERIOD if key == "MCI" else 0)
+                span += [x[0], x[-1]]
+        axes = []
+        for x, variant in zip((0.07, 0.575), VARIANTS):
+            part = [run for run in runs if split(run[0])[2] == variant]
+            ax = fig.add_axes((x, (top - 0.3 - plot) / height, 0.41, plot / height))
+            draw(ax, *metric, part, span)
+            extremes(ax, key, part, True)
+            axes.append(ax)
+        for ax in axes:
+            ax.set_ylim(top=max(a.get_ylim()[1] for a in axes))
+        top -= block
+    for x, text in zip((0.07, 0.575), VARIANTS.values()):
+        fig.text(x + 0.205, 1 - 0.42 / height, text, ha="center", va="top", fontsize=11, fontweight="bold")
+    handles = [plt.Line2D([], [], color=COLORS[load], linewidth=4, label=load) for load in loads]
+    fig.legend(handles=handles, loc="upper center", ncols=len(loads), frameon=False, labelcolor=DARK)
+    fig.savefig(path, metadata={"Date": None})
+    plt.close(fig)
+    print(path)
+
+
+def group(label):
+    system, _, variant = split(label)
+    return system if system == "AM263P4" else f"{system}\n{variant or 'taskset'}"
+
+
 def cache_figure(runs, path):
-    rows = [
+    kinds = [
         ("Median", lambda hist: hist[0][quantile(hist, 0.5)][1] - 1),
         ("Maximum", lambda hist: hist[2]["MAX"]),
     ]
     centers, ticks, x = [], {}, 0
     for i, (label, _) in enumerate(runs):
-        system = label.partition(", ")[0]
-        if i and system != runs[i - 1][0].partition(", ")[0]:
+        system = group(label)
+        if i and system != group(runs[i - 1][0]):
             x += 0.6
         centers.append(x)
         ticks.setdefault(system, []).append(x)
         x += 1
-    fig, axes = plt.subplots(len(rows), len(CACHE), figsize=(9, 5.4))
-    for line, (kind, pick) in zip(axes, rows):
-        for ax, (key, title) in zip(line, CACHE):
-            values = [pick(data[key]) for _, data in runs]
-            bars = ax.bar(centers, values, width=0.86, color=[series(label) for label, _ in runs])
-            ax.bar_label(bars, labels=[f"{v:,}" for v in values], padding=2, fontsize=8, color=DARK)
+    metrics = [m for m in CACHE if any(m[0] in data for _, data in runs)]
+    fig, axes = plt.subplots(len(metrics), len(kinds), figsize=(9, 2.6 * len(metrics) + 0.3), squeeze=False)
+    for line, (key, title) in zip(axes, metrics):
+        for ax, (kind, pick) in zip(line, kinds):
+            known = [(x, label, data[key]) for x, (label, data) in zip(centers, runs) if key in data]
+            values = [pick(hist) for _, _, hist in known]
+            bars = ax.bar([x for x, _, _ in known], values, width=0.86, color=[series(label) for _, label, _ in known])
+            for system, positions in ticks.items():
+                for x, (label, data) in zip(centers, runs):
+                    if x in positions and not data:
+                        ax.text(x, 0.03, "Not measured yet", transform=ax.get_xaxis_transform(), ha="center", va="bottom", rotation=90, fontsize=7, color=GRAY)
+                if system == "AM263P4" and not any(x in positions for x, _, _ in known):
+                    ax.text(sum(positions) / len(positions), 0.03, "No L2 cache", transform=ax.get_xaxis_transform(), ha="center", fontsize=8, color=GRAY)
+            ax.set_xlim(centers[0] - 0.6, centers[-1] + 0.6)
+            ax.bar_label(bars, labels=[f"{v:,}" for v in values], padding=2, fontsize=6.5, color=DARK)
             ax.set_title(f"{title}, {kind.lower()}", loc="left", color=DARK, fontweight="bold", fontsize=10)
             ax.set_ylabel("Misses per model cycle")
-            ax.set_xticks([sum(v) / len(v) for v in ticks.values()], list(ticks))
+            ax.set_xticks([sum(v) / len(v) for v in ticks.values()], list(ticks), fontsize=6.5)
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
             ax.margins(y=0.12)
             ax.grid(True, axis="y", color=GRID, linewidth=0.8)
@@ -237,8 +297,8 @@ def cache_figure(runs, path):
             ax.tick_params(length=0)
             for side in ("top", "right", "left"):
                 ax.spines[side].set_visible(False)
-    names = dict.fromkeys(label.partition(", ")[2] for label, _ in runs)
-    handles = [plt.Line2D([], [], color=COLORS[name], linewidth=4, label="No additional load" if name == "FreeRTOS" else name) for name in names]
+    names = dict.fromkeys(split(label)[1] for label, _ in runs)
+    handles = [plt.Line2D([], [], color=COLORS[name], linewidth=4, label=name) for name in names]
     fig.legend(handles=handles, loc="upper center", ncols=len(handles), frameon=False, labelcolor=DARK)
     fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=2, w_pad=2)
     fig.savefig(path, metadata={"Date": None})
@@ -251,6 +311,8 @@ def table(runs):
     lines = ["| System | " + " | ".join(f"{title} {kind}" for _, title in keys for kind in ("min", "median", "max")) + " |"]
     lines.append("|---" + "|---:" * 3 * len(keys) + "|")
     for label, data in runs:
+        if not data:
+            continue
         cells = []
         for key, _ in keys:
             cells += [limits(data[key])[0], value(data[key], 0.5), limits(data[key])[1]] if key in data else ["–"] * 3
@@ -269,10 +331,10 @@ def main():
     runs = []
     for run in args.runs:
         label, _, name = run.partition("=")
-        system, _, load = label.partition(", ")
-        if system not in SYSTEMS or load not in COLORS:
-            parser.error(f"{label}: label must be one of {', '.join(SYSTEMS)} followed by one of {', '.join(COLORS)}")
-        runs.append((label, parse(Path(name))))
+        system, load, variant = split(label)
+        if system not in SYSTEMS or load not in COLORS or variant not in VARIANTS:
+            parser.error(f"{label}: label must be one of {', '.join(SYSTEMS)} followed by one of {', '.join(COLORS)} and optionally by no taskset")
+        runs.append((label, parse(Path(name)) if name else {}))
     args.output.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
         "font.family": ["Liberation Sans"],
@@ -287,6 +349,8 @@ def main():
     })
     if args.cache:
         cache_figure(runs, args.output / f"{args.name}-Cache.svg")
+    elif any(split(label)[2] for label, _ in runs):
+        paired_figure(TIME, runs, args.output / f"{args.name}-Time.svg")
     else:
         figure(TIME, runs, args.title, args.output / f"{args.name}-Time.svg")
     table(runs)

@@ -1,6 +1,6 @@
 # Platform Evaluation
 
-The evaluation answers which platform runs the MABY stack with a constant cycle and a small timer-to-task jitter. All values were measured with the MABY stack itself in endurance runs, not with a synthetic benchmark.
+The evaluation answers which platform runs the MABY stack with a constant cycle. All values were measured with the MABY stack itself in endurance runs, not with a synthetic benchmark.
 
 ## Setup
 
@@ -38,17 +38,20 @@ Both Linux systems use the same core isolation. Cores 2 and 3 are isolated with 
 - `irqaffinity`: Interrupts are handled by cores 0 and 1.
 - `nohz_full` and `rcu_nocbs`: The timer tick and deferred work of the kernel are reduced on the isolated cores.
 
-The MABY stack is started on an isolated core with `taskset`. On the AM263P4, the model runs alone on its own core.
+On both Linux systems, every load is measured in two variants to show the effect of the isolation:
+
+- **With taskset**: The MABY stack is started on the isolated core 3 with `taskset -c 3`.
+- **Without taskset**: The MABY stack is started normally. Linux then schedules it on cores 0 and 1, together with the load, the interrupts and all other programs.
+
+On the AM263P4, the model runs alone on its own core.
 
 ### Load Scenarios
 
-On the Raspberry Pi 4, three scenarios show how load affects the real-time behavior: Idle without load, memrate 1 and memrate 2. The load is generated with `stress-ng --memrate N` and the default buffer size of 256 MB, where `N` is the number of workers. How this load works is described in [Cache Measurement](#cache-measurement). It simulates in a short time the unpredictable load that other processes can cause on a Linux system at any time.
+On the Raspberry Pi 4, three scenarios, each with and without `taskset`, show how load affects the real-time behavior: Idle without load, memrate 1 and memrate 2. The load is generated with `stress-ng --memrate N` and the default buffer size of 256 MB, where `N` is the number of workers. How this load works is described in [Cache Measurement](#cache-measurement). It simulates in a short time the unpredictable load that other processes can cause on a Linux system at any time.
 
-No additional load is generated on the AM263P4. Only the MABY software runs there, so no other programs can disturb the model.
+Only the MABY software runs on the AM263P4, so no other programs can disturb the model. However, the cores share the on-chip RAM and can influence each other through it. Two scenarios are therefore measured: Idle without traffic, and CAN/ETH traffic. In the second scenario, lwIP has to process a lot of Ethernet traffic and about 320 CAN messages per second are received and decoded.
 
-The CAN and Ethernet tasks were running in all measurements, but there was no traffic, because a comparable load is difficult to generate on all platforms.
-
-This has two limits: `memrate` only simulates memory load and not every possible disturbance on Linux. On the AM263P4, the cores also share the on-chip RAM, so that they can influence each other, for example with a lot of CAN or Ethernet traffic. This was not measured.
+The load scenarios are not identical on all platforms. The CAN and Ethernet tasks were also running on the Raspberry Pi 4, but without traffic. In addition, `memrate` only simulates memory load and not every possible disturbance on Linux.
 
 ## Measurement Method
 
@@ -63,11 +66,11 @@ This has two limits: `memrate` only simulates memory load and not every possible
 | XET | Total execution time, from the start of the model task to the notification of CAN and Ethernet |
 ```
 
-On Linux the timer time stamp is taken in the timer thread after it has woken up, on the AM263P4 in the timer interrupt. A late wake-up of the timer thread is therefore not part of MTJ and only visible in MCI.
+On Linux the timer time stamp is taken in the timer thread after it has woken up, on the AM263P4 in the timer interrupt. A late wake-up of the timer thread is therefore not part of MTJ on Linux and only visible in MCI. For this reason, MTJ is only shown for the AM263P4, and the platforms are compared by MCI.
 
-`maby_pmu` counts the L1 cache misses, instructions and CPU cycles of every model cycle, with `perf_event_open` on Linux and with the PMU of the Cortex-R5F on the AM263P4.
+`maby_pmu` counts the L1 and L2 cache misses, instructions and CPU cycles of every model cycle, with `perf_event_open` on Linux and with the PMU of the Cortex-R5F on the AM263P4. The AM263P4 has no L2 cache, so there are no L2 cache misses to count.
 
-There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles on Linux and 308,774 cycles on the AM263P4. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum.
+There is one run per configuration. Each run takes about 10 minutes, which is about 300,000 cycles. The first 100 cycles are not counted. Every value is stored as a histogram together with its exact minimum and maximum.
 
 ```{figure} /img/Eval-Timestamps.drawio.svg
 :width: 100%
@@ -84,7 +87,7 @@ The results are first shown for every platform on its own and then compared. The
 ```{figure} /img/Eval-Linux-Time.svg
 :width: 85%
 
-Standard Linux with Idle, memrate 1 and memrate 2: cycle interval, latency and execution times with minimum and maximum
+Standard Linux with Idle, memrate 1 and memrate 2, with and without taskset: cycle interval and execution times with minimum and maximum
 ```
 
 ```{raw} latex
@@ -96,7 +99,7 @@ Standard Linux with Idle, memrate 1 and memrate 2: cycle interval, latency and e
 ```{figure} /img/Eval-PREEMPT-RT-Time.svg
 :width: 85%
 
-PREEMPT_RT with Idle, memrate 1 and memrate 2: cycle interval, latency and execution times with minimum and maximum
+PREEMPT_RT with Idle, memrate 1 and memrate 2, with and without taskset: cycle interval and execution times with minimum and maximum
 ```
 
 ```{raw} latex
@@ -105,14 +108,16 @@ PREEMPT_RT with Idle, memrate 1 and memrate 2: cycle interval, latency and execu
 
 ### AM263P4
 
-The AM263P4 runs the MABY stack without an additional load, so there is only one measurement. All cycle intervals are between 1,996 µs and 2,005 µs. The timer-to-task latency is at most 10 µs and the total execution time at most 15 µs.
+Without traffic, all cycle intervals are between 1,996 µs and 2,005 µs. The timer-to-task latency is at most 10 µs and the total execution time at most 15 µs.
+
+With CAN and Ethernet traffic, the medians do not change and only the maximum values increase slightly. All cycle intervals are between 1,993 µs and 2,008 µs, the timer-to-task latency is at most 13 µs and the total execution time at most 19 µs.
 
 The program code of the model core is located in the TCM, so there are no L1 I-cache misses.
 
 ```{figure} /img/Eval-AM263P4-Time.svg
 :width: 85%
 
-AM263P4 with FreeRTOS: cycle interval, latency and execution times with minimum and maximum
+AM263P4 with Idle and CAN/ETH traffic: cycle interval, latency and execution times with minimum and maximum
 ```
 
 ```{raw} latex
@@ -124,23 +129,21 @@ AM263P4 with FreeRTOS: cycle interval, latency and execution times with minimum 
 ```{figure} /img/Eval-All-Cache.svg
 :width: 100%
 
-L1 cache misses per model cycle, median and maximum of all platforms and loads
+L1 and L2 cache misses per model cycle, median and maximum for all platforms and loads
 ```
 
 The absolute counts of the cache misses are not directly comparable between the two CPUs. For all platforms, the medians are the upper limits of the histogram bins.
 
 ## Conclusion
 
-**Standard Linux** shows a relatively poor timing behavior with a large jitter around the cycle time of 2 ms. Even without load, the cycle interval varies between 1,729 µs and 2,273 µs. The higher the load, the less predictable the system becomes: the longest cycle interval increases from 2.3 ms without load to 5.0 ms with memrate 1 and 5.9 ms with memrate 2, which is almost three cycles.
+### Cyclic Performance
 
-**PREEMPT_RT** removes these large outliers. The longest cycle interval is 2.14 ms, even under high load. The latency is still relatively high with up to 125 µs, but the behavior is much more predictable. This is sufficient for many applications.
+**Standard Linux** gets clearly worse with increasing memory load. This applies to the cycle interval as well as to the model execution time and the total execution time. In addition, one cycle interval was several milliseconds long in three of the six runs, both with and without `taskset`. Binding the program to one core brings no clear advantage. With memrate 2, even more cycles are within ±10 µs of the cycle time without `taskset` (75.5 %) than with it (45.6 %).
 
-**AM263P4** is the better choice if a low latency is required and the higher computing power of the Raspberry Pi 4 is not needed. Its jitter is much smaller: the latency is at most 10 µs and the cycle interval deviates by at most 5 µs, compared to up to 176 µs on PREEMPT_RT.
+**PREEMPT_RT** also gets worse with increasing memory load. The outliers are the decisive point, and they stay limited: even under load, there is no outlier of several milliseconds. In all six runs, the cycle interval deviates by at most 252 µs from the cycle time. `taskset` brings no clear advantage here either.
 
-The results have the following limits:
+**AM263P4** is the better choice if a very constant cycle is required and the higher computing power of the Raspberry Pi 4 is not needed. Its jitter is much smaller: even with a lot of CAN and Ethernet traffic, the cycle interval is between 1,993 µs and 2,008 µs. It deviates by at most 8 µs from the cycle time, compared to up to 252 µs on PREEMPT_RT.
 
-- There is only one run of about 10 minutes per configuration. The measured maximum is not a guaranteed upper bound.
-- The AM263P4 was measured without an additional load.
-- There was no CAN or Ethernet traffic during the measurements.
-- The CPUs are different, so the execution times of the Raspberry Pi 4 and the AM263P4 are not directly comparable.
-- Standard Linux Idle probably ran at a lower CPU clock than the other runs.
+### Cache Performance
+
+Without `taskset`, the maximum number of L1 cache misses is clearly higher under memory load. On Standard Linux, it increases from at most 1,117 to 5,315 misses in the I-cache and from at most 357 to 1,166 misses in the D-cache. On PREEMPT_RT, the effect is also visible, but smaller: from at most 986 to 1,982 misses in the I-cache and from at most 360 to 853 misses in the D-cache. The maximum values of the L2 cache show no clear effect of `taskset`.
